@@ -1,12 +1,80 @@
 import type { WitnessId } from '../types/game';
 
 export const ASSETS = {
+  hqArchiveHero: '/src/assets/images/hq_archive_hero.jpg',
+  introDeskDetail: '/src/assets/images/intro_desk_detail.jpg',
+  introRainWindow: '/src/assets/images/intro_rain_window.jpg',
+  introRotaryPhone: '/src/assets/images/intro_rotary_phone.jpg',
+  introSealedFile: '/src/assets/images/intro_sealed_file.jpg',
+  introNarratorSilhouette: '/src/assets/images/intro_narrator_silhouette.jpg',
   heroCourtyard: '/src/assets/images/haveli_hero_courtyard_1798440106256.jpg',
   evidenceClock: '/src/assets/images/evidence_haveli_clock_1798440106481.jpg',
   evidenceOpener: '/src/assets/images/evidence_letter_opener_1798440106529.jpg',
+  levelIntros: {
+    case_0427: '/src/assets/images/intro_case_0427.jpg',
+    case_0428: '/src/assets/images/intro_case_0428.jpg',
+    case_0429: '/src/assets/images/intro_case_0429.jpg',
+    case_0430: '/src/assets/images/intro_case_0430.jpg',
+    case_0431: '/src/assets/images/intro_case_0431.jpg',
+    case_0432: '/src/assets/images/intro_case_0432.jpg',
+    case_0433: '/src/assets/images/intro_case_0433.jpg',
+  } as Record<string, string>,
+  caseCovers: {
+    case_0427: '/src/assets/images/haveli_hero_courtyard_1798440106256.jpg',
+    case_0428: '/src/assets/images/case_0428_cover.jpg',
+    case_0429: '/src/assets/images/case_0429_cover.jpg',
+    case_0430: '/src/assets/images/case_0430_cover.jpg',
+    case_0431: '/src/assets/images/case_0431_cover.jpg',
+    case_0432: '/src/assets/images/case_0432_cover.jpg',
+    case_0433: '/src/assets/images/case_0433_cover.jpg',
+  } as Record<string, string>,
+  crimeScenes: {
+    case_0427: '/src/assets/images/scene_0427.jpg',
+    case_0427_kitchen: '/src/assets/images/scene_0427_kitchen.jpg',
+    case_0427_veranda: '/src/assets/images/scene_0427_veranda.jpg',
+    case_0428: '/src/assets/images/scene_0428.jpg',
+    case_0428_dining: '/src/assets/images/scene_0428_dining.jpg',
+    case_0429: '/src/assets/images/scene_0429.jpg',
+    case_0429_archive: '/src/assets/images/scene_0429_archive.jpg',
+    case_0430: '/src/assets/images/scene_0430.jpg',
+    case_0430_corridor: '/src/assets/images/scene_0430_corridor.jpg',
+    case_0431: '/src/assets/images/case_0431_cover.jpg',
+    case_0431_room414: '/src/assets/images/scene_0431_room414.jpg',
+    case_0432_radio: '/src/assets/images/scene_0432_radio.jpg',
+    case_0432_generator: '/src/assets/images/scene_0432_generator.jpg',
+    case_0433_rotunda: '/src/assets/images/case_0433_cover.jpg',
+    case_0433_desk: '/src/assets/images/scene_0433_desk.jpg',
+  } as Record<string, string>,
   witnesses: {
+    // V1 Case 0427 (original portraits preserved untouched)
     priya: '/src/assets/images/witness_priya_portrait_1798440108647.jpg',
     mohan: '/src/assets/images/witness_mohan_portrait_1798440110074.jpg',
     rao: '/src/assets/images/witness_rao_portrait_1798440109482.jpg',
+    // Level 02 — The Midnight Alibi
+    kavya: '/src/assets/images/portrait_kavya.jpg',
+    arjun: '/src/assets/images/portrait_arjun.jpg',
+    fernandes: '/src/assets/images/portrait_fernandes.jpg',
+    // Level 03 — The Vanishing Witness
+    thomas: '/src/assets/images/portrait_thomas.jpg',
+    raghav: '/src/assets/images/portrait_raghav.jpg',
+    ananya: '/src/assets/images/portrait_ananya.jpg',
+    // Level 04 — The Final Deception
+    sunita: '/src/assets/images/portrait_sunita.jpg',
+    karan: '/src/assets/images/portrait_karan.jpg',
+    nandini: '/src/assets/images/portrait_nandini.jpg',
+    prakash: '/src/assets/images/portrait_prakash.jpg',
+    // Level 05 — The Room That Never Existed
+    sethi: '/src/assets/images/portrait_sethi.jpg',
+    neha: '/src/assets/images/portrait_neha.jpg',
+    thakur: '/src/assets/images/portrait_thakur.jpg',
+    // Level 06 — The Last Transmission
+    negi: '/src/assets/images/portrait_negi.jpg',
+    tashi: '/src/assets/images/portrait_tashi.jpg',
+    shalini: '/src/assets/images/portrait_shalini.jpg',
+    // Level 07 — The Unreliable Narrator
+    devika: '/src/assets/images/portrait_devika.jpg',
+    rohan: '/src/assets/images/portrait_rohan.jpg',
+    meera_iyer: '/src/assets/images/portrait_meera_iyer.jpg',
+    kabir: '/src/assets/images/portrait_kabir.jpg',
   } as Record<WitnessId, string>,
 } as const;

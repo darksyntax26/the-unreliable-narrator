@@ -1,5 +1,5 @@
 import { config } from '../config.js';
-import type { EvidenceId, InternalStatement, PublicStatement, StatementId, WitnessId } from '../types.js';
+import type { CaseDefinition, EvidenceId, InternalStatement, PublicStatement, StatementId, WitnessId } from '../types.js';
 
 export const VALID_STATEMENT_IDS: ReadonlySet<string> = new Set<StatementId>(['S1', 'S2', 'S3', 'S4', 'S5', 'S6']);
 export const VALID_WITNESS_IDS: ReadonlySet<string> = new Set<WitnessId>(['priya', 'mohan', 'rao']);
@@ -24,12 +24,24 @@ export function isValidStatementId(value: unknown): value is StatementId {
   return typeof value === 'string' && VALID_STATEMENT_IDS.has(value);
 }
 
+export function isValidCaseIdFormat(value: unknown): value is string {
+  return typeof value === 'string' && /^[a-z0-9_]{3,32}$/.test(value);
+}
+
 export function isValidWitnessId(value: unknown): value is WitnessId {
   return typeof value === 'string' && VALID_WITNESS_IDS.has(value);
 }
 
 export function isValidEvidenceId(value: unknown): value is EvidenceId {
   return typeof value === 'string' && VALID_EVIDENCE_IDS.has(value);
+}
+
+export function isValidWitnessIdForCase(caseDef: CaseDefinition, value: unknown): value is WitnessId {
+  return typeof value === 'string' && caseDef.witnesses.some((w) => w.id === value);
+}
+
+export function isValidEvidenceIdForCase(caseDef: CaseDefinition, value: unknown): value is EvidenceId {
+  return typeof value === 'string' && caseDef.evidence.some((e) => e.id === value);
 }
 
 /**

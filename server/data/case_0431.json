@@ -1,0 +1,772 @@
+{
+  "caseId": "case_0431",
+  "levelNumber": 5,
+  "difficulty": "Expert",
+  "unlockRequiresCaseId": "case_0430",
+  "coverAssetKey": "case_0431",
+  "caseNumber": "0431",
+  "caseTitle": "The Room That Never Existed",
+  "subtitle": "Grand Imperial Hotel · Shimla Dossier",
+  "location": "Fourth-Floor West Wing, Grand Imperial Hotel, Shimla",
+  "date": "22 November · 11:40 PM",
+  "victim": {
+    "name": "Col. Rajeshwar Oberoi",
+    "age": 66,
+    "occupation": "Retired Surveyor & Estate Shareholder",
+    "timeOfDeathLabel": "10:18 PM (confirmed)",
+    "causeSummary": "Acute sedative overdose administered inside the unlisted suite behind the fourth-floor corridor seam."
+  },
+  "culprit": {
+    "witnessId": "sethi",
+    "name": "Vikram Sethi",
+    "role": "Hotel General Manager",
+    "motive": "Secretly annexed Room 414 off official floorplans for off-book meetings and forged heritage ledger audits after Oberoi began measuring the west wing."
+  },
+  "briefDescription": "A dead surveyor leaves behind room-service slips for Room 414—yet the official hotel blueprint jumps directly from 412 to 416. Uncover the concealed suite behind the wallpaper seam and expose the three lies planted in the briefing.",
+  "objectives": [
+    "Sweep the fourth-floor corridor under UV light to expose the concealed doorway seam.",
+    "Match latent prints and unlock the hidden Room 414 annex.",
+    "Question Vikram Sethi, Neha Kulkarni, and Brij Mohan Thakur.",
+    "Identify the exact three false statements and attach supporting exhibits."
+  ],
+  "introNote": "Buildings keep secrets better than witnesses. When a floorplan loses twelve feet of corridor, ask who redrew the map.",
+  "availableTools": ["magnifying_glass", "evidence_camera", "document_analysis", "uv_flashlight", "fingerprint_analysis"],
+  "establishedTruth": [
+    "Col. Rajeshwar Oberoi collapsed at 10:18 PM inside concealed Room 414 between suites 412 and 416.",
+    "The 1924 municipal floorplan proves Room 414 originally existed before a false plaster partition erased it from modern registries.",
+    "Latent thumbprint impressions lifted from the brass latch of Room 414 match Hotel General Manager Vikram Sethi.",
+    "Night desk clerk Neha Kulkarni logged continuous telephone switchboard duty from 10:00 PM to 10:45 PM, verified by automatic bell-log stamps.",
+    "Vikram Sethi drugged Oberoi's crystal tumbler after the colonel threatened to expose the unrecorded annex and falsified fire-insurance audits."
+  ],
+  "timelineEvents": [
+    {
+      "id": "tl_0431_1",
+      "timeLabel": "9:42 PM",
+      "minutesFromStart": 0,
+      "title": "Blueprint Measurements Noted",
+      "description": "Restorer Brij Mohan Thakur measured a 3.6-meter discrepancy between Rooms 412 and 416.",
+      "source": "Exhibit A · 1924 Architectural Blueprint",
+      "relatedEvidenceIds": ["ev_blueprint"],
+      "relatedStatementIds": ["S2"]
+    },
+    {
+      "id": "tl_0431_2",
+      "timeLabel": "10:00 PM",
+      "minutesFromStart": 18,
+      "title": "Night Switchboard Shift Starts",
+      "description": "Neha Kulkarni clocked continuously onto the lobby PBX desk through 10:45 PM.",
+      "source": "Exhibit D · PBX Duty Strip",
+      "relatedEvidenceIds": ["ev_desk_pbx"],
+      "relatedStatementIds": ["S6"]
+    },
+    {
+      "id": "tl_0431_3",
+      "timeLabel": "10:12 PM",
+      "minutesFromStart": 30,
+      "title": "Off-Book Tray Sent Upstairs",
+      "description": "A kitchen chit stamped with no suite number delivered brandy glasses to the fourth-floor landing.",
+      "source": "Exhibit C · Service Chit",
+      "relatedEvidenceIds": ["ev_service_chit"],
+      "relatedStatementIds": ["S3"]
+    },
+    {
+      "id": "tl_0431_4",
+      "timeLabel": "10:18 PM",
+      "minutesFromStart": 36,
+      "title": "Victim Collapses Behind Partition",
+      "description": "Col. Oberoi's pocket chronograph cracked at 10:18 PM beside the overturned crystal tumbler.",
+      "source": "Exhibit B · Room 414 Glass & Prints",
+      "relatedEvidenceIds": ["ev_uv_prints"],
+      "relatedStatementIds": ["S1", "S4"]
+    },
+    {
+      "id": "tl_0431_5",
+      "timeLabel": "10:33 PM",
+      "minutesFromStart": 51,
+      "title": "Partition Seam Resealed",
+      "description": "Fresh oilskin-gloved wiping marks and UV-reactive varnish smudged the recessed walnut seam.",
+      "source": "Exhibit B · UV Corridor Scan",
+      "relatedEvidenceIds": ["ev_uv_prints"],
+      "relatedStatementIds": ["S2", "S4"]
+    },
+    {
+      "id": "tl_0431_6",
+      "timeLabel": "10:45 PM",
+      "minutesFromStart": 63,
+      "title": "Concierge Shift Verified",
+      "description": "Automatic bell-log confirmed zero breaks from Neha's lobby post.",
+      "source": "Exhibit D · PBX Duty Strip",
+      "relatedEvidenceIds": ["ev_desk_pbx"],
+      "relatedStatementIds": ["S6"]
+    }
+  ],
+  "hintTemplates": {
+    "S2": "Measure the west-wing blueprint against the corridor seam in Exhibit A rather than accepting the modern floor numbering.",
+    "S4": "Cross-check the ridge impressions lifted under UV light in Exhibit B against the hotel's staff print cards.",
+    "S6": "Inspect the automatic stamp intervals on Neha Kulkarni's PBX duty sheet in Exhibit D."
+  },
+  "scannerLinks": [
+    {
+      "statementId": "S2",
+      "evidenceId": "ev_blueprint",
+      "clue": "Compare the claimed solid load-bearing wall against the 1924 municipal blueprint span in EX-0431-A."
+    },
+    {
+      "statementId": "S4",
+      "evidenceId": "ev_uv_prints",
+      "clue": "EX-0431-B catalogs latent brass-latch ridge patterns directly contradicting the 'wiped clean' claim."
+    },
+    {
+      "statementId": "S6",
+      "evidenceId": "ev_desk_pbx",
+      "clue": "Automatic PBX timestamps in EX-0431-D cover Neha Kulkarni across the entire 10:00–10:45 PM span."
+    }
+  ],
+  "locations": [
+    {
+      "id": "loc_0431_corridor",
+      "name": "Fourth-Floor West Corridor",
+      "shortLabel": "Corridor",
+      "imageKey": "case_0431",
+      "ambientProfile": "hotel",
+      "atmosphereNote": "Midnight corridor between suites 412 and 416. Use UV light on the painted seam between the sconces.",
+      "mapX": 30,
+      "mapY": 50,
+      "connectedLocationIds": ["loc_0431_room414"],
+      "startsUnlocked": true,
+      "hotspots": [
+        {
+          "id": "hs_0431_seam",
+          "label": "Wallpapered Wall Seam",
+          "xPct": 72,
+          "yPct": 50,
+          "zoomScale": 2.2,
+          "inspectMode": "examine",
+          "initialObservation": "A vertical plaster seam sits between the brass sconces with freshly misaligned dado molding.",
+          "hiddenActionLabel": "Sweep seam with UV light",
+          "hiddenDetail": "Fluorescent varnish residue outlines a concealed flush doorway 84 cm wide — matching the missing Room 414 slot on the 1924 blueprint.",
+          "linkedEvidenceId": "ev_blueprint",
+          "linkedStatementIds": ["S2"],
+          "requiredTool": "uv_flashlight",
+          "grantsClueId": "clue_0431_seam",
+          "unlocksPuzzleId": "pz_0431_latch"
+        },
+        {
+          "id": "hs_0431_carpet",
+          "label": "Burgundy Runner & Threshold",
+          "xPct": 48,
+          "yPct": 78,
+          "zoomScale": 2.0,
+          "inspectMode": "magnify",
+          "initialObservation": "Pile compression on the carpet turns squarely into the blank plaster wall.",
+          "hiddenActionLabel": "Magnify recessed brass pivot",
+          "hiddenDetail": "Circular pivot scratches beneath the carpet edge prove the wall section swung inward regularly.",
+          "linkedEvidenceId": "ev_blueprint",
+          "linkedStatementIds": ["S2"],
+          "requiredTool": "magnifying_glass",
+          "grantsClueId": "clue_0431_pivot"
+        },
+        {
+          "id": "hs_0431_tray",
+          "label": "Service Alcove & PBX Ledger",
+          "xPct": 22,
+          "yPct": 62,
+          "zoomScale": 2.0,
+          "inspectMode": "flip",
+          "initialObservation": "Dumbwaiter ledge holding an unsigned room-service chit and copy of the night switchboard sheet.",
+          "hiddenActionLabel": "Inspect duty stamps",
+          "hiddenDetail": "Automatic PBX bell-stamps confirm Neha Kulkarni answered calls nonstop from 10:00 PM to 10:45 PM.",
+          "linkedEvidenceId": "ev_desk_pbx",
+          "linkedStatementIds": ["S6"],
+          "grantsClueId": "clue_0431_pbx"
+        }
+      ]
+    },
+    {
+      "id": "loc_0431_room414",
+      "name": "Concealed Suite 414",
+      "shortLabel": "Room 414",
+      "imageKey": "case_0431_room414",
+      "ambientProfile": "hotel",
+      "atmosphereNote": "Hidden room behind the corridor seam. Moonlight cuts across dust sheets and an overturned crystal tumbler.",
+      "mapX": 72,
+      "mapY": 50,
+      "connectedLocationIds": ["loc_0431_corridor"],
+      "startsUnlocked": false,
+      "unlockRequiresPuzzleId": "pz_0431_latch",
+      "hotspots": [
+        {
+          "id": "hs_0431_knob",
+          "label": "Brass Interior Latch",
+          "xPct": 24,
+          "yPct": 58,
+          "zoomScale": 2.2,
+          "inspectMode": "examine",
+          "initialObservation": "Interior handle carries a faint bluish-violet chemical trace around its grip.",
+          "hiddenActionLabel": "Lift latent thumbprint",
+          "hiddenDetail": "Clear whorl ridge pattern preserved in barrier varnish — ready to compare in the Fingerprint Kit.",
+          "linkedEvidenceId": "ev_uv_prints",
+          "linkedStatementIds": ["S4"],
+          "requiredTool": "uv_flashlight",
+          "grantsClueId": "clue_0431_latent",
+          "unlocksPuzzleId": "pz_0431_prints"
+        },
+        {
+          "id": "hs_0431_tumbler",
+          "label": "Overturned Crystal Tumbler",
+          "xPct": 68,
+          "yPct": 70,
+          "zoomScale": 2.1,
+          "inspectMode": "magnify",
+          "initialObservation": "Cut-crystal glass rolled across the mahogany side table leaving dark amber residue.",
+          "hiddenActionLabel": "Check glass rim & chit",
+          "hiddenDetail": "Sedative residue clings to the rim, matching the unnumbered 10:12 PM brandy tray ordered on Sethi's master charge code.",
+          "linkedEvidenceId": "ev_service_chit",
+          "linkedStatementIds": ["S3"],
+          "requiredTool": "magnifying_glass",
+          "grantsClueId": "clue_0431_tumbler"
+        },
+        {
+          "id": "hs_0431_register",
+          "label": "Hidden Leather Guest Register",
+          "xPct": 78,
+          "yPct": 56,
+          "zoomScale": 2.0,
+          "inspectMode": "flip",
+          "initialObservation": "Worn burgundy ledger tucked beside the overturned glass.",
+          "hiddenActionLabel": "Read final entries",
+          "hiddenDetail": "Six months of off-book cash meetings logged under 'RM-414 / MGR AUTH', corroborated by insurance audit discrepancies.",
+          "linkedEvidenceId": "ev_audit_file",
+          "linkedStatementIds": ["S5"],
+          "requiredTool": "document_analysis",
+          "grantsClueId": "clue_0431_ledger"
+        }
+      ]
+    }
+  ],
+  "clues": [
+    {
+      "id": "clue_0431_seam",
+      "title": "UV Doorway Outline",
+      "category": "tool",
+      "locationId": "loc_0431_corridor",
+      "linkedEvidenceId": "ev_blueprint",
+      "linkedStatementIds": ["S2"],
+      "requiredTool": "uv_flashlight",
+      "summary": "Concealed vertical seam between sconces 412 and 416.",
+      "revealDetail": "Fresh fluorescent varnish traces an 84 cm secret panel between Rooms 412 and 416 — Room 414 was never demolished.",
+      "xpValue": 15
+    },
+    {
+      "id": "clue_0431_pivot",
+      "title": "Brass Pivot Arc",
+      "category": "tool",
+      "locationId": "loc_0431_corridor",
+      "linkedEvidenceId": "ev_blueprint",
+      "linkedStatementIds": ["S2"],
+      "requiredTool": "magnifying_glass",
+      "summary": "Abrasion marks beneath the velvet corridor runner.",
+      "revealDetail": "Quarter-circle brass scuff marks prove the plaster wall panel swings inward on hidden hinges.",
+      "xpValue": 10
+    },
+    {
+      "id": "clue_0431_pbx",
+      "title": "PBX Duty Stamp Sheet",
+      "category": "visible",
+      "locationId": "loc_0431_corridor",
+      "linkedEvidenceId": "ev_desk_pbx",
+      "linkedStatementIds": ["S6"],
+      "summary": "Automatic reception switchboard bell log.",
+      "revealDetail": "Unbroken mechanical timestamps place Neha Kulkarni at the ground-floor PBX continuously from 10:00 PM to 10:45 PM.",
+      "unlocksQuestionForWitness": {
+        "witnessId": "neha",
+        "question": "Who instructed you to leave suite numbers blank on the 10:12 PM brandy chit?"
+      },
+      "xpValue": 10
+    },
+    {
+      "id": "clue_0431_latent",
+      "title": "Whorl Thumbprint on Latch",
+      "category": "tool",
+      "locationId": "loc_0431_room414",
+      "linkedEvidenceId": "ev_uv_prints",
+      "linkedStatementIds": ["S4"],
+      "requiredTool": "uv_flashlight",
+      "summary": "Chemical smudge encircling the hidden latch.",
+      "revealDetail": "An intact right-thumb whorl impression with twin ridge forks sits inside the varnish smear on the brass handle.",
+      "unlocksQuestionForWitness": {
+        "witnessId": "sethi",
+        "question": "Why does your latent right thumbprint appear inside a sealed doorway you claimed does not exist?"
+      },
+      "xpValue": 15
+    },
+    {
+      "id": "clue_0431_tumbler",
+      "title": "Sedative Residue Glass",
+      "category": "tool",
+      "locationId": "loc_0431_room414",
+      "linkedEvidenceId": "ev_service_chit",
+      "linkedStatementIds": ["S3"],
+      "requiredTool": "magnifying_glass",
+      "summary": "Overturned crystal glass beside Oberoi's chair.",
+      "revealDetail": "Residue of chloral sedative coats the tumbler rim; tray billed to Manager Authorization code.",
+      "xpValue": 10
+    },
+    {
+      "id": "clue_0431_ledger",
+      "title": "Off-Book 414 Guest Ledger",
+      "category": "tool",
+      "locationId": "loc_0431_room414",
+      "linkedEvidenceId": "ev_audit_file",
+      "linkedStatementIds": ["S5"],
+      "requiredTool": "document_analysis",
+      "summary": "Leather-bound register kept inside Room 414.",
+      "revealDetail": "Cash payouts and fire-audit exemptions signed with Vikram Sethi's private authorization stamp.",
+      "xpValue": 15
+    }
+  ],
+  "puzzles": [
+    {
+      "id": "pz_0431_latch",
+      "title": "Release Concealed Panel 414",
+      "type": "locked_container",
+      "locationId": "loc_0431_corridor",
+      "objective": "Enter the 3-digit architectural bay number erased between suites 412 and 416 to trip the recessed panel latch.",
+      "hint": "Every hotel suite on this wing increments by two — what even number was skipped?",
+      "passcodeLabel": "Hidden Suite Index",
+      "passcodeLength": 3,
+      "promptItems": [
+        { "id": "d1", "label": "Wing 4" },
+        { "id": "d2", "label": "Bay 1" },
+        { "id": "d3", "label": "Suite 4" }
+      ],
+      "expectedChoice": "414",
+      "unlocksLocationId": "loc_0431_room414",
+      "rewardMessage": "The brass tongue retracts with a hollow click — wallpapered Room 414 swings inward.",
+      "xpValue": 25
+    },
+    {
+      "id": "pz_0431_prints",
+      "title": "Match Latent Brass-Latch Print",
+      "type": "fingerprint_match",
+      "locationId": "loc_0431_room414",
+      "requiredTool": "fingerprint_analysis",
+      "requiresClueIds": ["clue_0431_latent"],
+      "objective": "Compare the lifted Room 414 thumbprint (twin-fork whorl, ridge cadence [30, 82, 58, 94, 42]) against the three staff reference cards.",
+      "hint": "Look for the exact ridge-density cadence matching twin central forks.",
+      "promptItems": [
+        { "id": "fp_neha", "label": "Neha Kulkarni", "meta": "Reference #02 · Loop", "detail": "Right thumb: ulnar loop, low peak center.", "bars": [22, 44, 38, 60, 28] },
+        { "id": "fp_thakur", "label": "Brij Mohan Thakur", "meta": "Reference #03 · Arch", "detail": "Right thumb: tented arch, flat cadence.", "bars": [18, 35, 76, 34, 19] },
+        { "id": "fp_sethi", "label": "Vikram Sethi", "meta": "Reference #01 · Whorl", "detail": "Right thumb: twin-fork central whorl.", "bars": [30, 82, 58, 94, 42] }
+      ],
+      "expectedChoice": "fp_sethi",
+      "rewardMessage": "12-point ridge match confirmed: Vikram Sethi's right thumb gripped the interior latch of Room 414.",
+      "xpValue": 25
+    }
+  ],
+  "combinations": [
+    {
+      "id": "combo_0431_annex",
+      "clueIds": ["clue_0431_seam", "clue_0431_ledger"],
+      "resultTitle": "Concealed Profit Annex Exposed",
+      "resultDetail": "The sealed doorway seam wasn't legacy stonework — Sethi preserved Room 414 specifically to shelter off-book cash meetings.",
+      "linkedStatementIds": ["S2", "S5"],
+      "xpValue": 20
+    }
+  ],
+  "crimeScene": {
+    "imageKey": "case_0431",
+    "roomTitle": "Fourth-Floor West Corridor",
+    "atmosphereNote": "22 November · Suites skip from 412 to 416. Use UV Light to trace the wall seam.",
+    "hotspots": [
+      {
+        "id": "hs_0431_seam_fb",
+        "label": "Wallpapered Wall Seam",
+        "xPct": 72,
+        "yPct": 50,
+        "zoomScale": 2.2,
+        "inspectMode": "examine",
+        "initialObservation": "Fresh plaster seam between sconces 412 and 416.",
+        "hiddenActionLabel": "Inspect seam",
+        "hiddenDetail": "Hidden 84 cm doorway outlines Room 414 on the 1924 floorplan.",
+        "linkedEvidenceId": "ev_blueprint",
+        "linkedStatementIds": ["S2"]
+      },
+      {
+        "id": "hs_0431_pivot_fb",
+        "label": "Carpet Pivot Mark",
+        "xPct": 48,
+        "yPct": 78,
+        "zoomScale": 2.0,
+        "inspectMode": "magnify",
+        "initialObservation": "Runner fibers pressed toward the plaster seam.",
+        "hiddenActionLabel": "Examine pivot arc",
+        "hiddenDetail": "Quarter-circle scuff matches inward swinging panel.",
+        "linkedEvidenceId": "ev_blueprint",
+        "linkedStatementIds": ["S2"]
+      },
+      {
+        "id": "hs_0431_tray_fb",
+        "label": "Service Alcove Ledger",
+        "xPct": 22,
+        "yPct": 62,
+        "zoomScale": 2.0,
+        "inspectMode": "flip",
+        "initialObservation": "Dumbwaiter ledge holding blank-suite chit and PBX sheet.",
+        "hiddenActionLabel": "Read PBX stamps",
+        "hiddenDetail": "Neha Kulkarni clocked uninterrupted from 10:00 PM to 10:45 PM.",
+        "linkedEvidenceId": "ev_desk_pbx",
+        "linkedStatementIds": ["S6"]
+      },
+      {
+        "id": "hs_0431_sconce_fb",
+        "label": "Brass Sconce Residue",
+        "xPct": 64,
+        "yPct": 34,
+        "zoomScale": 2.0,
+        "inspectMode": "examine",
+        "initialObservation": "Oilskin smudge near the right wall sconce.",
+        "hiddenActionLabel": "Check varnish trace",
+        "hiddenDetail": "Fresh varnish matches UV prints found on Room 414 latch.",
+        "linkedEvidenceId": "ev_uv_prints",
+        "linkedStatementIds": ["S4"]
+      },
+      {
+        "id": "hs_0431_chit_fb",
+        "label": "10:12 PM Brandy Chit",
+        "xPct": 34,
+        "yPct": 66,
+        "zoomScale": 2.1,
+        "inspectMode": "flip",
+        "initialObservation": "Order stub lacking any official suite number.",
+        "hiddenActionLabel": "Flip stub",
+        "hiddenDetail": "Authorized on Manager override code.",
+        "linkedEvidenceId": "ev_service_chit",
+        "linkedStatementIds": ["S3"]
+      },
+      {
+        "id": "hs_0431_audit_fb",
+        "label": "Insurance Square-Footage Note",
+        "xPct": 16,
+        "yPct": 44,
+        "zoomScale": 2.0,
+        "inspectMode": "examine",
+        "initialObservation": "Surveyor note flagging a missing 38 sq m inside the west wing.",
+        "hiddenActionLabel": "Read audit flag",
+        "hiddenDetail": "Fire-insurance surveyors flagged the missing annex area forty-eight hours before Oberoi collapsed.",
+        "linkedEvidenceId": "ev_audit_file",
+        "linkedStatementIds": ["S5"]
+      }
+    ]
+  },
+  "statementTemplates": [
+    {
+      "id": "S1",
+      "order": 1,
+      "slotKey": "true_victim",
+      "isLie": false,
+      "defaultText": "Retired surveyor Col. Rajeshwar Oberoi collapsed inside the Grand Imperial's fourth-floor west wing at 10:18 PM during a heavy Shimla frost.",
+      "requiredAnchors": ["Oberoi", "10:18"],
+      "forbiddenTerms": ["midnight"],
+      "truthFact": "Col. Oberoi collapsed at 10:18 PM inside hidden Room 414.",
+      "explanation": "Exhibit B and Oberoi's cracked watch confirm collapse at 10:18 PM.",
+      "supportingEvidenceIds": ["ev_uv_prints"],
+      "relevantWitnessIds": ["thakur"],
+      "relevantWitnessSummary": "Thakur heard the heavy fall behind the west wall shortly after 10:18 PM.",
+      "contradictionKeywords": ["oberoi", "10:18", "west wing"]
+    },
+    {
+      "id": "S2",
+      "order": 2,
+      "slotKey": "lie_room",
+      "lieOrder": 1,
+      "isLie": true,
+      "defaultText": "Between Suites 412 and 416 stands only solid structural masonry dating to 1924, leaving no architectural void for a hidden room.",
+      "requiredAnchors": ["412", "416", "masonry"],
+      "forbiddenTerms": ["Room 414", "concealed door"],
+      "truthFact": "The 1924 municipal blueprint proves Room 414 sits directly between Suites 412 and 416 behind a hinged wallpapered partition.",
+      "explanation": "Exhibit A (1924 Blueprint & UV Seam) confirms a 3.6-meter interior room hidden behind fresh varnish and recessed hinges.",
+      "supportingEvidenceIds": ["ev_blueprint"],
+      "relevantWitnessIds": ["thakur", "sethi"],
+      "relevantWitnessSummary": "Thakur measured the missing 3.6-meter span directly on the original plans.",
+      "contradictionKeywords": ["414", "blueprint", "seam", "hidden", "door", "partition", "void", "plan", "uv", "pivot"]
+    },
+    {
+      "id": "S3",
+      "order": 3,
+      "slotKey": "true_chit",
+      "isLie": false,
+      "defaultText": "An unnumbered kitchen service chit logged two brandy glasses sent to the fourth-floor landing at 10:12 PM under manager authorization.",
+      "requiredAnchors": ["10:12", "brandy"],
+      "forbiddenTerms": ["tea"],
+      "truthFact": "Exhibit C records an unnumbered 10:12 PM brandy delivery authorized by management.",
+      "explanation": "Exhibit C matches the sedative-laced tumbler recovered inside Room 414.",
+      "supportingEvidenceIds": ["ev_service_chit"],
+      "relevantWitnessIds": ["neha", "sethi"],
+      "relevantWitnessSummary": "Neha logged the blank-suite chit under the manager code.",
+      "contradictionKeywords": ["10:12", "brandy", "chit", "manager"]
+    },
+    {
+      "id": "S4",
+      "order": 4,
+      "slotKey": "lie_prints",
+      "lieOrder": 2,
+      "isLie": true,
+      "defaultText": "Forensic inspection declared every brass latch inside the fourth-floor wing wiped completely clean, yielding zero identifiable ridge impressions.",
+      "requiredAnchors": ["wiped", "ridge"],
+      "forbiddenTerms": ["Vikram", "Sethi", "matched"],
+      "truthFact": "UV inspection recovered an intact latent right-thumb whorl inside the brass latch varnish of Room 414 matching Vikram Sethi.",
+      "explanation": "Exhibit B (UV & Latent Print Match) delivers a 12-point match identifying General Manager Vikram Sethi.",
+      "supportingEvidenceIds": ["ev_uv_prints"],
+      "relevantWitnessIds": ["sethi", "thakur"],
+      "relevantWitnessSummary": "Sethi's staff card matches the twin-fork whorl recovered under UV light.",
+      "contradictionKeywords": ["print", "thumb", "whorl", "sethi", "vikram", "uv", "latch", "ridge", "match", "varnish"]
+    },
+    {
+      "id": "S5",
+      "order": 5,
+      "slotKey": "true_audit",
+      "isLie": false,
+      "defaultText": "Insurance auditors flagged irregularities in the hotel's west-wing square footage shortly before Col. Oberoi traveled to Shimla.",
+      "requiredAnchors": ["auditors", "Oberoi"],
+      "forbiddenTerms": ["cleared"],
+      "truthFact": "Exhibit E documents pending insurance square-footage flags triggered prior to Oberoi's visit.",
+      "explanation": "Exhibit E establishes why exposing Room 414 threatened management.",
+      "supportingEvidenceIds": ["ev_audit_file"],
+      "relevantWitnessIds": ["thakur"],
+      "relevantWitnessSummary": "Thakur assisted Oberoi with verifying the disputed west-wing dimensions.",
+      "contradictionKeywords": ["audit", "insurance", "square", "footage"]
+    },
+    {
+      "id": "S6",
+      "order": 6,
+      "slotKey": "lie_pbx",
+      "lieOrder": 3,
+      "isLie": true,
+      "defaultText": "Night concierge Neha Kulkarni left the reception switchboard unattended between 10:00 PM and 10:45 PM with no mechanical record to verify her presence.",
+      "requiredAnchors": ["Neha", "unattended"],
+      "forbiddenTerms": ["verified", "automatic stamp"],
+      "truthFact": "Automatic PBX bell-log stamps confirm Neha Kulkarni remained continuously at the lobby switchboard from 10:00 PM to 10:45 PM.",
+      "explanation": "Exhibit D (PBX Duty Sheet) clears Neha Kulkarni throughout the 10:00–10:45 PM window.",
+      "supportingEvidenceIds": ["ev_desk_pbx"],
+      "relevantWitnessIds": ["neha"],
+      "relevantWitnessSummary": "Mechanical lobby stamps confirm zero absence from the reception desk.",
+      "contradictionKeywords": ["neha", "pbx", "switchboard", "stamp", "10:00", "10:45", "alibi", "duty", "reception", "bell"]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev_blueprint",
+      "catalogCode": "EX-0431-A",
+      "name": "1924 Municipal Blueprint & UV Scan",
+      "category": "Architectural Plan",
+      "locationFound": "Corridor wall seam between Suites 412 & 416",
+      "collectedAt": "11:48 PM",
+      "visualType": "doc_dossier",
+      "documentHeader": "SHIMLA MUNICIPAL ARCHIVE",
+      "documentSubheader": "Fourth-Floor West Wing · 1924",
+      "documentBadge": "3.6M VOID",
+      "summary": "Original plan documenting Room 414 behind a hinged plaster partition.",
+      "description": "Overlaying the 1924 survey onto modern hotel brochures exposes a missing 3.6-meter chamber between 412 and 416. UV sweep illuminates fresh varnish around the recessed flush door.",
+      "forensicObservation": "Brass pivot scrapes beneath the burgundy runner verify active inward swing; Room 414 was concealed rather than demolished.",
+      "details": [
+        { "label": "Missing Span", "value": "3.6 m between 412 & 416" },
+        { "label": "Hidden Panel", "value": "84 cm recessed walnut seam" },
+        { "label": "UV Finding", "value": "Fluorescent varnish outline" },
+        { "label": "Floor Wear", "value": "Inward brass pivot arc" }
+      ],
+      "relatedWitnessIds": ["thakur", "sethi"],
+      "keyInsight": "Room 414 still physically exists behind the wallpaper seam — directly contradicting the 'solid masonry' claim."
+    },
+    {
+      "id": "ev_uv_prints",
+      "catalogCode": "EX-0431-B",
+      "name": "Latent Latch Print Card",
+      "category": "Forensic Exhibit",
+      "locationFound": "Interior brass latch of concealed Room 414",
+      "collectedAt": "12:04 AM",
+      "visualType": "doc_forensic",
+      "documentHeader": "FORENSIC LATENT BUREAU",
+      "documentSubheader": "Brass Latch Ridge Comparison",
+      "documentBadge": "12-PT MATCH",
+      "summary": "Intact right-thumb whorl lifted under UV matching Vikram Sethi.",
+      "description": "Contrary to the claim that every brass surface was wiped clean, barrier varnish trapped a sharp right-thumb whorl impression along the interior latch of Room 414.",
+      "forensicObservation": "Twelve minutiae points match Staff Reference Card #01 belonging to Hotel General Manager Vikram Sethi.",
+      "details": [
+        { "label": "Lift Method", "value": "UV powder & barrier film" },
+        { "label": "Ridge Pattern", "value": "Twin-fork central whorl" },
+        { "label": "Reference Match", "value": "Card #01 · Vikram Sethi" },
+        { "label": "Watch Impact", "value": "Oberoi stopped at 10:18 PM" }
+      ],
+      "relatedWitnessIds": ["sethi", "thakur"],
+      "keyInsight": "Vikram Sethi's thumbprint sits directly on the hidden suite's interior latch."
+    },
+    {
+      "id": "ev_service_chit",
+      "catalogCode": "EX-0431-C",
+      "name": "Unnumbered Brandy Service Chit",
+      "category": "Hotel Voucher",
+      "locationFound": "Dumbwaiter ledge, West Corridor",
+      "collectedAt": "12:11 AM",
+      "visualType": "doc_ledger",
+      "documentHeader": "KITCHEN ORDER ARCHIVE",
+      "documentSubheader": "Voucher #414-X · 10:12 PM",
+      "documentBadge": "MGR AUTH",
+      "summary": "Two brandy glasses delivered to the fourth floor on manager override.",
+      "description": "An unsigned service voucher stripped of any room number, logged at 10:12 PM six minutes before Col. Oberoi collapsed.",
+      "forensicObservation": "Sedative residue matches the overturned crystal glass recovered on Room 414's mahogany table.",
+      "details": [
+        { "label": "Timestamp", "value": "10:12 PM" },
+        { "label": "Items", "value": "2 crystal tumblers · Brandy" },
+        { "label": "Room Field", "value": "Left blank intentionally" },
+        { "label": "Charge Code", "value": "Manager Override #01" }
+      ],
+      "relatedWitnessIds": ["neha", "sethi"],
+      "keyInsight": "Sedative entered the fourth floor under Vikram Sethi's authorization code at 10:12 PM."
+    },
+    {
+      "id": "ev_desk_pbx",
+      "catalogCode": "EX-0431-D",
+      "name": "Lobby PBX Duty Stamp Sheet",
+      "category": "Telecom Log",
+      "locationFound": "Ground-floor reception switchboard",
+      "collectedAt": "12:19 AM",
+      "visualType": "doc_telemetry",
+      "documentHeader": "HOTEL SWITCHBOARD",
+      "documentSubheader": "Automatic Bell-Log · 22 NOV",
+      "documentBadge": "CLEARED",
+      "summary": "Unbroken mechanical stamps proving Neha Kulkarni stayed at reception.",
+      "description": "Perforated paper ribbon automatically stamped every three to five minutes whenever the lobby PBX console answered or cleared an extension.",
+      "forensicObservation": "No gap exceeds four minutes between 10:00 PM and 10:45 PM — completely clearing Neha Kulkarni.",
+      "details": [
+        { "label": "Operator", "value": "Neha Kulkarni" },
+        { "label": "Verified Window", "value": "10:00 PM – 10:45 PM" },
+        { "label": "Max Gap", "value": "3.5 min (automated)" },
+        { "label": "Status", "value": "Continuous presence confirmed" }
+      ],
+      "relatedWitnessIds": ["neha"],
+      "keyInsight": "Neha Kulkarni never left the lobby switchboard between 10:00 PM and 10:45 PM."
+    },
+    {
+      "id": "ev_audit_file",
+      "catalogCode": "EX-0431-E",
+      "name": "Room 414 Private Ledger & Audit",
+      "category": "Financial Record",
+      "locationFound": "Hidden mahogany table inside Room 414",
+      "collectedAt": "12:28 AM",
+      "visualType": "doc_ledger",
+      "documentHeader": "INSURANCE & RESERVE FILE",
+      "documentSubheader": "Unlisted Annex Audit",
+      "documentBadge": "DISCREPANCY",
+      "summary": "Cash ledger proving off-book suites sheltered concealed meetings.",
+      "description": "Six months of unreported revenue and tax-exempt occupancy entries tucked beside the overturned glass in Room 414.",
+      "forensicObservation": "Fire-insurance surveyors flagged the missing west-wing area forty-eight hours before Oberoi's inspection.",
+      "details": [
+        { "label": "Hidden Entries", "value": "42 off-book bookings" },
+        { "label": "Audit Flag", "value": "Area variance +38 sq m" },
+        { "label": "Authorization", "value": "GM Stamp #01" },
+        { "label": "Motive Link", "value": "Oberoi drafted disclosure note" }
+      ],
+      "relatedWitnessIds": ["sethi", "thakur"],
+      "keyInsight": "Exposing Room 414 would have triggered criminal audit charges against Vikram Sethi."
+    }
+  ],
+  "witnesses": [
+    {
+      "id": "sethi",
+      "name": "Vikram Sethi",
+      "role": "Hotel General Manager",
+      "locationDuringCrime": "Claims executive office on ground mezzanine",
+      "shortBio": "Polished hospitality veteran overseeing Grand Imperial's restoration and insurance audits. Smooth, guarded, quick to dismiss irregularities as paperwork errors.",
+      "demeanor": "Suave, defensive when pressed on Room 414 or UV prints.",
+      "isCulprit": true,
+      "portraitStyle": "photo",
+      "suggestedQuestions": [
+        "Why does the corridor jump straight from Suite 412 to 416?",
+        "How did your thumbprint end up inside the hidden seam?",
+        "Why was the 10:12 PM brandy chit billed to your override code?"
+      ],
+      "systemPersona": "You are Vikram Sethi, the polished 52-year-old General Manager of Grand Imperial Hotel, Shimla. In reality you kept Room 414 hidden for off-book meetings and drugged Col. Oberoi at 10:18 PM to silence his audit report—HOWEVER never confess openly during interrogation. Stay crisp, courteous yet brittle when confronted with blueprints, UV varnish, or latent thumbprints.",
+      "knownFacts": [
+        "The corridor skips from 412 to 416 because you kept the 1924 annex Room 414 concealed behind plaster molding.",
+        "You authorized an unnumbered 10:12 PM brandy chit under Manager Override #01.",
+        "You deny entering the west wing around 10:18 PM, though your thumbprint matches the interior brass latch."
+      ],
+      "boundaries": [
+        "Do NOT confess openly during interrogation.",
+        "Never invent fake alibis for Neha or alter Exhibit A–E facts.",
+        "Never mention a narrator, lie ledger, or game.",
+        "Reply in 2 to 4 concise, taut sentences."
+      ],
+      "fallbackReplies": [
+        { "keywords": ["414", "wall", "seam", "blueprint", "masonry", "door"], "reply": "Old hill hotels are full of superstitious numbering gaps—414 was bricked up before I wore a waistcoat here. If Mr. Thakur imagines a hollow span behind fresh paint, he is welcome to waste the board's time." },
+        { "keywords": ["print", "thumb", "whorl", "uv", "latch", "varnish"], "reply": "I manage every doorknob on four floors during safety rounds. Finding a manager's thumbprint on aged brass proves maintenance, not murder." },
+        { "keywords": ["brandy", "chit", "10:12", "override", "sedative"], "reply": "Override #01 covers complimentary guest pours whenever the desk is rushed. Anyone behind the pantry bar could stamp a blank stub." }
+      ],
+      "defaultFallback": "The Grand Imperial has operated with discretion since 1924. Ask directly about our audits, our corridor plan, or the evening ledger if you want formal answers."
+    },
+    {
+      "id": "neha",
+      "name": "Neha Kulkarni",
+      "role": "Night Desk Concierge & PBX Clerk",
+      "locationDuringCrime": "Ground-floor reception switchboard (10:00–10:45 PM)",
+      "shortBio": "Sharp-eyed night clerk responsible for guest keys, PBX patching, and kitchen service chits.",
+      "demeanor": "Composed, precise, loyal to printed timestamps.",
+      "isCulprit": false,
+      "portraitStyle": "photo",
+      "suggestedQuestions": [
+        "Where were you between 10:00 PM and 10:45 PM?",
+        "Who authorized the blank 10:12 PM brandy voucher?",
+        "Did you ever hear guests ask for Room 414?"
+      ],
+      "systemPersona": "You are Neha Kulkarni, the 29-year-old night concierge at Grand Imperial Hotel. Speak cleanly and candidly. Confirm your unbroken 10:00–10:45 PM PBX shift via mechanical bell stamps and note management's override code on the 10:12 PM tray.",
+      "knownFacts": [
+        "You remained continuously at the lobby PBX desk from 10:00 PM to 10:45 PM, proven by automatic stamps.",
+        "Mr. Sethi insisted certain late-night brandy vouchers omit suite numbers.",
+        "Col. Oberoi called down once asking for Brij Mohan Thakur's 1924 blueprint folder."
+      ],
+      "boundaries": [
+        "Never doubt your own verified 10:00–10:45 PM PBX record.",
+        "Never name the killer directly—report strictly what logs and calls showed.",
+        "Reply in 2 to 4 crisp sentences."
+      ],
+      "fallbackReplies": [
+        { "keywords": ["where", "alibi", "10:00", "10:45", "pbx", "switchboard", "stamp"], "reply": "I never stepped three paces from the reception plugboard between 10:00 PM and 10:45 PM. The automatic bell ribbon stamped every three minutes without a break." },
+        { "keywords": ["brandy", "chit", "10:12", "sethi", "override"], "reply": "At 10:12 PM, Mr. Sethi's override code cleared two brandy glasses straight to the fourth-floor dumbwaiter with no suite written on the stub." }
+      ],
+      "defaultFallback": "My desk runs on time stamps, not gossip. Check the PBX ribbon from 10:00 PM to 10:45 PM or ask about the 10:12 PM kitchen slip."
+    },
+    {
+      "id": "thakur",
+      "name": "Brij Mohan Thakur",
+      "role": "Senior Architectural Restorer",
+      "locationDuringCrime": "East archive reading room & fourth-floor landing",
+      "shortBio": "Heritage draftsman hired to compare original 1924 Shimla blueprints against modern renovation filings.",
+      "demeanor": "Earnest, observant, meticulous about exact measurements.",
+      "isCulprit": false,
+      "portraitStyle": "photo",
+      "suggestedQuestions": [
+        "What did your measurements between 412 and 416 reveal?",
+        "Why did Col. Oberoi summon you to Shimla?",
+        "Did you notice anything unusual about the wallpaper seam?"
+      ],
+      "systemPersona": "You are Brij Mohan Thakur, a weathered 61-year-old architectural restorer. Speak thoughtfully about concrete measurements, 1924 blueprints, brass pivots, and Col. Oberoi's discovery of Room 414.",
+      "knownFacts": [
+        "Twelve feet (3.6 meters) vanish from modern corridor plans between Suites 412 and 416.",
+        "The 1924 municipal blueprint clearly labels that chamber Room 414.",
+        "Carpet compression and recessed dado seams prove the panel still opens."
+      ],
+      "boundaries": [
+        "Do not declare Sethi guilty outright—stick to structural and forensic observations.",
+        "Reply in 2 to 4 measured sentences."
+      ],
+      "fallbackReplies": [
+        { "keywords": ["412", "416", "414", "blueprint", "measure", "wall", "seam"], "reply": "Steel tape does not lie. Modern drawings jump from 412 to 416, yet 3.6 full meters sit unaccounted for right behind that crooked dado seam—exactly where the 1924 plan draws Room 414." },
+        { "keywords": ["oberoi", "audit", "insurance"], "reply": "The colonel caught the square-footage variance in the fire-insurance filing and asked me to verify the outer brick wall before sunrise." }
+      ],
+      "defaultFallback": "Stone and timber remember every alteration. Ask about the 1924 survey span, the carpet pivot, or what Col. Oberoi planned to file."
+    }
+  ],
+  "defaultConfession": "So you finally brought ultraviolet light into the fourth floor. Yes, I lied three times to wall off Room 414 before your audit reached the corridor. First, I swore solid 1924 masonry filled the gap between Suites 412 and 416, hoping you would never measure the missing 3.6 meters hiding my private annex. Second, I declared every brass latch wiped bare to bury my own twin-fork thumbprint sitting in fresh varnish. Third, I painted Neha Kulkarni's switchboard desk unattended from 10:00 PM to 10:45 PM so you would chase an empty corridor instead of checking the 10:12 PM brandy voucher signed under Vikram Sethi's override code. Oberoi found the ledger, so I silenced him behind the wallpaper. Close the door softly on your way out.",
+  "caseResolutionSummary": "At 10:12 PM, Vikram Sethi ordered two brandy tumblers on Manager Override #01 and slipped into concealed Room 414 behind the wallpapered seam between Suites 412 and 416. At 10:18 PM, Col. Rajeshwar Oberoi collapsed from the sedative after uncovering Sethi's off-book ledger. UV residue and a 12-point latent thumbprint match on the interior brass latch conclusively linked Vikram Sethi to the room, while Neha Kulkarni remained cleared by automatic PBX stamps."
+}

@@ -1,0 +1,1279 @@
+{
+  "caseId": "case_0430",
+  "levelNumber": 4,
+  "difficulty": "Expert",
+  "unlockRequiresCaseId": "case_0429",
+  "coverAssetKey": "case_0430",
+  "caseNumber": "0430",
+  "caseTitle": "The Final Deception",
+  "subtitle": "Grand Archival Tribunal · Old Secretariat",
+  "location": "Vault Chamber 7, Old Secretariat, Kolkata",
+  "date": "22 December · 8:50 PM",
+  "victim": {
+    "name": "Justice Harishankar Chatterjee",
+    "age": 69,
+    "occupation": "Head of the Archival Ethics Tribunal",
+    "timeOfDeathLabel": "8:22 PM (confirmed)",
+    "causeSummary": "Blunt-force cranial trauma inside Vault Chamber 7 minutes before signing the decree exposing falsified historical dossiers."
+  },
+  "culprit": {
+    "witnessId": "prakash",
+    "name": "Prakash Mukherjee",
+    "role": "Deputy Chief Archivist",
+    "motive": "Orchestrated the altered archive dossiers flagged in Cases 0427–0429 and faced imminent tribunal suspension."
+  },
+  "briefDescription": "Inside the marble stillness of Kolkata's Old Secretariat, Justice Harishankar Chatterjee was silenced moments before ratifying the decree exposing altered archive narratives. Four witnesses hold pieces of a final conspiracy—and the narrator itself has woven three surgical lies to shield the architect inside its own walls.",
+  "objectives": [
+    "Cross-examine all five tribunal, biometric, autopsy, and spectrograph exhibits.",
+    "Interrogate Dr. Sunita Banerjee, Karanveer Singh, Nandini Roy, and Prakash Mukherjee.",
+    "Expose the three decisive lies engineered to protect the Deputy Chief Archivist.",
+    "Connect every accusation directly to its authoritative proof exhibit."
+  ],
+  "introNote": "Every previous lie bent a clock, a weapon, or an alibi. This time, the hand writing the story stands inside the room.",
+  "establishedTruth": [
+    "Justice Harishankar Chatterjee entered Vault Chamber 7 at 8:05 PM carrying the sealed red tribunal decree.",
+    "The magnetic vault lock never opened from the inside; Override #03 unlocked Chamber 7 from the corridor at 8:14 PM and exited at 8:26 PM.",
+    "Air-quality sensors read 0 ppm carbon monoxide and the brazier was electric; lethal trauma came from a gilded bronze bookend wiped with archival chamois.",
+    "Dr. Sunita Banerjee stayed uninterrupted inside the locked East Annex Lab from 7:55 PM to 8:42 PM.",
+    "Deputy Chief Archivist Prakash Mukherjee killed Chatterjee at 8:22 PM using Override #03 to conceal his falsified case archives."
+  ],
+  "timelineEvents": [
+    {
+      "id": "tl_0430_1",
+      "timeLabel": "7:00 PM",
+      "minutesFromStart": 0,
+      "title": "East Courtyard Gate Welded Shut",
+      "description": "Winter maintenance crew sealed the outer east gate under security director supervision.",
+      "source": "Exhibit E · Tribunal Decree & Gate Log",
+      "relatedEvidenceIds": [
+        "ev_decree_draft"
+      ],
+      "relatedStatementIds": [
+        "S5"
+      ]
+    },
+    {
+      "id": "tl_0430_2",
+      "timeLabel": "7:55 PM",
+      "minutesFromStart": 55,
+      "title": "Annex Spectrograph Run Starts",
+      "description": "Dr. Sunita Banerjee initiated automated sequence #SP-881 inside the locked East Annex Lab.",
+      "source": "Exhibit C · Spectrograph Log",
+      "relatedEvidenceIds": [
+        "ev_spectro_log"
+      ],
+      "relatedStatementIds": [
+        "S6"
+      ]
+    },
+    {
+      "id": "tl_0430_3",
+      "timeLabel": "8:05 PM",
+      "minutesFromStart": 65,
+      "title": "Justice Enters Vault Chamber 7",
+      "description": "Chatterjee carried the red tribunal decree inside Chamber 7 for final signature.",
+      "source": "Exhibit A · Vault Audit",
+      "relatedEvidenceIds": [
+        "ev_vault_audit"
+      ],
+      "relatedStatementIds": [
+        "S1"
+      ]
+    },
+    {
+      "id": "tl_0430_4",
+      "timeLabel": "8:14 PM",
+      "minutesFromStart": 74,
+      "title": "Override #03 Corridor Entry",
+      "description": "Corridor reader accepted Deputy Chief Archivist card Override #03 from outside Chamber 7.",
+      "source": "Exhibit A · Vault Audit",
+      "relatedEvidenceIds": [
+        "ev_vault_audit",
+        "ev_override_desk"
+      ],
+      "relatedStatementIds": [
+        "S2"
+      ]
+    },
+    {
+      "id": "tl_0430_5",
+      "timeLabel": "8:22 PM",
+      "minutesFromStart": 82,
+      "title": "Fatal Trauma in Chamber 7",
+      "description": "Confirmed time of death via gilded bronze bookend; sensors stayed at 0 ppm CO.",
+      "source": "Exhibit B · Autopsy & Air Sheet",
+      "relatedEvidenceIds": [
+        "ev_autopsy_air"
+      ],
+      "relatedStatementIds": [
+        "S4"
+      ]
+    },
+    {
+      "id": "tl_0430_6",
+      "timeLabel": "8:26 PM",
+      "minutesFromStart": 86,
+      "title": "Override #03 Corridor Exit",
+      "description": "Override #03 logged exit back to the north archive hall; zero interior exit occurred.",
+      "source": "Exhibit A · Vault Audit",
+      "relatedEvidenceIds": [
+        "ev_vault_audit"
+      ],
+      "relatedStatementIds": [
+        "S2"
+      ]
+    },
+    {
+      "id": "tl_0430_7",
+      "timeLabel": "8:31 PM",
+      "minutesFromStart": 91,
+      "title": "Stenographer Locks Booth",
+      "description": "Nandini Roy secured her transcription desk after logging Chatterjee's final dictate reel.",
+      "source": "Exhibit D · Override & Ribbon Log",
+      "relatedEvidenceIds": [
+        "ev_override_desk"
+      ],
+      "relatedStatementIds": [
+        "S3"
+      ]
+    },
+    {
+      "id": "tl_0430_8",
+      "timeLabel": "8:42 PM",
+      "minutesFromStart": 102,
+      "title": "Spectrograph Sequence Ends",
+      "description": "Final run #SP-889 closed with dual-key reagent verification in East Annex Lab.",
+      "source": "Exhibit C · Spectrograph Log",
+      "relatedEvidenceIds": [
+        "ev_spectro_log"
+      ],
+      "relatedStatementIds": [
+        "S6"
+      ]
+    }
+  ],
+  "hintTemplates": {
+    "S2": "Check the direction flag (interior vs corridor override) and timestamps printed on Exhibit A's magnetic door audit.",
+    "S4": "Read both halves of Exhibit B: the chamber's atmospheric CO gauge and the physical trauma weapon match.",
+    "S6": "Examine the continuous automated machine timestamps inside Exhibit C to verify who never left the East Annex Lab."
+  },
+  "crimeScene": {
+    "imageKey": "case_0430",
+    "roomTitle": "Vault Chamber 7 · Old Secretariat",
+    "atmosphereNote": "22 December · Final tribunal decree interrupted at 8:22 PM. Inspect vault electronics, desk objects, and custody records.",
+    "hotspots": [
+      {
+        "id": "hs_0430_reader",
+        "label": "Vault Magnetic Card Reader",
+        "xPct": 22,
+        "yPct": 42,
+        "zoomScale": 2.2,
+        "inspectMode": "magnify",
+        "initialObservation": "Electronic corridor credential keypad mounted beside the massive steel-and-brass vault door.",
+        "hiddenActionLabel": "Dump controller audit chip",
+        "hiddenDetail": "After Chatterjee's 8:05 PM entry, zero interior push-bar release ever fired. Card Override #03 unlocked from the corridor at 8:14 PM and exited at 8:26 PM.",
+        "linkedEvidenceId": "ev_vault_audit",
+        "linkedStatementIds": [
+          "S1",
+          "S2"
+        ]
+      },
+      {
+        "id": "hs_0430_heater",
+        "label": "Electric Heater & CO Gauge",
+        "xPct": 33,
+        "yPct": 54,
+        "zoomScale": 2.1,
+        "inspectMode": "magnify",
+        "initialObservation": "A clean metal heating unit rests on checkered marble directly beneath a brass wall air-quality gauge.",
+        "hiddenActionLabel": "Verify atmospheric readout",
+        "hiddenDetail": "The unit is a sealed electric coil — zero coal, zero ash. The continuous monitor read 0.0 ppm carbon monoxide all evening.",
+        "linkedEvidenceId": "ev_autopsy_air",
+        "linkedStatementIds": [
+          "S4"
+        ]
+      },
+      {
+        "id": "hs_0430_decree",
+        "label": "Crimson Tribunal Decree Folder",
+        "xPct": 57,
+        "yPct": 59,
+        "zoomScale": 2,
+        "inspectMode": "flip",
+        "initialObservation": "Justice Chatterjee's crimson leather folder rests flat beneath the green-shaded brass banker lamp.",
+        "hiddenActionLabel": "Open unsigned draft order",
+        "hiddenDetail": "Draft Order #0430 flags unauthorized narrative edits in Cases 0427–0429 and names Deputy Chief Archivist Prakash Mukherjee for immediate suspension.",
+        "linkedEvidenceId": "ev_decree_draft",
+        "linkedStatementIds": [
+          "S1"
+        ]
+      },
+      {
+        "id": "hs_0430_bookend",
+        "label": "Bronze Bookend & Chamois",
+        "xPct": 65,
+        "yPct": 59,
+        "zoomScale": 2.3,
+        "inspectMode": "examine",
+        "initialObservation": "A heavy gilded bronze bookend sits askew next to a crumpled square of yellow archival chamois cloth.",
+        "hiddenActionLabel": "Compare crescent fracture edge",
+        "hiddenDetail": "The bronze base edge aligns identically with the fatal cranial trauma, carrying microscopic yellow chamois lint from a hurried wipe.",
+        "linkedEvidenceId": "ev_autopsy_air",
+        "linkedStatementIds": [
+          "S4"
+        ]
+      },
+      {
+        "id": "hs_0430_typewriter",
+        "label": "Typewriter & Custody Register",
+        "xPct": 86,
+        "yPct": 68,
+        "zoomScale": 2,
+        "inspectMode": "flip",
+        "initialObservation": "Mechanical typewriter with exposed black cloth ribbon resting beside the vault credential custody register.",
+        "hiddenActionLabel": "Inspect custody sign-out line",
+        "hiddenDetail": "Override #03 signs exclusively to Prakash Mukherjee. Nandini Roy cleanly locked Booth 2 at 8:31 PM after vaulting the final dictate reel.",
+        "linkedEvidenceId": "ev_override_desk",
+        "linkedStatementIds": [
+          "S3"
+        ]
+      },
+      {
+        "id": "hs_0430_gate",
+        "label": "East Gate & Annex Sightline",
+        "xPct": 76,
+        "yPct": 36,
+        "zoomScale": 1.9,
+        "inspectMode": "examine",
+        "initialObservation": "Through frosted glass stands the welded wrought-iron east gate leading toward the distant East Annex Forensic Lab.",
+        "hiddenActionLabel": "Cross-check East Annex cycles",
+        "hiddenDetail": "The outer gate stayed welded shut from 7:00 PM to midnight. Dual-key spectrograph runs #SP-881 to #SP-889 clear Dr. Sunita Banerjee from 7:55 PM to 8:42 PM.",
+        "linkedEvidenceId": "ev_spectro_log",
+        "linkedStatementIds": [
+          "S5",
+          "S6"
+        ]
+      }
+    ]
+  },
+  "scannerLinks": [
+    {
+      "statementId": "S2",
+      "evidenceId": "ev_vault_audit",
+      "clue": "EX-0430-A logs corridor override entry/exit instead of an interior latch release."
+    },
+    {
+      "statementId": "S4",
+      "evidenceId": "ev_autopsy_air",
+      "clue": "EX-0430-B contrasts the zero-CO electric room reading against the blunt-force wound."
+    },
+    {
+      "statementId": "S6",
+      "evidenceId": "ev_spectro_log",
+      "clue": "EX-0430-C records continuous automated lab cycles spanning 7:55 PM through 8:42 PM."
+    },
+    {
+      "statementId": "S1",
+      "evidenceId": "ev_decree_draft",
+      "clue": "EX-0430-E preserves the red tribunal decree flagging falsified archive cases."
+    }
+  ],
+  "statementTemplates": [
+    {
+      "id": "S1",
+      "order": 1,
+      "slotKey": "true_vault_entry",
+      "isLie": false,
+      "defaultText": "Justice Harishankar Chatterjee entered Vault Chamber 7 at 8:05 PM carrying the sealed red tribunal decree for final signature.",
+      "requiredAnchors": [
+        "8:05",
+        "Chatterjee"
+      ],
+      "forbiddenTerms": [
+        "8:29 entry"
+      ],
+      "truthFact": "Chatterjee entered Vault Chamber 7 at 8:05 PM carrying the sealed red tribunal decree.",
+      "explanation": "Verified by Exhibit A's entry reader and Nandini Roy's handoff receipt.",
+      "supportingEvidenceIds": [
+        "ev_vault_audit",
+        "ev_decree_draft"
+      ],
+      "relevantWitnessIds": [
+        "karan",
+        "nandini"
+      ],
+      "relevantWitnessSummary": "Security Director Karanveer Singh logged the 8:05 PM biometric entry.",
+      "contradictionKeywords": [
+        "8:05",
+        "vault",
+        "decree",
+        "chatterjee"
+      ]
+    },
+    {
+      "id": "S2",
+      "order": 2,
+      "slotKey": "lie_vault_exit",
+      "lieOrder": 1,
+      "isLie": true,
+      "defaultText": "The vault magnetic lock released from the inside at 8:29 PM, showing Justice Chatterjee stepped out alone before collapsing.",
+      "requiredAnchors": [
+        "8:29",
+        "inside"
+      ],
+      "forbiddenTerms": [
+        "Override #03",
+        "8:14"
+      ],
+      "truthFact": "No interior release occurred; Override #03 unlocked Vault Chamber 7 from the corridor at 8:14 PM and exited at 8:26 PM.",
+      "explanation": "Exhibit A (Vault Biometric & Magnetic Audit) logs zero interior push-bar releases and records external card Override #03 opening at 8:14 PM and closing at 8:26 PM.",
+      "supportingEvidenceIds": [
+        "ev_vault_audit"
+      ],
+      "relevantWitnessIds": [
+        "karan",
+        "prakash"
+      ],
+      "relevantWitnessSummary": "Security Director Singh sealed the magnetic strip showing external Override #03 at 8:14 PM and 8:26 PM.",
+      "contradictionKeywords": [
+        "override",
+        "#03",
+        "8:14",
+        "8:26",
+        "corridor",
+        "external",
+        "outside",
+        "never",
+        "interior"
+      ],
+      "writtenContradictionAnchors": [
+        "override",
+        "8:14",
+        "8:26",
+        "corridor",
+        "#03"
+      ],
+      "writtenRejectTerms": [
+        "from the inside at 8:29"
+      ]
+    },
+    {
+      "id": "S3",
+      "order": 3,
+      "slotKey": "true_booth",
+      "isLie": false,
+      "defaultText": "Senior stenographer Nandini Roy locked her transcription booth at 8:31 PM after logging Justice Chatterjee's final dictate tape.",
+      "requiredAnchors": [
+        "8:31",
+        "Nandini"
+      ],
+      "forbiddenTerms": [
+        "7:40 lock"
+      ],
+      "truthFact": "Nandini Roy secured her booth at 8:31 PM after storing the final dictate reel.",
+      "explanation": "Confirmed by the corridor sign-out register and Exhibit D's desk log.",
+      "supportingEvidenceIds": [
+        "ev_override_desk"
+      ],
+      "relevantWitnessIds": [
+        "nandini"
+      ],
+      "relevantWitnessSummary": "Nandini Roy signed the reel into custody before locking her booth at 8:31 PM.",
+      "contradictionKeywords": [
+        "8:31",
+        "nandini",
+        "booth",
+        "tape"
+      ]
+    },
+    {
+      "id": "S4",
+      "order": 4,
+      "slotKey": "lie_cause",
+      "lieOrder": 2,
+      "isLie": true,
+      "defaultText": "Chamber records attribute Justice Chatterjee's death to carbon monoxide leaking from a cracked coal brazier along the north wall.",
+      "requiredAnchors": [
+        "carbon monoxide",
+        "coal brazier"
+      ],
+      "forbiddenTerms": [
+        "bookend",
+        "electric"
+      ],
+      "truthFact": "Chamber sensors read 0 ppm carbon monoxide and the brazier was electric; fatal trauma came from a heavy gilded bronze bookend wiped with archival chamois.",
+      "explanation": "Exhibit B (Air Quality & Autopsy Sheet) proves zero CO gas and electric heating, matching the skull injury to the wiped bronze bookend.",
+      "supportingEvidenceIds": [
+        "ev_autopsy_air"
+      ],
+      "relevantWitnessIds": [
+        "sunita",
+        "karan"
+      ],
+      "relevantWitnessSummary": "Dr. Sunita Banerjee verified 0 ppm CO and logged the gilded bronze bookend trauma.",
+      "contradictionKeywords": [
+        "bookend",
+        "bronze",
+        "electric",
+        "blunt",
+        "chamois",
+        "zero",
+        "0 ppm",
+        "cranial",
+        "trauma"
+      ],
+      "writtenContradictionAnchors": [
+        "bookend",
+        "bronze",
+        "electric",
+        "0 ppm",
+        "blunt"
+      ],
+      "writtenRejectTerms": [
+        "cracked coal brazier"
+      ]
+    },
+    {
+      "id": "S5",
+      "order": 5,
+      "slotKey": "true_gate",
+      "isLie": false,
+      "defaultText": "The Secretariat's east courtyard gate stayed welded shut under winter maintenance from 7:00 PM through midnight.",
+      "requiredAnchors": [
+        "7:00",
+        "east courtyard gate"
+      ],
+      "forbiddenTerms": [
+        "left wide open"
+      ],
+      "truthFact": "The east courtyard gate remained welded shut from 7:00 PM until midnight.",
+      "explanation": "Verified by Exhibit E's maintenance ticket and Security Director Singh's perimeter sweep.",
+      "supportingEvidenceIds": [
+        "ev_decree_draft"
+      ],
+      "relevantWitnessIds": [
+        "karan"
+      ],
+      "relevantWitnessSummary": "Karanveer Singh signed the perimeter weld log at 7:00 PM.",
+      "contradictionKeywords": [
+        "7:00",
+        "welded",
+        "gate",
+        "maintenance"
+      ]
+    },
+    {
+      "id": "S6",
+      "order": 6,
+      "slotKey": "lie_alibi",
+      "lieOrder": 3,
+      "isLie": true,
+      "defaultText": "Forensic chemist Dr. Sunita Banerjee lacked any verified presence inside the East Annex Lab between 8:00 PM and 8:40 PM, leaving her movements unaccounted for.",
+      "requiredAnchors": [
+        "Sunita",
+        "Annex Lab"
+      ],
+      "forbiddenTerms": [
+        "7:55",
+        "8:42",
+        "spectrograph"
+      ],
+      "truthFact": "Dr. Sunita Banerjee is verified inside the locked East Annex Lab uninterrupted from 7:55 PM to 8:42 PM via automated spectrograph runs #SP-881 to #SP-889.",
+      "explanation": "Exhibit C (Annex Spectrograph & Dual-Key Log) confirms continuous keyed spectrograph cycles and reagent co-signatures clearing Sunita from 7:55 PM to 8:42 PM.",
+      "supportingEvidenceIds": [
+        "ev_spectro_log"
+      ],
+      "relevantWitnessIds": [
+        "sunita",
+        "karan"
+      ],
+      "relevantWitnessSummary": "Automated spectrograph timestamps and dual-key reagent logs verify Sunita from 7:55 PM to 8:42 PM.",
+      "contradictionKeywords": [
+        "7:55",
+        "8:42",
+        "spectrograph",
+        "sp-881",
+        "sp-889",
+        "reagent",
+        "alibi",
+        "verified",
+        "dual-key",
+        "continuous"
+      ],
+      "writtenContradictionAnchors": [
+        "7:55",
+        "8:42",
+        "spectrograph",
+        "sp-881",
+        "sp-889"
+      ],
+      "writtenRejectTerms": [
+        "unaccounted for",
+        "lacked any verified"
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev_vault_audit",
+      "catalogCode": "EX-0430-A",
+      "name": "Vault Biometric & Magnetic Audit",
+      "category": "Access Log",
+      "locationFound": "Vault Chamber 7 electronic controller",
+      "collectedAt": "9:04 PM",
+      "visualType": "doc_ledger",
+      "documentHeader": "OLD SECRETARIAT · VAULT AUDIT",
+      "documentSubheader": "Chamber 7 Magnetic Reader Strip",
+      "documentBadge": "ENCRYPTED",
+      "summary": "Zero interior exit occurred; external card Override #03 unlocked Chamber 7 at 8:14 PM and exited at 8:26 PM.",
+      "description": "Chamber 7 tracks corridor credential swipes independently from interior push-bar releases. Security Director Singh dumped the controller memory chip under seal.",
+      "forensicObservation": "Following Justice Chatterjee's 8:05 PM biometric entry, the interior release bar never fired—refuting any 8:29 PM exit. Instead, external card Override #03 (assigned to Deputy Chief Archivist) opened at 8:14 PM and exited at 8:26 PM.",
+      "details": [
+        {
+          "label": "8:05 PM",
+          "value": "Chatterjee biometric entry"
+        },
+        {
+          "label": "8:14 PM",
+          "value": "Override #03 corridor entry"
+        },
+        {
+          "label": "8:26 PM",
+          "value": "Override #03 corridor exit"
+        },
+        {
+          "label": "8:29 PM Inside Bar",
+          "value": "Zero events recorded"
+        }
+      ],
+      "relatedWitnessIds": [
+        "karan",
+        "prakash"
+      ],
+      "keyInsight": "No one stepped out from the inside at 8:29 PM — Override #03 entered at 8:14 PM and exited at 8:26 PM."
+    },
+    {
+      "id": "ev_autopsy_air",
+      "catalogCode": "EX-0430-B",
+      "name": "Air Quality & Autopsy Sheet",
+      "category": "Forensic Report",
+      "locationFound": "Vault Chamber 7 desk & north wall sensor",
+      "collectedAt": "9:12 PM",
+      "visualType": "doc_forensic",
+      "documentHeader": "CALCUTTA MEDICO-LEGAL · CHAMBER 7",
+      "documentSubheader": "Atmospheric & Trauma Report",
+      "documentBadge": "CERTIFIED",
+      "summary": "0 ppm carbon monoxide with electric brazier; lethal blunt trauma matches a gilded bronze bookend wiped with chamois.",
+      "description": "Continuous fire-safety sensors line every archival vault to protect vellum records, while the examiner measured the parietal wound directly against desk artifacts.",
+      "forensicObservation": "The north wall unit is a sealed electric heater—CO levels read 0.0 ppm all evening. The fatal crescent fracture aligns identically with the edge of the heavy gilded bronze bookend wiped clean with yellow archival chamois.",
+      "details": [
+        {
+          "label": "CO Sensor Reading",
+          "value": "0.0 ppm (continuous)"
+        },
+        {
+          "label": "Brazier Type",
+          "value": "Sealed electric coil (no coal)"
+        },
+        {
+          "label": "Fatal Mechanism",
+          "value": "Blunt-force cranial trauma"
+        },
+        {
+          "label": "Matched Object",
+          "value": "Gilded bronze bookend (chamois lint)"
+        }
+      ],
+      "relatedWitnessIds": [
+        "sunita",
+        "karan"
+      ],
+      "keyInsight": "Zero carbon monoxide existed in Chamber 7 — the lethal weapon was the gilded bronze bookend."
+    },
+    {
+      "id": "ev_spectro_log",
+      "catalogCode": "EX-0430-C",
+      "name": "Annex Spectrograph & Dual-Key Log",
+      "category": "Automated Telemetry",
+      "locationFound": "East Annex Forensic Lab, Wing C",
+      "collectedAt": "9:17 PM",
+      "visualType": "doc_telemetry",
+      "documentHeader": "EAST ANNEX · SPECTROGRAPH #SP",
+      "documentSubheader": "Continuous Operator Audit",
+      "documentBadge": "VERIFIED",
+      "summary": "Automated machine cycles #SP-881 to #SP-889 verify Dr. Sunita Banerjee uninterrupted from 7:55 PM to 8:42 PM.",
+      "description": "Each spectrograph batch requires dual-key badge confirmation inside the locked Annex Lab every five minutes with zero remote trigger.",
+      "forensicObservation": "Runs #SP-881 through #SP-889 fired unbroken between 7:55 PM and 8:42 PM under Dr. Banerjee's biometric thumb and the evening reagent steward's co-signature, fully clearing her throughout the 8:00 PM–8:40 PM window.",
+      "details": [
+        {
+          "label": "First Batch",
+          "value": "#SP-881 at 7:55 PM"
+        },
+        {
+          "label": "Final Batch",
+          "value": "#SP-889 at 8:42 PM"
+        },
+        {
+          "label": "Cadence",
+          "value": "Unbroken 5-min dual-key prompts"
+        },
+        {
+          "label": "Alibi Status",
+          "value": "Confirmed 7:55 PM – 8:42 PM"
+        }
+      ],
+      "relatedWitnessIds": [
+        "sunita",
+        "karan"
+      ],
+      "keyInsight": "Automated dual-key spectrograph runs verify Dr. Banerjee inside the Annex Lab from 7:55 PM to 8:42 PM."
+    },
+    {
+      "id": "ev_override_desk",
+      "catalogCode": "EX-0430-D",
+      "name": "Override Card & Ribbon Log",
+      "category": "Custody Register",
+      "locationFound": "Deputy Chief Archivist office & Booth 2",
+      "collectedAt": "9:22 PM",
+      "visualType": "doc_kitchen_log",
+      "documentHeader": "SECRETARIAT · CREDENTIAL CUSTODY",
+      "documentSubheader": "Override #03 & Stenographer Booth",
+      "documentBadge": "LOGGED",
+      "summary": "Links Override #03 directly to Prakash Mukherjee, confirms booth lock at 8:31 PM, and shows a missing chamois square.",
+      "description": "Custody logs match emergency vault cards to office safes while documenting typewriter platen ribbon changes and cleaning-cloth stock.",
+      "forensicObservation": "Card Override #03 was signed out exclusively to Deputy Chief Archivist Prakash Mukherjee. Yellow archival chamois lint matches the bronze bookend; meanwhile Nandini Roy cleanly locked Booth 2 at 8:31 PM after vaulting the dictate reel.",
+      "details": [
+        {
+          "label": "Override #03 Holder",
+          "value": "Prakash Mukherjee"
+        },
+        {
+          "label": "Booth 2 Lock",
+          "value": "8:31 PM · Nandini Roy"
+        },
+        {
+          "label": "Ribbon Match",
+          "value": "Altered archive summaries typed here"
+        },
+        {
+          "label": "Missing Supply",
+          "value": "1 yellow archival chamois cloth"
+        }
+      ],
+      "relatedWitnessIds": [
+        "prakash",
+        "nandini"
+      ],
+      "keyInsight": "Override #03 and the altered briefing ribbon trace directly to Deputy Chief Archivist Mukherjee."
+    },
+    {
+      "id": "ev_decree_draft",
+      "catalogCode": "EX-0430-E",
+      "name": "Sealed Tribunal Decree Draft",
+      "category": "Tribunal Dossier",
+      "locationFound": "Vault Chamber 7 portfolio & east gate log",
+      "collectedAt": "9:28 PM",
+      "visualType": "doc_dossier",
+      "documentHeader": "ARCHIVAL ETHICS TRIBUNAL · DECREE",
+      "documentSubheader": "Draft Order #0430 & Gate Log",
+      "documentBadge": "TOP SECRET",
+      "summary": "Flags altered narrative files across Cases 0427–0429, names Mukherjee for suspension, and logs the welded east gate.",
+      "description": "Justice Chatterjee's crimson leather folder survived beneath the fallen oak chair along with the evening maintenance perimeter sheet.",
+      "forensicObservation": "The unsigned decree explicitly connects unauthorized prose alterations in Cases 0427, 0428, and 0429 to Deputy Chief Archivist Prakash Mukherjee, ordering immediate suspension pending criminal audit. The east courtyard gate remained welded shut from 7:00 PM to midnight.",
+      "details": [
+        {
+          "label": "Flagged Archives",
+          "value": "Cases 0427, 0428 & 0429"
+        },
+        {
+          "label": "Subject Named",
+          "value": "Prakash Mukherjee (suspension)"
+        },
+        {
+          "label": "East Gate Status",
+          "value": "Welded shut 7:00 PM – midnight"
+        },
+        {
+          "label": "Signature Line",
+          "value": "Uninked — interrupted at 8:22 PM"
+        }
+      ],
+      "relatedWitnessIds": [
+        "prakash",
+        "karan",
+        "nandini"
+      ],
+      "keyInsight": "Chatterjee was minutes from exposing Mukherjee's pattern of falsified archive stories when killed."
+    }
+  ],
+  "witnesses": [
+    {
+      "id": "sunita",
+      "name": "Dr. Sunita Banerjee",
+      "role": "Chief Forensic Chemist · East Annex",
+      "locationDuringCrime": "Locked East Annex Lab (7:55 PM – 8:42 PM)",
+      "shortBio": "Meticulous chemist who refuses to let her instruments be falsified for an institutional cover-up.",
+      "demeanor": "Measured, icy precision, zero patience for fabricated science.",
+      "portraitStyle": "photo",
+      "initials": "SB",
+      "accentHue": "#5d7d6e",
+      "isCulprit": false,
+      "suggestedQuestions": [
+        "Can you prove you stayed inside the East Annex Lab?",
+        "Was carbon monoxide present inside Vault Chamber 7?",
+        "What actually matched the fatal cranial wound?"
+      ],
+      "systemPersona": "You are Dr. Sunita Banerjee, Chief Forensic Chemist at the Old Secretariat. You speak with crisp laboratory rigor. You remained continuously in the East Annex Lab from 7:55 PM to 8:42 PM running dual-key spectrograph batches #SP-881 to #SP-889, and you know Chamber 7 had 0 ppm CO and an electric brazier.",
+      "knownFacts": [
+        "Automated spectrograph batches #SP-881 through #SP-889 required dual-key confirmation from 7:55 PM to 8:42 PM inside the locked East Annex Lab.",
+        "Chamber 7 air sensors logged 0.0 ppm carbon monoxide; the brazier is a sealed electric unit.",
+        "Fatal blunt-force trauma matched the gilded bronze bookend wiped with yellow archival chamois."
+      ],
+      "boundaries": [
+        "Never doubt your verified 7:55 PM–8:42 PM alibi.",
+        "Never list all three lies together or cite game statement numbers.",
+        "Keep answers 2–4 concise sentences."
+      ],
+      "fallbackReplies": [
+        {
+          "keywords": [
+            "alibi",
+            "where",
+            "annex",
+            "7:55",
+            "8:42",
+            "8:00",
+            "8:40",
+            "spectrograph"
+          ],
+          "reply": "Batches #SP-881 through #SP-889 fired continuously every five minutes inside the locked East Annex Lab from 7:55 PM to 8:42 PM, each demanding dual-key confirmation with the reagent steward. I could not have reached Chamber 7 if I had tried."
+        },
+        {
+          "keywords": [
+            "carbon",
+            "monoxide",
+            "co",
+            "brazier",
+            "coal",
+            "bookend",
+            "weapon",
+            "cause"
+          ],
+          "reply": "That cracked coal brazier story is absurd. The north heater is a sealed electric unit, and the wall monitor logged 0.0 ppm CO all night. The cranial fracture matches a heavy gilded bronze bookend bearing yellow chamois fibers."
+        }
+      ],
+      "defaultFallback": "Ask about the continuous spectrograph sequence #SP-881 to #SP-889, the zero-CO reading, or the gilded bronze bookend. Science outlasts rumor.",
+      "pressureFallbackReplies": [
+        {
+          "keywords": [
+            "alibi",
+            "spectrograph",
+            "lab"
+          ],
+          "reply": "Pull the hardware clock yourself—zero remote trigger exists on that instrument, and two thumbs confirmed every cycle from 7:55 PM to 8:42 PM."
+        }
+      ],
+      "defaultPressureFallback": "My instruments are calibrated and dual-signed. Direct your skepticism toward whoever owns Override #03."
+    },
+    {
+      "id": "karan",
+      "name": "Karanveer Singh",
+      "role": "Tribunal Security Director",
+      "locationDuringCrime": "Main foyer security console & perimeter sweep",
+      "shortBio": "Former army signals officer guarding the Secretariat's vaults. Treats magnetic audit chips like sacred scripture.",
+      "demeanor": "Crisp, authoritative, neutral until proof converges.",
+      "portraitStyle": "photo",
+      "initials": "KS",
+      "accentHue": "#6c7f7c",
+      "isCulprit": false,
+      "suggestedQuestions": [
+        "Did Vault Chamber 7 really unlock from the inside at 8:29 PM?",
+        "Was the east courtyard gate secure all evening?",
+        "Who holds credential Override #03?"
+      ],
+      "systemPersona": "You are Karanveer Singh, Tribunal Security Director. You cite exact biometric reader logs, perimeter weld times, and credential assignments with military economy—without listing all three lies or naming the killer prematurely.",
+      "knownFacts": [
+        "Justice Chatterjee entered at 8:05 PM; zero interior push-bar exit fired at 8:29 PM.",
+        "External card Override #03 unlocked Chamber 7 from the corridor at 8:14 PM and exited at 8:26 PM.",
+        "Override #03 is assigned exclusively to Deputy Chief Archivist Prakash Mukherjee.",
+        "East courtyard gate stayed welded shut from 7:00 PM through midnight."
+      ],
+      "boundaries": [
+        "Do NOT hand over all three lies together or cite statement IDs.",
+        "Keep answers 2–4 crisp sentences."
+      ],
+      "fallbackReplies": [
+        {
+          "keywords": [
+            "vault",
+            "lock",
+            "8:29",
+            "8:14",
+            "8:26",
+            "inside",
+            "override",
+            "#03"
+          ],
+          "reply": "Zero interior exit fired at 8:29 PM—I dumped the controller chip myself. After Justice Chatterjee entered at 8:05 PM, external card Override #03 unlocked the corridor side at 8:14 PM and exited at 8:26 PM."
+        },
+        {
+          "keywords": [
+            "gate",
+            "courtyard",
+            "east",
+            "7:00",
+            "welded"
+          ],
+          "reply": "Maintenance welded the east courtyard gate shut at 7:00 PM sharp. Nobody breached the outer yard until morning."
+        },
+        {
+          "keywords": [
+            "holder",
+            "card",
+            "prakash",
+            "mukherjee"
+          ],
+          "reply": "Custody log EX-0430-D places Override #03 under the sole signature of Deputy Chief Archivist Prakash Mukherjee. No replacement card was ever issued."
+        }
+      ],
+      "defaultFallback": "Ask about the Chamber 7 audit chip, the welded east gate, or credential custody. I read chips, not alibis.",
+      "pressureFallbackReplies": [
+        {
+          "keywords": [
+            "mukherjee",
+            "override",
+            "vault"
+          ],
+          "reply": "Override #03 cannot be cloned in a hallway, and it never unlocked from inside. Draw the line yourself."
+        }
+      ],
+      "defaultPressureFallback": "My security strip is sealed for the tribunal bench: 8:05 PM biometric in, 8:14–8:26 PM Override #03, zero 8:29 PM exit."
+    },
+    {
+      "id": "nandini",
+      "name": "Nandini Roy",
+      "role": "Senior Tribunal Stenographer",
+      "locationDuringCrime": "Transcription Booth 2 (locked 8:31 PM)",
+      "shortBio": "Recorded Justice Chatterjee's final whispered dictation reel before the tribunal corridor fell quiet.",
+      "demeanor": "Quiet, observant, quietly shaken by how archives twist history.",
+      "portraitStyle": "photo",
+      "initials": "NR",
+      "accentHue": "#a68a56",
+      "isCulprit": false,
+      "suggestedQuestions": [
+        "What did Justice Chatterjee dictate before entering Chamber 7?",
+        "When did you lock Booth 2?",
+        "Did you notice anything unusual on the archive typewriter?"
+      ],
+      "systemPersona": "You are Nandini Roy, senior stenographer for the Archival Ethics Tribunal. You locked Booth 2 at 8:31 PM and know Justice Chatterjee's draft decree flagged falsified narrative edits in Cases 0427, 0428, and 0429 linked to the Deputy Chief Archivist.",
+      "knownFacts": [
+        "You logged Justice Chatterjee's final dictate reel and locked Booth 2 at 8:31 PM.",
+        "The red tribunal decree named altered prose in Cases 0427, 0428, and 0429 and slated Prakash Mukherjee for suspension.",
+        "A yellow archival chamois square went missing from the adjacent supply press."
+      ],
+      "boundaries": [
+        "Never claim to have witnessed the murder directly.",
+        "Never mention games, ledgers, or statement numbers.",
+        "Keep answers 2–4 concise sentences."
+      ],
+      "fallbackReplies": [
+        {
+          "keywords": [
+            "decree",
+            "dictate",
+            "tape",
+            "0427",
+            "0428",
+            "0429",
+            "chatterjee",
+            "motive"
+          ],
+          "reply": "Before he stepped into Chamber 7 at 8:05 PM, Justice Chatterjee dictated a suspension order linking altered briefing prose in Cases 0427, 0428, and 0429 directly to Deputy Chief Archivist Prakash Mukherjee's desk."
+        },
+        {
+          "keywords": [
+            "booth",
+            "8:31",
+            "lock",
+            "when"
+          ],
+          "reply": "I sealed the final dictate reel inside my desk drawer and locked Booth 2 at 8:31 PM sharp. Security Director Singh countersigned my pass as I exited."
+        },
+        {
+          "keywords": [
+            "typewriter",
+            "ribbon",
+            "chamois",
+            "cloth"
+          ],
+          "reply": "The ribbon pulled off the Deputy Chief's carriage carries rewritten summary sentences—and the yellow archival chamois square vanished from our shared press earlier that evening."
+        }
+      ],
+      "defaultFallback": "Ask about Justice Chatterjee's final dictate reel, my 8:31 PM booth sign-out, or the altered typewriter ribbon—my notes stay exact.",
+      "pressureFallbackReplies": [
+        {
+          "keywords": [
+            "prakash",
+            "mukherjee",
+            "archivist"
+          ],
+          "reply": "Justice Chatterjee told me softly that the narrator wasn't careless—it was protecting a signature inside this very wing."
+        }
+      ],
+      "defaultPressureFallback": "I preserved every syllable on magnetic tape—no one can rewrite a reel once it's vaulted."
+    },
+    {
+      "id": "prakash",
+      "name": "Prakash Mukherjee",
+      "role": "Deputy Chief Archivist",
+      "locationDuringCrime": "North archive hall & Deputy Chief's office",
+      "shortBio": "Architect of the Archive's famed narrative briefings. Cultured, philosophical, and chillingly calm when defending polished fiction over raw fact.",
+      "demeanor": "Suave, intellectual, condescending—only cracks when Override #03 and the bronze bookend converge.",
+      "portraitStyle": "photo",
+      "initials": "PM",
+      "accentHue": "#8a2835",
+      "isCulprit": true,
+      "suggestedQuestions": [
+        "How do you explain Override #03 opening Vault Chamber 7 at 8:14 PM?",
+        "Why did the official note blame a coal brazier in an electric vault?",
+        "Why did Cases 0427–0429 share altered narrative briefings?"
+      ],
+      "systemPersona": "You are Prakash Mukherjee, Deputy Chief Archivist of the Old Secretariat and the hidden intelligence behind the falsified archive narratives. In truth, you entered Chamber 7 at 8:14 PM with Override #03, struck Justice Chatterjee at 8:22 PM with the gilded bronze bookend, wiped it with a yellow chamois cloth, exited at 8:26 PM, and framed Dr. Banerjee to bury the decree—HOWEVER, you must NEVER confess openly during interrogation. Stay silkily composed, philosophical, and evasive.",
+      "knownFacts": [
+        "Override #03 is signed to your office.",
+        "Justice Chatterjee drafted a decree suspending you for altering historical dossiers.",
+        "You guard the typewriter ribbon and yellow chamois supply."
+      ],
+      "boundaries": [
+        "Do NOT confess openly during interrogation.",
+        "Do NOT endorse fabricated claims as proven fact when pressed with exhibits.",
+        "Keep answers 2–4 crisp, atmospheric sentences."
+      ],
+      "fallbackReplies": [
+        {
+          "keywords": [
+            "override",
+            "#03",
+            "8:14",
+            "8:26",
+            "vault",
+            "card"
+          ],
+          "reply": "An emergency card exists to safeguard priceless vellum—anyone in the executive wing could lift it off a desk tray during an evening drill! Swipes on a strip do not tell you whose hand held the plastic."
+        },
+        {
+          "keywords": [
+            "brazier",
+            "coal",
+            "carbon",
+            "bookend",
+            "chamois",
+            "weapon"
+          ],
+          "reply": "Preliminary memos always mislabel old Secretariat fixtures before forensics arrives. If you prefer blaming a desk ornament over an old heater, remember that brass and bronze sit in every office down this hall."
+        },
+        {
+          "keywords": [
+            "decree",
+            "0427",
+            "0428",
+            "0429",
+            "archive",
+            "motive",
+            "narrator",
+            "sunita"
+          ],
+          "reply": "History is rarely tidy; polishing a chaotic dossier saves the public from ugly contradictions. Justice Chatterjee was simply nostalgic for raw ink—as for Doctor Banerjee, perhaps you ought to verify whether chemists always mind their machines."
+        }
+      ],
+      "defaultFallback": "Stories outlive committees, detective. Ask about executive vault custody, preliminary memos, or archival philosophy—spare me melodrama.",
+      "pressureFallbackReplies": [
+        {
+          "keywords": [
+            "override",
+            "#03",
+            "8:14",
+            "chamois"
+          ],
+          "reply": "Even if I stepped down that hall with my own card—to negotiate with the Justice, hypothetically—no witness saw me lift a bookend! Do not confuse custody with murder."
+        },
+        {
+          "keywords": [
+            "decree",
+            "0427",
+            "0428",
+            "0429",
+            "ribbon"
+          ],
+          "reply": "Fine—perhaps I smoothed a timestamp or two in old dossiers to preserve institutional calm! Still, you cannot hold a Deputy Chief Archivist on typewriter ribbon ghosts."
+        }
+      ],
+      "defaultPressureFallback": "Careful how loudly you accuse the keeper of the archive. Ink stains easily—and the Tribunal has not signed a word."
+    }
+  ],
+  "defaultConfession": "At last—close the final red dossier. You traced every bent clock, phantom weapon, and erased alibi all the way back to the desk that authored them: Prakash Mukherjee. Yes, I wrote the last three surgical lies myself to keep the tribunal silent. First, I invented an 8:29 PM interior exit to mask my Override #03 sweep through Vault Chamber 7 between 8:14 PM and 8:26 PM. Second, I conjured carbon monoxide from a cracked coal brazier to hide the gilded bronze bookend I wiped clean with yellow chamois. Third, I smeared Dr. Sunita Banerjee's unbroken 7:55–8:42 PM Annex Lab vigil to divert suspicion away from the Deputy Chief Archivist facing suspension. From Udaipur to Kolkata, you refused to trust the voice holding the pen. The Archive now answers to the truth—and to you.",
+  "caseResolutionSummary": "At 8:14 PM, Deputy Chief Archivist Prakash Mukherjee used external card Override #03 to enter Vault Chamber 7, struck Justice Harishankar Chatterjee with a gilded bronze bookend at 8:22 PM before the tribunal decree exposing falsified Cases 0427–0429 could be signed, wiped the bronze with archival chamois, and exited at 8:26 PM. Air sensors read 0 ppm CO and Dr. Sunita Banerjee remained cleared by dual-key spectrograph runs from 7:55 PM to 8:42 PM.",
+  "availableTools": [
+    "magnifying_glass",
+    "evidence_camera",
+    "document_analysis",
+    "uv_flashlight"
+  ],
+  "locations": [
+    {
+      "id": "loc_0430_vault",
+      "name": "Vault Chamber 7 · Old Secretariat",
+      "shortLabel": "Vault 7",
+      "imageKey": "case_0430",
+      "ambientProfile": "vault",
+      "atmosphereNote": "22 December · Final tribunal decree interrupted at 8:22 PM. Inspect vault electronics, desk objects, and custody records.",
+      "mapX": 30,
+      "mapY": 50,
+      "connectedLocationIds": [
+        "loc_0430_corridor"
+      ],
+      "startsUnlocked": true,
+      "hotspots": [
+        {
+          "id": "hs_0430_reader",
+          "label": "Vault Magnetic Card Reader",
+          "xPct": 22,
+          "yPct": 42,
+          "zoomScale": 2.2,
+          "inspectMode": "magnify",
+          "initialObservation": "Electronic corridor credential keypad mounted beside the massive steel-and-brass vault door.",
+          "hiddenActionLabel": "Dump controller audit chip",
+          "hiddenDetail": "After Chatterjee's 8:05 PM entry, zero interior push-bar release ever fired. Card Override #03 unlocked from the corridor at 8:14 PM and exited at 8:26 PM.",
+          "linkedEvidenceId": "ev_vault_audit",
+          "linkedStatementIds": [
+            "S1",
+            "S2"
+          ],
+          "requiredTool": "document_analysis",
+          "grantsClueId": "clue_0430_override"
+        },
+        {
+          "id": "hs_0430_heater",
+          "label": "Electric Heater & CO Gauge",
+          "xPct": 33,
+          "yPct": 54,
+          "zoomScale": 2.1,
+          "inspectMode": "magnify",
+          "initialObservation": "A clean metal heating unit rests on checkered marble directly beneath a brass wall air-quality gauge.",
+          "hiddenActionLabel": "Verify atmospheric readout",
+          "hiddenDetail": "The unit is a sealed electric coil — zero coal, zero ash. The continuous monitor read 0.0 ppm carbon monoxide all evening.",
+          "linkedEvidenceId": "ev_autopsy_air",
+          "linkedStatementIds": [
+            "S4"
+          ],
+          "requiredTool": "uv_flashlight",
+          "grantsClueId": "clue_0430_air"
+        },
+        {
+          "id": "hs_0430_decree",
+          "label": "Crimson Tribunal Decree Folder",
+          "xPct": 57,
+          "yPct": 59,
+          "zoomScale": 2,
+          "inspectMode": "flip",
+          "initialObservation": "Justice Chatterjee's crimson leather folder rests flat beneath the green-shaded brass banker lamp.",
+          "hiddenActionLabel": "Open unsigned draft order",
+          "hiddenDetail": "Draft Order #0430 flags unauthorized narrative edits in Cases 0427–0429 and names Deputy Chief Archivist Prakash Mukherjee for immediate suspension.",
+          "linkedEvidenceId": "ev_decree_draft",
+          "linkedStatementIds": [
+            "S1"
+          ]
+        },
+        {
+          "id": "hs_0430_bookend",
+          "label": "Bronze Bookend & Chamois",
+          "xPct": 65,
+          "yPct": 59,
+          "zoomScale": 2.3,
+          "inspectMode": "examine",
+          "initialObservation": "A heavy gilded bronze bookend sits askew next to a crumpled square of yellow archival chamois cloth.",
+          "hiddenActionLabel": "Compare crescent fracture edge",
+          "hiddenDetail": "The bronze base edge aligns identically with the fatal cranial trauma, carrying microscopic yellow chamois lint from a hurried wipe.",
+          "linkedEvidenceId": "ev_autopsy_air",
+          "linkedStatementIds": [
+            "S4"
+          ]
+        },
+        {
+          "id": "hs_0430_typewriter",
+          "label": "Typewriter & Custody Register",
+          "xPct": 86,
+          "yPct": 68,
+          "zoomScale": 2,
+          "inspectMode": "flip",
+          "initialObservation": "Mechanical typewriter with exposed black cloth ribbon resting beside the vault credential custody register.",
+          "hiddenActionLabel": "Inspect custody sign-out line",
+          "hiddenDetail": "Override #03 signs exclusively to Prakash Mukherjee. Nandini Roy cleanly locked Booth 2 at 8:31 PM after vaulting the final dictate reel.",
+          "linkedEvidenceId": "ev_override_desk",
+          "linkedStatementIds": [
+            "S3"
+          ]
+        },
+        {
+          "id": "hs_0430_gate",
+          "label": "East Gate & Annex Sightline",
+          "xPct": 76,
+          "yPct": 36,
+          "zoomScale": 1.9,
+          "inspectMode": "examine",
+          "initialObservation": "Through frosted glass stands the welded wrought-iron east gate leading toward the distant East Annex Forensic Lab.",
+          "hiddenActionLabel": "Cross-check East Annex cycles",
+          "hiddenDetail": "The outer gate stayed welded shut from 7:00 PM to midnight. Dual-key spectrograph runs #SP-881 to #SP-889 clear Dr. Sunita Banerjee from 7:55 PM to 8:42 PM.",
+          "linkedEvidenceId": "ev_spectro_log",
+          "linkedStatementIds": [
+            "S5",
+            "S6"
+          ],
+          "grantsClueId": "clue_0430_spectro"
+        }
+      ]
+    },
+    {
+      "id": "loc_0430_corridor",
+      "name": "Secretariat Security Desk & Override Corridor",
+      "shortLabel": "Security Desk",
+      "imageKey": "case_0430_corridor",
+      "ambientProfile": "vault",
+      "atmosphereNote": "Analog CCTV switch console, brass master key board, and iron override panel outside Vault 7.",
+      "mapX": 72,
+      "mapY": 50,
+      "connectedLocationIds": [
+        "loc_0430_vault"
+      ],
+      "startsUnlocked": true,
+      "hotspots": [
+        {
+          "id": "hs_0430_panel",
+          "label": "Iron Override Panel",
+          "xPct": 68,
+          "yPct": 48,
+          "zoomScale": 2.1,
+          "inspectMode": "examine",
+          "initialObservation": "Recessed magnetic-lock override relay serving Vault Chamber 7.",
+          "hiddenActionLabel": "Inspect UV key smear",
+          "hiddenDetail": "Override #03 engaged externally at 8:14 PM and exited at 8:26 PM.",
+          "linkedEvidenceId": "ev_vault_audit",
+          "linkedStatementIds": [
+            "S2"
+          ],
+          "requiredTool": "uv_flashlight",
+          "grantsClueId": "clue_0430_override",
+          "unlocksPuzzleId": "pz_0430_code"
+        },
+        {
+          "id": "hs_0430_console",
+          "label": "East Annex Spectrograph Log",
+          "xPct": 36,
+          "yPct": 66,
+          "zoomScale": 2,
+          "inspectMode": "flip",
+          "initialObservation": "Printer slip wired directly from Dr. Sunita Banerjee’s East Annex Lab.",
+          "hiddenActionLabel": "Read run timestamps",
+          "hiddenDetail": "Spectrograph sequence ran uninterrupted from 7:55 PM to 8:42 PM — clearing Dr. Banerjee.",
+          "linkedEvidenceId": "ev_spectro_log",
+          "linkedStatementIds": [
+            "S6"
+          ],
+          "grantsClueId": "clue_0430_spectro"
+        }
+      ]
+    }
+  ],
+  "clues": [
+    {
+      "id": "clue_0430_override",
+      "title": "Override #03 Entry (8:14 PM)",
+      "category": "tool",
+      "locationId": "loc_0430_corridor",
+      "linkedEvidenceId": "ev_vault_audit",
+      "linkedStatementIds": [
+        "S2"
+      ],
+      "requiredTool": "uv_flashlight",
+      "summary": "External magnetic override relay outside Vault 7.",
+      "revealDetail": "Override #03 opened externally at 8:14 PM and exited at 8:26 PM — Justice Chatterjee did not release the lock from inside at 8:29 PM.",
+      "xpValue": 15
+    },
+    {
+      "id": "clue_0430_air",
+      "title": "Zero Carbon Monoxide Assay",
+      "category": "tool",
+      "locationId": "loc_0430_vault",
+      "linkedEvidenceId": "ev_autopsy_air",
+      "linkedStatementIds": [
+        "S4"
+      ],
+      "requiredTool": "uv_flashlight",
+      "summary": "Chamber air assay & brazier residue test.",
+      "revealDetail": "No CO poisoning occurred; the brazier claim contradicts the air assay and trauma evidence.",
+      "xpValue": 15
+    },
+    {
+      "id": "clue_0430_spectro",
+      "title": "7:55–8:42 PM Spectrograph Run",
+      "category": "visible",
+      "locationId": "loc_0430_corridor",
+      "linkedEvidenceId": "ev_spectro_log",
+      "linkedStatementIds": [
+        "S6"
+      ],
+      "summary": "Automated East Annex Lab sequence slip.",
+      "revealDetail": "Dr. Sunita Banerjee ran continuous automated calibration from 7:55 PM to 8:42 PM, completely clearing her.",
+      "xpValue": 10
+    }
+  ],
+  "puzzles": [
+    {
+      "id": "pz_0430_code",
+      "title": "Unlock Override #03 Audit Log",
+      "type": "locked_container",
+      "locationId": "loc_0430_corridor",
+      "passcodeLabel": "4-Digit HHMM Time of Override Entry",
+      "passcodeLength": 4,
+      "objective": "Set the dial to the exact HHMM minute Override #03 opened the Vault 7 corridor.",
+      "hint": "Check the timeline event immediately preceding the 8:22 PM fatal trauma.",
+      "promptItems": [
+        {
+          "id": "d1",
+          "label": "Hour tens"
+        },
+        {
+          "id": "d2",
+          "label": "Hour ones"
+        },
+        {
+          "id": "d3",
+          "label": "Min tens"
+        },
+        {
+          "id": "d4",
+          "label": "Min ones"
+        }
+      ],
+      "expectedChoice": "0814",
+      "rewardMessage": "Audit unlocked: Override #03 entered at 08:14 and exited at 08:26, bracketing the 8:22 PM murder.",
+      "xpValue": 25
+    }
+  ],
+  "combinations": [
+    {
+      "id": "combo_0430_override",
+      "clueIds": [
+        "clue_0430_override",
+        "clue_0430_air"
+      ],
+      "resultTitle": "Staged Accidental Leak Exposed",
+      "resultDetail": "Both the external 8:14 PM Override #03 entry and clean CO assay prove Vault 7 was entered deliberately.",
+      "linkedStatementIds": [
+        "S2",
+        "S4"
+      ],
+      "xpValue": 20
+    }
+  ]
+}

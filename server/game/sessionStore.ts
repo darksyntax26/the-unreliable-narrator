@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { config } from '../config.js';
-import type { AiMode, GameSession, InternalStatement, SecretLieEntry } from '../types.js';
+import type { AiMode, CaseId, GameSession, InterrogationMessage, InternalStatement, SecretLieEntry, WitnessId } from '../types.js';
 
 const sessions = new Map<string, GameSession>();
 
@@ -24,7 +24,10 @@ function pruneExpiredSessions(): void {
 }
 
 export function createSession(params: {
+  caseId: CaseId;
   caseNumber: string;
+  witnessIds: WitnessId[];
+  playerTokenHash?: string;
   statements: InternalStatement[];
   lieLedger: SecretLieEntry[];
   aiModeUsed: AiMode;
@@ -32,22 +35,31 @@ export function createSession(params: {
 }): GameSession {
   pruneExpiredSessions();
 
+  const interrogationHistory: Record<WitnessId, InterrogationMessage[]> = {};
+  for (const wId of params.witnessIds) {
+    interrogationHistory[wId] = [];
+  }
+
   const sessionId = crypto.randomBytes(32).toString('hex');
   const session: GameSession = {
     sessionId,
+    caseId: params.caseId,
     caseNumber: params.caseNumber,
+    playerTokenHash: params.playerTokenHash,
     createdAt: new Date().toISOString(),
     phase: 'investigating',
     aiModeUsed: params.aiModeUsed,
     aiNotice: params.aiNotice,
     statements: params.statements,
     lieLedger: params.lieLedger,
-    interrogationHistory: {
-      priya: [],
-      mohan: [],
-      rao: [],
-    },
+    interrogationHistory,
     inspectedEvidenceIds: [],
+    hintsUsed: 0,
+    revealedHints: [],
+    scannerUsed: false,
+    retryUsedCount: 0,
+    pressuredWitnessIds: [],
+    telemetry: [],
   };
 
   sessions.set(sessionId, session);

@@ -10,3 +10,4 @@ tests
 *.pem
 *.key
 README.md
+server/data/runtime

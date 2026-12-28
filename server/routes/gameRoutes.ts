@@ -1,19 +1,68 @@
 import { Router, type Request, type Response } from 'express';
 import { config, isGeminiConfigured } from '../config.js';
-import { getPublicCaseInfo, loadCase0427 } from '../game/caseLoader.js';
+import { agentOrchestrator } from '../agents/orchestrator.js';
 import {
-  isValidEvidenceId,
+  DEFAULT_CASE_ID,
+  getCaseById,
+  getPublicCaseInfo,
+  listCampaignSummaries,
+  loadCase0427,
+} from '../game/caseLoader.js';
+import {
+  InsufficientTokensError,
+  buildProfileCookieHeader,
+  combineCluesForProfile,
+  consumeHintToken,
+  consumeRetryToken,
+  consumeScannerCharge,
+  createRawPlayerToken,
+  discoverClueForProfile,
+  getInvestigationSnapshotForProfile,
+  getOrCreateProfile,
+  grantInvestigationRewards,
+  hashPlayerToken,
+  parseCookieValue,
+  recordCaseAttempt,
+  recordLocationVisit,
+  solvePuzzleForProfile,
+  toPublicProfile,
+} from '../game/profileStore.js';
+import {
+  isValidCaseIdFormat,
+  isValidEvidenceIdForCase,
   isValidStatementId,
-  isValidWitnessId,
+  isValidWitnessIdForCase,
   sanitizeQuestion,
   sanitizeUserText,
   toPublicStatement,
 } from '../game/sanitizers.js';
 import { createSession, getSession } from '../game/sessionStore.js';
-import { evaluateAccusation } from '../services/judgeService.js';
-import { generateNarratorBriefing, generateNarratorConfession } from '../services/narratorService.js';
-import { interrogateWitness } from '../services/witnessService.js';
-import type { EvidenceId, InterrogationMessage, PlayerAccusationInput, RevealPayload, StatementId } from '../types.js';
+import type {
+  CaseDefinition,
+  ClueDiscoveryState,
+  DetectiveToolId,
+  EvidenceId,
+  InterrogationMessage,
+  PlayerAccusationInput,
+  RevealPayload,
+  StatementId,
+} from '../types.js';
+
+const VALID_TOOL_IDS = new Set<DetectiveToolId>([
+  'magnifying_glass',
+  'evidence_camera',
+  'document_analysis',
+  'uv_flashlight',
+  'fingerprint_analysis',
+  'audio_analysis',
+]);
+
+const VALID_CLUE_STATES = new Set<ClueDiscoveryState>([
+  'located',
+  'inspected',
+  'collected',
+  'analysed',
+]);
 
 export const gameRouter = Router();
 
@@ -76,11 +125,14 @@ function createIpRateLimiter(options: { windowMs: number; maxRequests: number; l
 }
 
 const healthLimiter = createIpRateLimiter({ windowMs: 60_000, maxRequests: 120, label: 'health check' });
+const readLimiter = createIpRateLimiter({ windowMs: 60_000, maxRequests: 90, label: 'campaign' });
 const startLimiter = createIpRateLimiter({ windowMs: 60_000, maxRequests: 15, label: 'new investigation' });
 const evidenceLimiter = createIpRateLimiter({ windowMs: 60_000, maxRequests: 60, label: 'evidence' });
-const askLimiter = createIpRateLimiter({ windowMs: 60_000, maxRequests: 20, label: 'interrogation' });
+const askLimiter = createIpRateLimiter({ windowMs: 60_000, maxRequests: 25, label: 'interrogation' });
+const toolLimiter = createIpRateLimiter({ windowMs: 60_000, maxRequests: 20, label: 'investigation tool' });
 const accuseLimiter = createIpRateLimiter({ windowMs: 60_000, maxRequests: 15, label: 'accusation' });
 const revealLimiter = createIpRateLimiter({ windowMs: 60_000, maxRequests: 15, label: 'reveal' });
+const investigateLimiter = createIpRateLimiter({ windowMs: 60_000, maxRequests: 60, label: 'investigation' });
 
 gameRouter.use((_req, res, next) => {
   res.setHeader('Cache-Control', 'no-store');
@@ -100,41 +152,167 @@ function extractSessionToken(req: Request): string | null {
   return null;
 }
 
+function isValidPlayerTokenFormat(token: string | null): token is string {
+  return Boolean(token && /^[a-f0-9]{64}$/.test(token));
+}
+
+function isSecureRequest(req: Request): boolean {
+  return (
+    config.nodeEnv === 'production' &&
+    (req.secure || req.headers['x-forwarded-proto'] === 'https')
+  );
+}
+
+function resolveOrIssuePlayerTokenHash(req: Request, res: Response): string {
+  const cookieToken = parseCookieValue(req.headers.cookie, config.profileCookieName);
+  const headerToken =
+    typeof req.headers['x-player-token'] === 'string'
+      ? req.headers['x-player-token'].trim()
+      : null;
+  const existing = isValidPlayerTokenFormat(cookieToken)
+    ? cookieToken
+    : isValidPlayerTokenFormat(headerToken)
+      ? headerToken
+      : null;
+
+  if (existing) {
+    return hashPlayerToken(existing);
+  }
+
+  const fresh = createRawPlayerToken();
+  res.setHeader('Set-Cookie', buildProfileCookieHeader(fresh, isSecureRequest(req)));
+  return hashPlayerToken(fresh);
+}
+
+function resolveSessionCase(caseId: string): CaseDefinition {
+  return getCaseById(caseId) ?? loadCase0427();
+}
+
 gameRouter.get('/health', healthLimiter, (_req: Request, res: Response) => {
   res.json({
     ok: true,
+    version: '2.1.0',
     aiConfigured: isGeminiConfigured(),
     model: isGeminiConfigured() ? config.geminiModel : null,
   });
 });
 
 /**
- * POST /api/start
- * Starts a fresh game session for Case 0427, creates the secret server-side lie_ledger,
- * and returns ONLY player-visible case details and the six unlabelled narrator statements.
+ * GET /api/profile
+ * Returns the player's server-authoritative progression profile, XP, Career Rank,
+ * reward token inventory, unlocked cases, and achievements.
  */
-gameRouter.post('/start', startLimiter, async (_req: Request, res: Response) => {
+gameRouter.get('/profile', readLimiter, async (req: Request, res: Response) => {
   try {
-    const caseDef = loadCase0427();
-    const generated = await generateNarratorBriefing(caseDef);
+    const tokenHash = resolveOrIssuePlayerTokenHash(req, res);
+    const profile = await getOrCreateProfile(tokenHash);
+    res.json({ profile: toPublicProfile(profile) });
+  } catch (err) {
+    console.error('[GET /api/profile] failed:', err instanceof Error ? err.message : 'unknown');
+    res.status(500).json({
+      error: 'PROFILE_ERROR',
+      message: 'Unable to load investigator profile.',
+    });
+  }
+});
 
+/**
+ * GET /api/cases
+ * Lists all campaign investigations with lock/unlock status and completion summaries.
+ * Never returns secret truths, lie ledgers, or culprit data.
+ */
+gameRouter.get('/cases', readLimiter, async (req: Request, res: Response) => {
+  try {
+    const tokenHash = resolveOrIssuePlayerTokenHash(req, res);
+    const profile = await getOrCreateProfile(tokenHash);
+    res.json({
+      cases: listCampaignSummaries(profile),
+      profile: toPublicProfile(profile),
+    });
+  } catch (err) {
+    console.error('[GET /api/cases] failed:', err instanceof Error ? err.message : 'unknown');
+    res.status(500).json({
+      error: 'CASES_LOAD_FAILED',
+      message: 'Unable to load campaign cases.',
+    });
+  }
+});
+
+/**
+ * POST /api/start
+ * Starts a fresh game session for the requested unlocked campaign case (defaults to case_0427),
+ * creates the secret server-side lie_ledger, and returns ONLY player-visible case details.
+ */
+gameRouter.post('/start', startLimiter, async (req: Request, res: Response) => {
+  try {
+    const body = req.body as Record<string, unknown> | undefined;
+    const requestedCaseId =
+      typeof body?.caseId === 'string' && body.caseId.trim()
+        ? body.caseId.trim()
+        : DEFAULT_CASE_ID;
+
+    if (!isValidCaseIdFormat(requestedCaseId)) {
+      res.status(400).json({
+        error: 'INVALID_CASE_ID',
+        message: 'Invalid case identifier supplied.',
+      });
+      return;
+    }
+
+    const caseDef = getCaseById(requestedCaseId);
+    if (!caseDef) {
+      res.status(404).json({
+        error: 'CASE_NOT_FOUND',
+        message: 'Requested campaign case was not found.',
+      });
+      return;
+    }
+
+    const tokenHash = resolveOrIssuePlayerTokenHash(req, res);
+    const profile = await getOrCreateProfile(tokenHash);
+    const unlockedSet = new Set<string>([...profile.unlockedCaseIds, DEFAULT_CASE_ID]);
+    if (!unlockedSet.has(requestedCaseId)) {
+      res.status(403).json({
+        error: 'CASE_LOCKED',
+        message: `Complete the prerequisite investigation before opening ${caseDef.caseTitle}.`,
+      });
+      return;
+    }
+
+    const generated = await agentOrchestrator.createBriefing(caseDef);
     const session = createSession({
+      caseId: caseDef.caseId!,
       caseNumber: caseDef.caseNumber,
+      witnessIds: caseDef.witnesses.map((w) => w.id),
+      playerTokenHash: tokenHash,
       statements: generated.statements,
       lieLedger: generated.lieLedger,
       aiModeUsed: generated.aiMode,
       aiNotice: generated.notice,
     });
+    session.telemetry.push(generated.telemetry);
+
+    const updatedProfile = await recordCaseAttempt(tokenHash, caseDef.caseId!);
+    const investigationState = await getInvestigationSnapshotForProfile({
+      tokenHash,
+      caseDef,
+    });
 
     res.status(201).json({
       sessionId: session.sessionId,
+      caseId: session.caseId,
       phase: session.phase,
       aiConfigured: isGeminiConfigured(),
       aiMode: generated.aiMode,
       aiNotice: generated.notice ?? null,
-      caseInfo: getPublicCaseInfo(caseDef),
+      caseInfo: getPublicCaseInfo(caseDef, updatedProfile),
       statements: session.statements.map(toPublicStatement),
       evidenceCount: caseDef.evidence.length,
+      hintsUsed: session.hintsUsed,
+      scannerUsed: session.scannerUsed,
+      retryUsedCount: session.retryUsedCount,
+      investigationState,
+      profile: toPublicProfile(updatedProfile),
     });
   } catch (err) {
     console.error('[POST /api/start] failed:', err instanceof Error ? err.message : 'unknown');
@@ -147,12 +325,11 @@ gameRouter.post('/start', startLimiter, async (_req: Request, res: Response) => 
 
 /**
  * GET /api/evidence
- * Returns player-visible forensic exhibits for the active case. Never returns secret ledger data.
+ * Returns player-visible forensic exhibits for the active session's case (or Case 0427 fallback).
  */
 gameRouter.get('/evidence', evidenceLimiter, (req: Request, res: Response) => {
   const token = extractSessionToken(req);
   const session = getSession(token);
-  const caseDef = loadCase0427();
 
   if (token && !session) {
     res.status(401).json({
@@ -162,14 +339,16 @@ gameRouter.get('/evidence', evidenceLimiter, (req: Request, res: Response) => {
     return;
   }
 
+  const caseDef = session ? resolveSessionCase(session.caseId) : loadCase0427();
   const evidenceIdParam = typeof req.query.inspect === 'string' ? req.query.inspect : '';
-  if (session && evidenceIdParam && isValidEvidenceId(evidenceIdParam)) {
+  if (session && evidenceIdParam && isValidEvidenceIdForCase(caseDef, evidenceIdParam)) {
     if (!session.inspectedEvidenceIds.includes(evidenceIdParam)) {
       session.inspectedEvidenceIds.push(evidenceIdParam);
     }
   }
 
   res.json({
+    caseId: caseDef.caseId,
     caseNumber: caseDef.caseNumber,
     evidence: caseDef.evidence,
     inspectedEvidenceIds: session ? session.inspectedEvidenceIds : [],
@@ -178,7 +357,7 @@ gameRouter.get('/evidence', evidenceLimiter, (req: Request, res: Response) => {
 
 /**
  * POST /api/ask
- * Sends a player question to a specific witness grounded strictly in established case truth.
+ * Sends a player question to a specific witness grounded strictly in the active case's truth.
  */
 gameRouter.post('/ask', askLimiter, async (req: Request, res: Response) => {
   const token = extractSessionToken(req);
@@ -191,12 +370,13 @@ gameRouter.post('/ask', askLimiter, async (req: Request, res: Response) => {
     return;
   }
 
+  const caseDef = resolveSessionCase(session.caseId);
   const body = req.body as Record<string, unknown> | undefined;
   const witnessId = body?.witnessId;
-  if (!isValidWitnessId(witnessId)) {
+  if (!isValidWitnessIdForCase(caseDef, witnessId)) {
     res.status(400).json({
       error: 'INVALID_WITNESS',
-      message: 'Please select a valid witness (priya, mohan, or rao).',
+      message: 'Please select a valid witness for this case.',
     });
     return;
   }
@@ -210,6 +390,18 @@ gameRouter.post('/ask', askLimiter, async (req: Request, res: Response) => {
     return;
   }
 
+  let confrontedEvidenceId: EvidenceId | undefined;
+  if (body?.evidenceId !== undefined && body?.evidenceId !== null && body?.evidenceId !== '') {
+    if (!isValidEvidenceIdForCase(caseDef, body.evidenceId)) {
+      res.status(400).json({
+        error: 'INVALID_EVIDENCE_ID',
+        message: 'Selected exhibit does not belong to this investigation.',
+      });
+      return;
+    }
+    confrontedEvidenceId = body.evidenceId;
+  }
+
   const now = Date.now();
   if (session.lastAskAt && now - session.lastAskAt < config.askCooldownMs) {
     res.status(429).json({
@@ -221,13 +413,26 @@ gameRouter.post('/ask', askLimiter, async (req: Request, res: Response) => {
   session.lastAskAt = now;
 
   try {
-    const caseDef = loadCase0427();
-    const priorHistory = session.interrogationHistory[witnessId];
-    const result = await interrogateWitness({
+    const priorHistory = session.interrogationHistory[witnessId] ?? [];
+    session.interrogationHistory[witnessId] = priorHistory;
+    const tokenHash = session.playerTokenHash;
+    let discoveredClueTitles: string[] = [];
+    if (tokenHash) {
+      const snap = await getInvestigationSnapshotForProfile({ tokenHash, caseDef });
+      discoveredClueTitles = snap.clues
+        .filter((c) => c.revealDetail)
+        .map((c) => `${c.title}: ${c.revealDetail}`);
+    }
+
+    const result = await agentOrchestrator.askWitness({
+      session,
       caseDef,
       witnessId,
       question,
       history: priorHistory,
+      pressureMode: false,
+      confrontedEvidenceId,
+      discoveredClues: discoveredClueTitles,
     });
 
     const timestamp = new Date().toLocaleTimeString('en-US', {
@@ -242,6 +447,8 @@ gameRouter.post('/ask', askLimiter, async (req: Request, res: Response) => {
       sender: 'detective',
       text: question,
       timestamp,
+      confrontedEvidenceId: confrontedEvidenceId ?? null,
+      confrontedEvidenceLabel: result.confrontedEvidenceLabel ?? null,
     };
 
     const witnessMsg: InterrogationMessage = {
@@ -251,6 +458,8 @@ gameRouter.post('/ask', askLimiter, async (req: Request, res: Response) => {
       text: result.reply,
       timestamp,
       mode: result.aiMode,
+      confrontedEvidenceId: confrontedEvidenceId ?? null,
+      confrontedEvidenceLabel: result.confrontedEvidenceLabel ?? null,
     };
 
     priorHistory.push(detectiveMsg, witnessMsg);
@@ -263,6 +472,7 @@ gameRouter.post('/ask', askLimiter, async (req: Request, res: Response) => {
       reply: result.reply,
       aiMode: result.aiMode,
       aiNotice: result.notice ?? null,
+      confrontedEvidenceLabel: result.confrontedEvidenceLabel ?? null,
       history: session.interrogationHistory[witnessId],
     });
   } catch (err) {
@@ -275,9 +485,307 @@ gameRouter.post('/ask', askLimiter, async (req: Request, res: Response) => {
 });
 
 /**
+ * POST /api/retry-question
+ * Consumes 1 Interrogation Retry token to press a witness under heightened scrutiny (Agent 2 pressureMode).
+ */
+gameRouter.post('/retry-question', toolLimiter, async (req: Request, res: Response) => {
+  const token = extractSessionToken(req);
+  const session = getSession(token);
+  if (!session) {
+    res.status(401).json({
+      error: 'INVALID_SESSION',
+      message: 'Active investigation session not found.',
+    });
+    return;
+  }
+  if (session.phase !== 'investigating') {
+    res.status(403).json({
+      error: 'SESSION_LOCKED',
+      message: 'Interrogation retries are only available before submitting your accusation.',
+    });
+    return;
+  }
+
+  const caseDef = resolveSessionCase(session.caseId);
+  const body = req.body as Record<string, unknown> | undefined;
+  const witnessId = body?.witnessId;
+  if (!isValidWitnessIdForCase(caseDef, witnessId)) {
+    res.status(400).json({
+      error: 'INVALID_WITNESS',
+      message: 'Please select a valid witness for this case.',
+    });
+    return;
+  }
+
+  const question = sanitizeQuestion(body?.question);
+  if (!question || question.length < 3) {
+    res.status(400).json({
+      error: 'INVALID_QUESTION',
+      message: 'Enter a clear follow-up challenge of at least 3 characters.',
+    });
+    return;
+  }
+
+  let confrontedEvidenceId: EvidenceId | undefined;
+  if (body?.evidenceId !== undefined && body?.evidenceId !== null && body?.evidenceId !== '') {
+    if (!isValidEvidenceIdForCase(caseDef, body.evidenceId)) {
+      res.status(400).json({
+        error: 'INVALID_EVIDENCE_ID',
+        message: 'Selected exhibit does not belong to this investigation.',
+      });
+      return;
+    }
+    confrontedEvidenceId = body.evidenceId;
+  }
+
+  const now = Date.now();
+  if (session.lastAskAt && now - session.lastAskAt < 300) {
+    res.status(429).json({
+      error: 'TOO_FAST',
+      message: 'Wait a brief moment before pressing the witness again.',
+    });
+    return;
+  }
+  session.lastAskAt = now;
+
+  const tokenHash = session.playerTokenHash ?? resolveOrIssuePlayerTokenHash(req, res);
+
+  try {
+    const inventory = await consumeRetryToken(tokenHash);
+    const priorHistory = session.interrogationHistory[witnessId] ?? [];
+    session.interrogationHistory[witnessId] = priorHistory;
+
+    const result = await agentOrchestrator.askWitness({
+      session,
+      caseDef,
+      witnessId,
+      question,
+      history: priorHistory,
+      pressureMode: true,
+      confrontedEvidenceId,
+    });
+
+    session.retryUsedCount += 1;
+    if (!session.pressuredWitnessIds.includes(witnessId)) {
+      session.pressuredWitnessIds.push(witnessId);
+    }
+
+    const timestamp = new Date().toLocaleTimeString('en-US', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    });
+
+    const detectiveMsg: InterrogationMessage = {
+      id: `qp-${now}-${Math.random().toString(36).slice(2, 7)}`,
+      witnessId,
+      sender: 'detective',
+      text: question,
+      timestamp,
+      pressured: true,
+      confrontedEvidenceId: confrontedEvidenceId ?? null,
+      confrontedEvidenceLabel: result.confrontedEvidenceLabel ?? null,
+    };
+
+    const witnessMsg: InterrogationMessage = {
+      id: `ap-${now}-${Math.random().toString(36).slice(2, 7)}`,
+      witnessId,
+      sender: 'witness',
+      text: result.reply,
+      timestamp,
+      mode: result.aiMode,
+      pressured: true,
+      confrontedEvidenceId: confrontedEvidenceId ?? null,
+      confrontedEvidenceLabel: result.confrontedEvidenceLabel ?? null,
+    };
+
+    priorHistory.push(detectiveMsg, witnessMsg);
+    if (priorHistory.length > 40) {
+      session.interrogationHistory[witnessId] = priorHistory.slice(-40);
+    }
+
+    res.json({
+      witnessId,
+      reply: result.reply,
+      aiMode: result.aiMode,
+      aiNotice: result.notice ?? null,
+      confrontedEvidenceLabel: result.confrontedEvidenceLabel ?? null,
+      history: session.interrogationHistory[witnessId],
+      retryUsedCount: session.retryUsedCount,
+      inventory,
+    });
+  } catch (err) {
+    if (err instanceof InsufficientTokensError) {
+      res.status(409).json({
+        error: 'INSUFFICIENT_TOKENS',
+        message: err.message,
+      });
+      return;
+    }
+    console.error('[POST /api/retry-question] failed:', err instanceof Error ? err.message : 'unknown');
+    res.status(500).json({
+      error: 'RETRY_FAILED',
+      message: 'Unable to press the witness right now.',
+    });
+  }
+});
+
+/**
+ * POST /api/hint
+ * Consumes 1 Hint Token atomically and returns a subtle directional clue via Agent 1 (Narrator).
+ */
+gameRouter.post('/hint', toolLimiter, async (req: Request, res: Response) => {
+  const token = extractSessionToken(req);
+  const session = getSession(token);
+  if (!session) {
+    res.status(401).json({
+      error: 'INVALID_SESSION',
+      message: 'Active investigation session not found.',
+    });
+    return;
+  }
+  if (session.phase !== 'investigating') {
+    res.status(403).json({
+      error: 'SESSION_LOCKED',
+      message: 'Hints can only be requested before submitting your accusation.',
+    });
+    return;
+  }
+
+  const alreadyHintedIds = session.revealedHints
+    .map((h) => h.statementId)
+    .filter((id): id is StatementId => Boolean(id));
+  if (alreadyHintedIds.length >= session.lieLedger.length) {
+    res.status(409).json({
+      error: 'ALL_HINTS_USED',
+      message: 'All three directional hints for this investigation have already been revealed.',
+    });
+    return;
+  }
+
+  const body = req.body as Record<string, unknown> | undefined;
+  const preferredStatementId = isValidStatementId(body?.statementId) ? body.statementId : undefined;
+  const tokenHash = session.playerTokenHash ?? resolveOrIssuePlayerTokenHash(req, res);
+
+  try {
+    const inventory = await consumeHintToken(tokenHash);
+    const caseDef = resolveSessionCase(session.caseId);
+    const generated = await agentOrchestrator.createHint({
+      session,
+      caseDef,
+      preferredStatementId,
+    });
+
+    const entry = {
+      statementId: generated.statementId,
+      hint: generated.hint,
+      mode: generated.aiMode,
+      createdAt: new Date().toISOString(),
+    };
+    session.hintsUsed += 1;
+    session.revealedHints.push(entry);
+
+    res.json({
+      hint: entry,
+      hintsUsed: session.hintsUsed,
+      revealedHints: session.revealedHints,
+      inventory,
+    });
+  } catch (err) {
+    if (err instanceof InsufficientTokensError) {
+      res.status(409).json({
+        error: 'INSUFFICIENT_TOKENS',
+        message: err.message,
+      });
+      return;
+    }
+    console.error('[POST /api/hint] failed:', err instanceof Error ? err.message : 'unknown');
+    res.status(500).json({
+      error: 'HINT_FAILED',
+      message: 'Unable to retrieve a hint right now.',
+    });
+  }
+});
+
+/**
+ * POST /api/scan
+ * Consumes 1 Evidence Scanner charge once per session to reveal potentially relevant
+ * statement-to-exhibit connections on the interactive Evidence Board.
+ */
+gameRouter.post('/scan', toolLimiter, async (req: Request, res: Response) => {
+  const token = extractSessionToken(req);
+  const session = getSession(token);
+  if (!session) {
+    res.status(401).json({
+      error: 'INVALID_SESSION',
+      message: 'Active investigation session not found.',
+    });
+    return;
+  }
+  if (session.phase !== 'investigating') {
+    res.status(403).json({
+      error: 'SESSION_LOCKED',
+      message: 'Evidence Scanner is available only while investigating.',
+    });
+    return;
+  }
+
+  const tokenHash = session.playerTokenHash ?? resolveOrIssuePlayerTokenHash(req, res);
+
+  // Never double-charge for scanning the same session twice.
+  if (session.scannerUsed && session.scannerResult) {
+    const profile = await getOrCreateProfile(tokenHash);
+    res.json({
+      alreadyScanned: true,
+      links: session.scannerResult.links,
+      createdAt: session.scannerResult.createdAt,
+      inventory: { ...profile.inventory },
+    });
+    return;
+  }
+
+  try {
+    const inventory = await consumeScannerCharge(tokenHash);
+    const caseDef = resolveSessionCase(session.caseId);
+    const links = caseDef.scannerLinks ?? [];
+    const createdAt = new Date().toISOString();
+
+    session.scannerUsed = true;
+    session.scannerResult = { links, createdAt };
+    session.telemetry.push({
+      agent: 'narrator',
+      action: 'evidence_scan',
+      mode: 'fallback',
+      durationMs: 0,
+      fallbackUsed: true,
+    });
+
+    res.json({
+      alreadyScanned: false,
+      links,
+      createdAt,
+      inventory,
+    });
+  } catch (err) {
+    if (err instanceof InsufficientTokensError) {
+      res.status(409).json({
+        error: 'INSUFFICIENT_TOKENS',
+        message: err.message,
+      });
+      return;
+    }
+    console.error('[POST /api/scan] failed:', err instanceof Error ? err.message : 'unknown');
+    res.status(500).json({
+      error: 'SCAN_FAILED',
+      message: 'Unable to run Evidence Scanner right now.',
+    });
+  }
+});
+
+/**
  * POST /api/accuse
- * Validates submitted statement IDs, evaluates against the secret server-side lie_ledger,
- * calculates authoritative backend score, and prevents duplicate scoring.
+ * Validates submitted statement IDs and exhibit citations, evaluates authoritatively
+ * against the server-side lie_ledger, and prevents duplicate scoring.
  */
 gameRouter.post('/accuse', accuseLimiter, async (req: Request, res: Response) => {
   const token = extractSessionToken(req);
@@ -290,7 +798,6 @@ gameRouter.post('/accuse', accuseLimiter, async (req: Request, res: Response) =>
     return;
   }
 
-  // Prevent duplicate scoring on repeated submissions.
   if (session.phase === 'accused' || session.phase === 'revealed') {
     if (session.score) {
       res.json({
@@ -320,7 +827,7 @@ gameRouter.post('/accuse', accuseLimiter, async (req: Request, res: Response) =>
     if (!isValidStatementId(id)) {
       res.status(400).json({
         error: 'INVALID_STATEMENT_ID',
-        message: `Invalid statement ID supplied. Expected one of S1 through S6.`,
+        message: 'Invalid statement ID supplied. Expected one of S1 through S6.',
       });
       return;
     }
@@ -337,6 +844,7 @@ gameRouter.post('/accuse', accuseLimiter, async (req: Request, res: Response) =>
     return;
   }
 
+  const caseDef = resolveSessionCase(session.caseId);
   const sanitizedRationales: PlayerAccusationInput['rationaleByStatement'] = {};
   const rawRationales = body?.rationaleByStatement;
   if (rawRationales && typeof rawRationales === 'object' && !Array.isArray(rawRationales)) {
@@ -347,7 +855,7 @@ gameRouter.post('/accuse', accuseLimiter, async (req: Request, res: Response) =>
       const entry = val as Record<string, unknown>;
       let evId: EvidenceId | '' = '';
       if (entry.evidenceId !== undefined && entry.evidenceId !== null && entry.evidenceId !== '') {
-        if (!isValidEvidenceId(entry.evidenceId)) {
+        if (!isValidEvidenceIdForCase(caseDef, entry.evidenceId)) {
           res.status(400).json({
             error: 'INVALID_EVIDENCE_ID',
             message: 'Invalid evidence ID supplied for supporting proof.',
@@ -371,8 +879,7 @@ gameRouter.post('/accuse', accuseLimiter, async (req: Request, res: Response) =>
   };
 
   try {
-    const caseDef = loadCase0427();
-    const { score, notice } = await evaluateAccusation({
+    const { score, notice } = await agentOrchestrator.judgeAccusation({
       session,
       caseDef,
       input: accusationInput,
@@ -398,8 +905,8 @@ gameRouter.post('/accuse', accuseLimiter, async (req: Request, res: Response) =>
 
 /**
  * POST /api/reveal
- * Releases the secret lie_ledger, full evidence breakdown, and narrator's confession.
- * Strictly blocked until after the accusation stage has completed.
+ * Releases the secret lie_ledger, full evidence breakdown, narrator's confession,
+ * and idempotent server-authoritative campaign rewards/unlocks.
  */
 gameRouter.post('/reveal', revealLimiter, async (req: Request, res: Response) => {
   const token = extractSessionToken(req);
@@ -426,25 +933,44 @@ gameRouter.post('/reveal', revealLimiter, async (req: Request, res: Response) =>
   }
 
   try {
-    const caseDef = loadCase0427();
+    const caseDef = resolveSessionCase(session.caseId);
     const selectedSet = new Set<StatementId>(session.submittedAccusation?.selectedLieIds ?? []);
     const evalById = new Map(session.score.statementEvaluations.map((ev) => [ev.statementId, ev]));
 
-    const { confession, aiMode } = await generateNarratorConfession(
+    const { confession, aiMode } = await agentOrchestrator.unsealConfession({
+      session,
       caseDef,
-      session.lieLedger,
-      session.score.liesIdentified,
-      session.score.totalScore,
-    );
+    });
+
+    const culpritWitness = caseDef.witnesses.find((w) => w.isCulprit);
+    const culprit = caseDef.culprit ?? {
+      name: culpritWitness?.name ?? 'Unknown Culprit',
+      role: culpritWitness?.role ?? 'Suspect',
+      motive: 'Exposed by physical evidence.',
+    };
+
+    let rewards;
+    const tokenHash = session.playerTokenHash;
+    if (tokenHash) {
+      rewards = await grantInvestigationRewards({
+        tokenHash,
+        session,
+        caseDef,
+      });
+      session.rewardGrant = rewards;
+    }
 
     const payload: RevealPayload = {
+      caseId: caseDef.caseId ?? `case_${caseDef.caseNumber}`,
       caseNumber: caseDef.caseNumber,
       caseTitle: caseDef.caseTitle,
+      levelNumber: caseDef.levelNumber ?? 1,
+      difficulty: caseDef.difficulty ?? 'Easy',
       score: session.score,
       culprit: {
-        name: 'Mohan Sharma',
-        role: 'Household Cook',
-        motive: 'Confronted by Devraj Malhotra over missing estate ledger folios and a drafted letter of dismissal.',
+        name: culprit.name,
+        role: culprit.role,
+        motive: culprit.motive,
       },
       establishedTruth: caseDef.establishedTruth,
       lieLedger: session.lieLedger.map((entry) => {
@@ -467,6 +993,7 @@ gameRouter.post('/reveal', revealLimiter, async (req: Request, res: Response) =>
       confession,
       caseResolutionSummary: caseDef.caseResolutionSummary,
       aiMode,
+      rewards,
     };
 
     session.revealedPayload = payload;
@@ -479,5 +1006,259 @@ gameRouter.post('/reveal', revealLimiter, async (req: Request, res: Response) =>
       error: 'REVEAL_FAILED',
       message: 'Unable to unseal the confession right now. Please try again.',
     });
+  }
+});
+
+/**
+ * GET /api/investigation/state
+ * Returns server-authoritative locations, clues (unrevealed secrets stripped),
+ * puzzles (solutions stripped), combinations, and unlocked tools for the active session.
+ */
+gameRouter.get('/investigation/state', investigateLimiter, async (req: Request, res: Response) => {
+  const token = extractSessionToken(req);
+  const session = getSession(token);
+  if (!session) {
+    res.status(401).json({
+      error: 'INVALID_SESSION',
+      message: 'Active investigation session not found.',
+    });
+    return;
+  }
+
+  try {
+    const tokenHash = session.playerTokenHash ?? resolveOrIssuePlayerTokenHash(req, res);
+    const caseDef = resolveSessionCase(session.caseId);
+    const snapshot = await getInvestigationSnapshotForProfile({ tokenHash, caseDef });
+    res.json({ investigationState: snapshot });
+  } catch (err) {
+    console.error('[GET /api/investigation/state] failed:', err instanceof Error ? err.message : 'unknown');
+    res.status(500).json({ error: 'STATE_ERROR', message: 'Unable to load investigation state.' });
+  }
+});
+
+/**
+ * POST /api/location/visit
+ * Records a visit to an unlocked location node in the active investigation.
+ */
+gameRouter.post('/location/visit', investigateLimiter, async (req: Request, res: Response) => {
+  const token = extractSessionToken(req);
+  const session = getSession(token);
+  if (!session) {
+    res.status(401).json({ error: 'INVALID_SESSION', message: 'Active investigation session not found.' });
+    return;
+  }
+
+  const body = req.body as Record<string, unknown> | undefined;
+  const locationId = typeof body?.locationId === 'string' ? body.locationId.trim() : '';
+  if (!locationId || locationId.length > 64) {
+    res.status(400).json({ error: 'INVALID_LOCATION', message: 'Valid locationId is required.' });
+    return;
+  }
+
+  try {
+    const tokenHash = session.playerTokenHash ?? resolveOrIssuePlayerTokenHash(req, res);
+    const caseDef = resolveSessionCase(session.caseId);
+    const result = await recordLocationVisit({ tokenHash, caseDef, locationId });
+    if (!result.ok) {
+      res.status(result.status).json({ error: result.error, message: result.message });
+      return;
+    }
+    res.json({
+      investigationState: result.snapshot,
+      profile: result.profile,
+    });
+  } catch (err) {
+    console.error('[POST /api/location/visit] failed:', err instanceof Error ? err.message : 'unknown');
+    res.status(500).json({ error: 'VISIT_FAILED', message: 'Unable to navigate to that room.' });
+  }
+});
+
+/**
+ * POST /api/clue/discover
+ * Server-authoritative clue discovery / tool inspection / camera collection.
+ * Validates tool ownership, prerequisites, and monotonic state progression.
+ */
+gameRouter.post('/clue/discover', investigateLimiter, async (req: Request, res: Response) => {
+  const token = extractSessionToken(req);
+  const session = getSession(token);
+  if (!session) {
+    res.status(401).json({ error: 'INVALID_SESSION', message: 'Active investigation session not found.' });
+    return;
+  }
+
+  const body = req.body as Record<string, unknown> | undefined;
+  const clueId = typeof body?.clueId === 'string' ? body.clueId.trim() : '';
+  if (!clueId || clueId.length > 80) {
+    res.status(400).json({ error: 'INVALID_CLUE_ID', message: 'Valid clueId is required.' });
+    return;
+  }
+
+  let toolId: DetectiveToolId | undefined;
+  if (typeof body?.toolId === 'string' && body.toolId.trim()) {
+    const candidate = body.toolId.trim() as DetectiveToolId;
+    if (!VALID_TOOL_IDS.has(candidate)) {
+      res.status(400).json({ error: 'INVALID_TOOL', message: 'Unknown detective tool.' });
+      return;
+    }
+    toolId = candidate;
+  }
+
+  let desiredState: ClueDiscoveryState | undefined;
+  if (typeof body?.state === 'string' && body.state.trim()) {
+    const candState = body.state.trim() as ClueDiscoveryState;
+    if (!VALID_CLUE_STATES.has(candState)) {
+      res.status(400).json({ error: 'INVALID_CLUE_STATE', message: 'Unsupported discovery state.' });
+      return;
+    }
+    desiredState = candState;
+  }
+
+  try {
+    const tokenHash = session.playerTokenHash ?? resolveOrIssuePlayerTokenHash(req, res);
+    const caseDef = resolveSessionCase(session.caseId);
+    const result = await discoverClueForProfile({
+      tokenHash,
+      caseDef,
+      clueId,
+      toolId,
+      desiredState,
+    });
+    if (!result.ok) {
+      const status =
+        result.errorCode === 'CLUE_NOT_FOUND' ? 404 : result.errorCode === 'TOOL_LOCKED' ? 403 : 400;
+      res.status(status).json({ error: result.errorCode, message: result.message });
+      return;
+    }
+
+    // Also auto-log linked exhibit into session inspectedEvidenceIds
+    const clueDef = caseDef.clues?.find((c) => c.id === clueId);
+    if (clueDef?.linkedEvidenceId && !session.inspectedEvidenceIds.includes(clueDef.linkedEvidenceId)) {
+      session.inspectedEvidenceIds.push(clueDef.linkedEvidenceId);
+    }
+
+    res.json({
+      message: result.message,
+      newState: result.newState,
+      xpAwarded: result.xpAwarded,
+      revealDetail: result.revealDetail ?? null,
+      unlockedLocationIds: result.unlockedLocationIds,
+      newlyUnlockedAchievements: result.newlyUnlockedAchievements,
+      investigationState: result.snapshot,
+      profile: result.profile,
+      inspectedEvidenceIds: session.inspectedEvidenceIds,
+    });
+  } catch (err) {
+    console.error('[POST /api/clue/discover] failed:', err instanceof Error ? err.message : 'unknown');
+    res.status(500).json({ error: 'DISCOVER_FAILED', message: 'Unable to record clue discovery.' });
+  }
+});
+
+/**
+ * POST /api/clue/combine
+ * Validates and records a 2-clue deduction combination on the server.
+ */
+gameRouter.post('/clue/combine', investigateLimiter, async (req: Request, res: Response) => {
+  const token = extractSessionToken(req);
+  const session = getSession(token);
+  if (!session) {
+    res.status(401).json({ error: 'INVALID_SESSION', message: 'Active investigation session not found.' });
+    return;
+  }
+
+  const body = req.body as Record<string, unknown> | undefined;
+  const clueA = typeof body?.clueA === 'string' ? body.clueA.trim() : '';
+  const clueB = typeof body?.clueB === 'string' ? body.clueB.trim() : '';
+  if (!clueA || !clueB) {
+    res.status(400).json({ error: 'INVALID_PAIR', message: 'Select two clues to compare.' });
+    return;
+  }
+
+  try {
+    const tokenHash = session.playerTokenHash ?? resolveOrIssuePlayerTokenHash(req, res);
+    const caseDef = resolveSessionCase(session.caseId);
+    const result = await combineCluesForProfile({ tokenHash, caseDef, clueA, clueB });
+    if (!result.ok) {
+      res.status(400).json({ error: result.errorCode, message: result.message });
+      return;
+    }
+    res.json({
+      alreadyCombined: result.alreadyCombined,
+      message: result.message,
+      xpAwarded: result.xpAwarded,
+      combination: result.combination,
+      investigationState: result.snapshot,
+      profile: result.profile,
+    });
+  } catch (err) {
+    console.error('[POST /api/clue/combine] failed:', err instanceof Error ? err.message : 'unknown');
+    res.status(500).json({ error: 'COMBINE_FAILED', message: 'Unable to compare those clues right now.' });
+  }
+});
+
+/**
+ * POST /api/puzzle/solve
+ * Server-authoritative validation for all 7 investigative puzzle types.
+ * Never returns expected answers on incorrect attempts.
+ */
+gameRouter.post('/puzzle/solve', investigateLimiter, async (req: Request, res: Response) => {
+  const token = extractSessionToken(req);
+  const session = getSession(token);
+  if (!session) {
+    res.status(401).json({ error: 'INVALID_SESSION', message: 'Active investigation session not found.' });
+    return;
+  }
+
+  const body = req.body as Record<string, unknown> | undefined;
+  const puzzleId = typeof body?.puzzleId === 'string' ? body.puzzleId.trim() : '';
+  if (!puzzleId || puzzleId.length > 80) {
+    res.status(400).json({ error: 'INVALID_PUZZLE_ID', message: 'Valid puzzleId is required.' });
+    return;
+  }
+
+  const selection = Array.isArray(body?.selection)
+    ? body.selection.filter((v): v is string => typeof v === 'string').slice(0, 20)
+    : undefined;
+  const orderedIds = Array.isArray(body?.orderedIds)
+    ? body.orderedIds.filter((v): v is string => typeof v === 'string').slice(0, 20)
+    : undefined;
+  const choice = typeof body?.choice === 'string' ? body.choice.slice(0, 64) : undefined;
+
+  try {
+    const tokenHash = session.playerTokenHash ?? resolveOrIssuePlayerTokenHash(req, res);
+    const caseDef = resolveSessionCase(session.caseId);
+    const result = await solvePuzzleForProfile({
+      tokenHash,
+      caseDef,
+      puzzleId,
+      selection,
+      orderedIds,
+      choice,
+    });
+
+    const status = !result.ok
+      ? result.errorCode === 'PUZZLE_NOT_FOUND'
+        ? 404
+        : result.errorCode === 'TOOL_REQUIRED' || result.errorCode === 'PUZZLE_LOCKED'
+          ? 403
+          : 400
+      : 200;
+
+    res.status(status).json({
+      ok: result.ok,
+      solved: result.solved,
+      alreadySolved: Boolean(result.alreadySolved),
+      error: result.errorCode,
+      message: result.message,
+      rewardMessage: result.rewardMessage ?? null,
+      xpAwarded: result.xpAwarded,
+      rewardClueId: result.rewardClueId ?? null,
+      unlockedLocationId: result.unlockedLocationId ?? null,
+      newlyUnlockedAchievements: result.newlyUnlockedAchievements,
+      investigationState: result.snapshot,
+      profile: result.profile,
+    });
+  } catch (err) {
+    console.error('[POST /api/puzzle/solve] failed:', err instanceof Error ? err.message : 'unknown');
+    res.status(500).json({ error: 'PUZZLE_FAILED', message: 'Unable to validate analysis.' });
   }
 });

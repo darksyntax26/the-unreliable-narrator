@@ -1,16 +1,39 @@
-import { Check, RotateCcw, X } from 'lucide-react';
-import { ASSETS } from '../lib/assets';
-import type { RevealPayload } from '../types/game';
-import { SafeImage } from './SafeImage';
+import { ArrowRight, Award, Check, Compass, Lightbulb, Radar, RotateCcw, Sparkles, X } from 'lucide-react';
+import type { CaseId, RevealPayload, WitnessProfile } from '../types/game';
+import { WitnessPortrait } from './WitnessPortrait';
 
 interface ResultsPageProps {
   reveal: RevealPayload;
+  witnesses?: WitnessProfile[];
   onPlayAgain: () => void;
+  onReturnToHq?: () => void;
+  onStartNextCase?: (caseId: CaseId) => void;
   isRestarting: boolean;
 }
 
-export function ResultsPage({ reveal, onPlayAgain, isRestarting }: ResultsPageProps) {
-  const { score } = reveal;
+export function ResultsPage({
+  reveal,
+  witnesses = [],
+  onPlayAgain,
+  onReturnToHq,
+  onStartNextCase,
+  isRestarting,
+}: ResultsPageProps) {
+  const { score, rewards } = reveal;
+  const culpritProfile =
+    witnesses.find((w) => w.name === reveal.culprit.name) ?? {
+      id: reveal.culprit.name.toLowerCase().replace(/\s+/g, '_'),
+      name: reveal.culprit.name,
+      role: reveal.culprit.role,
+      locationDuringCrime: '',
+      shortBio: '',
+      demeanor: '',
+      suggestedQuestions: [],
+      portraitStyle: reveal.caseNumber === '0427' ? ('photo' as const) : ('dossier' as const),
+      accentHue: '#8a2835',
+    };
+
+  const nextUnlockedId = rewards?.newlyUnlockedCaseIds?.[0] ?? null;
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8 animate-fade-in">
@@ -18,7 +41,7 @@ export function ResultsPage({ reveal, onPlayAgain, isRestarting }: ResultsPagePr
       <div className="border-b archival-rule pb-8 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
         <div>
           <p className="font-mono text-xs tracking-[0.16em] text-[#c6a564] tabular-nums">
-            CASE {reveal.caseNumber} · FINAL RECORD UNSEALED
+            LEVEL 0{reveal.levelNumber} · {reveal.difficulty.toUpperCase()} · CASE {reveal.caseNumber} · FINAL RECORD UNSEALED
           </p>
           <h1 className="mt-2 font-serif text-4xl sm:text-5xl font-semibold text-[#f0eae0]">
             {reveal.caseTitle}
@@ -38,6 +61,108 @@ export function ResultsPage({ reveal, onPlayAgain, isRestarting }: ResultsPagePr
         </div>
       </div>
 
+      {/* V2 Campaign Rewards & Progression Summary */}
+      {rewards && (
+        <section
+          className={`mt-8 border p-6 sm:p-7 ${
+            rewards.passed
+              ? 'border-[#c6a564]/55 bg-[#1b1711]'
+              : 'border-[#8a2835]/50 bg-[#1e1214]'
+          }`}
+        >
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#c6a564]">
+                {rewards.passed
+                  ? rewards.alreadyClaimed
+                    ? 'Rewards Already Claimed For This Session'
+                    : rewards.firstClear
+                      ? 'Case Cleared · Campaign Rewards Granted'
+                      : 'Replay Cleared · Completion XP Granted'
+                  : 'Threshold Not Met (Need 2+ of 3 Lies)'}
+              </p>
+              <p className="mt-1 text-sm text-[#f0eae0]">
+                {rewards.passed
+                  ? `Career Rank: ${rewards.updatedProfile.careerRank.title} (${rewards.updatedProfile.xp} XP total)`
+                  : 'No rewards or next-level unlock granted on an incomplete attempt. Revisit the exhibits and try again.'}
+              </p>
+            </div>
+            {rewards.xpEarned > 0 && (
+              <div className="inline-flex items-center gap-1.5 rounded-sm border border-[#c6a564]/50 bg-[#141210] px-4 py-2 font-mono text-sm font-semibold text-[#dbc28c] tabular-nums">
+                <Sparkles className="h-4 w-4" aria-hidden="true" />
+                <span>+{rewards.xpEarned} XP</span>
+              </div>
+            )}
+          </div>
+
+          {rewards.passed && (
+            <div className="mt-5 grid gap-3 sm:grid-cols-3 border-t archival-rule pt-4 text-xs">
+              <div className="inline-flex items-center gap-2 text-[#f0eae0]">
+                <Lightbulb className="h-4 w-4 text-[#c6a564]" aria-hidden="true" />
+                <span>
+                  Hint Tokens:{' '}
+                  <span className="font-mono text-[#dbc28c]">
+                    +{rewards.tokensEarned.hintTokens}
+                  </span>{' '}
+                  (now {rewards.updatedProfile.inventory.hintTokens})
+                </span>
+              </div>
+              <div className="inline-flex items-center gap-2 text-[#f0eae0]">
+                <Radar className="h-4 w-4 text-[#c6a564]" aria-hidden="true" />
+                <span>
+                  Scanner Charges:{' '}
+                  <span className="font-mono text-[#dbc28c]">
+                    +{rewards.tokensEarned.scannerCharges}
+                  </span>{' '}
+                  (now {rewards.updatedProfile.inventory.scannerCharges})
+                </span>
+              </div>
+              <div className="inline-flex items-center gap-2 text-[#f0eae0]">
+                <RotateCcw className="h-4 w-4 text-[#c6a564]" aria-hidden="true" />
+                <span>
+                  Retry Tokens:{' '}
+                  <span className="font-mono text-[#dbc28c]">
+                    +{rewards.tokensEarned.retryTokens}
+                  </span>{' '}
+                  (now {rewards.updatedProfile.inventory.retryTokens})
+                </span>
+              </div>
+            </div>
+          )}
+
+          {rewards.newlyUnlockedAchievements.length > 0 && (
+            <div className="mt-4 flex flex-wrap gap-2 border-t archival-rule pt-4">
+              {rewards.newlyUnlockedAchievements.map((ach) => (
+                <span
+                  key={ach.id}
+                  className="inline-flex items-center gap-1.5 rounded-sm border border-[#c6a564]/50 bg-[#141210] px-3 py-1.5 text-xs text-[#dbc28c]"
+                >
+                  <Award className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Achievement: {ach.title}</span>
+                </span>
+              ))}
+            </div>
+          )}
+
+          {nextUnlockedId && onStartNextCase && (
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-sm border border-[#c6a564] bg-[#241c11] px-4 py-3 animate-unlock-pulse">
+              <p className="text-xs font-medium text-[#f5efe6]">
+                Next campaign investigation unlocked! Ready to advance from Investigation HQ.
+              </p>
+              <button
+                type="button"
+                disabled={isRestarting}
+                onClick={() => onStartNextCase(nextUnlockedId)}
+                className="inline-flex items-center gap-1.5 rounded-sm bg-[#c6a564] px-4 py-1.5 text-xs font-semibold text-[#0e0d0c] hover:bg-[#dbc28c] cursor-pointer"
+              >
+                <span>Open Next Case</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          )}
+        </section>
+      )}
+
       {/* Narrator's Confession */}
       <section className="mt-10 border archival-rule bg-[#171312] p-7 sm:p-10">
         <p className="font-mono text-xs tracking-[0.16em] text-[#c6a564]">
@@ -52,10 +177,8 @@ export function ResultsPage({ reveal, onPlayAgain, isRestarting }: ResultsPagePr
       {/* The Culprit & Resolution */}
       <section className="mt-10 grid gap-6 border archival-rule bg-[#151311] p-6 sm:grid-cols-12 items-center">
         <div className="sm:col-span-3 overflow-hidden bg-[#100f0d]">
-          <SafeImage
-            src={ASSETS.witnesses.mohan}
-            alt={reveal.culprit.name}
-            fallbackLabel={reveal.culprit.name}
+          <WitnessPortrait
+            witness={culpritProfile}
             className="aspect-square w-full object-cover object-top"
           />
         </div>
@@ -248,11 +371,21 @@ export function ResultsPage({ reveal, onPlayAgain, isRestarting }: ResultsPagePr
         </div>
       </section>
 
-      {/* Play Again */}
+      {/* Actions */}
       <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t archival-rule pt-8 sm:flex-row">
-        <p className="text-sm text-[#bdb2a0]">
-          Ready to test another line of questioning inside Suryagarh Haveli?
-        </p>
+        {onReturnToHq ? (
+          <button
+            type="button"
+            onClick={onReturnToHq}
+            className="inline-flex items-center gap-2 rounded-sm border archival-rule bg-[#151311] px-6 py-3 text-sm text-[#e0d6c7] hover:border-[#c6a564]/60 cursor-pointer"
+          >
+            <Compass className="h-4 w-4 text-[#c6a564]" aria-hidden="true" />
+            <span>Investigation HQ</span>
+          </button>
+        ) : (
+          <p className="text-sm text-[#bdb2a0]">Ready for another investigation?</p>
+        )}
+
         <button
           type="button"
           disabled={isRestarting}
@@ -260,7 +393,7 @@ export function ResultsPage({ reveal, onPlayAgain, isRestarting }: ResultsPagePr
           className="inline-flex items-center gap-2 rounded-sm bg-[#6e1d27] px-7 py-3 text-sm font-medium text-[#f5efe6] hover:bg-[#8a2835] disabled:opacity-60 whitespace-nowrap cursor-pointer"
         >
           <RotateCcw className="h-4 w-4" aria-hidden="true" />
-          <span>{isRestarting ? 'Resetting Case…' : 'Play Again'}</span>
+          <span>{isRestarting ? 'Resetting Case…' : 'Replay This Case'}</span>
         </button>
       </div>
     </div>

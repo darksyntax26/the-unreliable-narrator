@@ -93,6 +93,11 @@ function validateGeneratedSentence(
   return true;
 }
 
+/**
+ * AGENT 1 — NARRATOR
+ * Responsible strictly for atmospheric briefing delivery, subtle directional hints,
+ * and final confession prose. Never exposes the secret lie_ledger directly.
+ */
 export async function generateNarratorBriefing(caseDef: CaseDefinition): Promise<{
   statements: InternalStatement[];
   lieLedger: SecretLieEntry[];
@@ -106,7 +111,7 @@ export async function generateNarratorBriefing(caseDef: CaseDefinition): Promise
       ...fallback,
       aiMode: 'fallback',
       notice:
-        'Live Gemini API key is not configured on the server. Case 0427 is running with curated archival narration and full investigative gameplay.',
+        `Live Gemini API key is not configured on the server. Case ${caseDef.caseNumber} is running with curated archival narration and full investigative gameplay.`,
     };
   }
 
@@ -117,7 +122,7 @@ export async function generateNarratorBriefing(caseDef: CaseDefinition): Promise
 
     const result = await runJsonInteraction<NarratorGeneratedPayload>({
       systemInstruction:
-        'You are the calm, refined archival narrator for a classic Indian haveli murder mystery ("The Unreliable Narrator"). Polish each sentence into evocative, literary single-sentence prose while strictly preserving every name, exact clock time, weapon, and alibi claim given to you. Never hint which claims are false. Never add extra claims or disclaimers. Return strictly valid JSON.',
+        'You are the calm, refined archival narrator for a noir detective mystery ("The Unreliable Narrator"). Polish each sentence into evocative, literary single-sentence prose while strictly preserving every name, exact clock time, weapon/cause, key/card ID, and alibi claim given to you. Never hint which claims are false. Never add extra claims or disclaimers. Return strictly valid JSON.',
       input: `Polish these six briefing sentences for Case ${caseDef.caseNumber} (${caseDef.caseTitle}):\n\n${promptLines.join('\n')}`,
       schema: NARRATOR_SCHEMA,
       timeoutMs: 9000,
@@ -142,7 +147,7 @@ export async function generateNarratorBriefing(caseDef: CaseDefinition): Promise
     for (const tpl of caseDef.statementTemplates.slice().sort((a, b) => a.order - b.order)) {
       const candidate = generatedMap.get(tpl.id) ?? '';
       const valid = validateGeneratedSentence(candidate, tpl.requiredAnchors, tpl.forbiddenTerms);
-      // Authoritative safeguard: if any polished sentence drifts from its anchor fact or lie, lock back to canonical text.
+      // Authoritative safeguard: lock back to canonical text if any polished sentence drifts.
       const finalText = valid ? candidate : tpl.defaultText;
 
       statements.push({
@@ -179,7 +184,11 @@ export async function generateNarratorBriefing(caseDef: CaseDefinition): Promise
       });
     }
 
-    if (statements.length !== 6 || lieLedger.length !== 3 || !lieLedger[0].falseStatement.includes('9:42')) {
+    if (
+      statements.length !== 6 ||
+      lieLedger.length !== 3 ||
+      (caseDef.caseNumber === '0427' && !lieLedger[0].falseStatement.includes('9:42'))
+    ) {
       return { ...fallback, aiMode: 'fallback' };
     }
 
@@ -201,6 +210,72 @@ export async function generateNarratorBriefing(caseDef: CaseDefinition): Promise
   }
 }
 
+export async function generateStatementHint(params: {
+  caseDef: CaseDefinition;
+  lieLedger: SecretLieEntry[];
+  alreadyHintedIds: StatementId[];
+  preferredStatementId?: StatementId;
+}): Promise<{ statementId: StatementId; hint: string; aiMode: AiMode }> {
+  const { caseDef, lieLedger, alreadyHintedIds, preferredStatementId } = params;
+  const unhintedLies = lieLedger.filter((entry) => !alreadyHintedIds.includes(entry.statementId));
+
+  const target =
+    (preferredStatementId
+      ? unhintedLies.find((entry) => entry.statementId === preferredStatementId)
+      : undefined) ?? unhintedLies[0];
+
+  if (!target) {
+    throw new Error('ALL_HINTS_USED');
+  }
+
+  const fallbackHint =
+    caseDef.hintTemplates?.[target.statementId] ??
+    `Cross-check ${target.statementId} carefully against ${target.supportingEvidenceLabels.join(' or ')}.`;
+
+  if (!isGeminiConfigured()) {
+    return {
+      statementId: target.statementId,
+      hint: fallbackHint,
+      aiMode: 'fallback',
+    };
+  }
+
+  try {
+    const raw = await runTextInteraction({
+      systemInstruction:
+        'You are the enigmatic archival narrator offering a subtle, single-sentence investigative nudge for a Hint Token. Point the detective toward which exhibit or detail to inspect closer without stating the exact true fact, naming the culprit, or explicitly declaring the statement false. Strictly 1 concise sentence.',
+      input: `Case ${caseDef.caseNumber} (${caseDef.caseTitle}). Statement to nudge: "${target.falseStatement}". Relevant exhibit label(s): ${target.supportingEvidenceLabels.join(', ')}. Write a subtle nudge without spoiling the actual answer.`,
+      timeoutMs: 8000,
+      retries: 1,
+    });
+
+    const cleaned = stripAccidentalMetaLeak(raw)
+      .replace(/^["“]|["”]$/g, '')
+      .trim();
+
+    if (
+      cleaned.length < 20 ||
+      cleaned.length > 260 ||
+      /\bis\s+a\s+lie\b/i.test(cleaned) ||
+      /\bthis\s+is\s+false\b/i.test(cleaned)
+    ) {
+      return { statementId: target.statementId, hint: fallbackHint, aiMode: 'fallback' };
+    }
+
+    return {
+      statementId: target.statementId,
+      hint: cleaned,
+      aiMode: 'gemini',
+    };
+  } catch {
+    return {
+      statementId: target.statementId,
+      hint: fallbackHint,
+      aiMode: 'fallback',
+    };
+  }
+}
+
 export async function generateNarratorConfession(
   caseDef: CaseDefinition,
   lieLedger: SecretLieEntry[],
@@ -212,13 +287,14 @@ export async function generateNarratorConfession(
   }
 
   try {
+    const culpritName = caseDef.culprit?.name ?? caseDef.witnesses.find((w) => w.isCulprit)?.name ?? 'the culprit';
     const lieSummary = lieLedger
       .map((l) => `${l.lieOrder}. Claimed: "${l.falseStatement}" | Truth: ${l.correctFact}`)
       .join('\n');
 
     const text = await runTextInteraction({
       systemInstruction:
-        'You are the refined, quietly unrepentant archival narrator from Case 0427 (The Haveli Clock), now exposed at the end of a detective mystery. Write a single atmospheric literary paragraph of 4 to 6 sentences delivering your confession. Address the detective directly in second person ("you"). Reference the exact three lies, acknowledge Mohan Sharma as the true killer who used the brass letter opener at 9:40 PM, and acknowledge Priya Menon’s cleared alibi. Never break character, never mention games or scores numerically unless weaving naturally, and never use bullet points.',
+        `You are the refined, quietly unrepentant archival narrator from Case ${caseDef.caseNumber} (${caseDef.caseTitle}), now exposed at the end of a detective mystery. Write a single atmospheric literary paragraph of 4 to 6 sentences delivering your confession. Address the detective directly in second person ("you"). Reference all three deliberate lies, acknowledge ${culpritName} as the responsible party, and stay consistent with the case resolution. Never break character or use bullet points.`,
       input: `The detective identified ${liesIdentified} of 3 lies and scored ${totalScore}/60.\n\nThe three deliberate lies you planted:\n${lieSummary}\n\nCase resolution: ${caseDef.caseResolutionSummary}\n\nDeliver the final confession.`,
       timeoutMs: 9000,
       retries: 1,

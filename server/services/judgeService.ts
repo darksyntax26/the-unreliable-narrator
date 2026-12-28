@@ -36,9 +36,10 @@ const JUDGE_SCHEMA = {
 };
 
 /**
- * Authoritative Judge Service.
- * Numeric points are ALWAYS calculated strictly on the backend against session.lieLedger.
- * Gemini may enrich the judicial feedback prose only—never alter scoring.
+ * AGENT 3 — JUDGE
+ * Generates judicial feedback prose and explanation narratives ONLY.
+ * Deterministic backend logic (scoring.ts + profileStore.ts) exclusively controls
+ * numeric points, pass/fail, unlocks, and rewards.
  */
 export async function evaluateAccusation(params: {
   session: GameSession;
@@ -47,7 +48,7 @@ export async function evaluateAccusation(params: {
 }): Promise<{ score: ScoreBreakdown; notice?: string }> {
   const { session, caseDef, input } = params;
 
-  // Compute authoritative numeric score first so AI can never corrupt scoring rules.
+  // Authoritative numeric score & pass/fail calculated strictly first on the backend.
   const baseScore = buildAuthoritativeScore(session, caseDef, input, undefined, 'fallback');
 
   if (!isGeminiConfigured()) {
@@ -74,7 +75,7 @@ export async function evaluateAccusation(params: {
 
     const result = await runJsonInteraction<JudgeNotesResponse>({
       systemInstruction:
-        'You are the impartial Chief Judge reviewing a detective’s formal accusation filing for Case 0427 (The Haveli Clock). For each statement S1–S6, write exactly one crisp, authoritative sentence explaining the verdict outcome and points earned. Do NOT invent new scores or contradict whether the verdict or evidence bonus was awarded. Do NOT alter facts.',
+        `You are the impartial Chief Judge reviewing a detective’s formal accusation filing for Case ${caseDef.caseNumber} (${caseDef.caseTitle}). For each statement S1–S6, write exactly one crisp, authoritative sentence explaining the verdict outcome and points earned. Do NOT invent new scores, change pass/fail status, or contradict whether the verdict or evidence bonus was awarded.`,
       input: `Evaluate these six locked rulings:\n\n${reviewLines.join('\n\n')}`,
       schema: JUDGE_SCHEMA,
       timeoutMs: 9000,

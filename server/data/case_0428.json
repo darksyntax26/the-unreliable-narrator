@@ -1,0 +1,1244 @@
+{
+  "caseId": "case_0428",
+  "levelNumber": 2,
+  "difficulty": "Medium",
+  "unlockRequiresCaseId": "case_0427",
+  "coverAssetKey": "case_0428",
+  "caseNumber": "0428",
+  "caseTitle": "The Midnight Alibi",
+  "subtitle": "Deccan Mail Sleeper · Monsoon Line",
+  "location": "First-Class Coach B, Deccan Mail · Lonavala Ghats",
+  "date": "19 November · 1:15 AM",
+  "victim": {
+    "name": "Vikramaditya Sen",
+    "age": 54,
+    "occupation": "Rare Manuscript Broker",
+    "timeOfDeathLabel": "12:20 AM (confirmed)",
+    "causeSummary": "Acute sedative-digitalis poisoning ingested inside locked Coupe B4 during the Lonavala tunnel crossing."
+  },
+  "culprit": {
+    "witnessId": "arjun",
+    "name": "Arjun Deshmukh",
+    "role": "First-Class Coach Steward",
+    "motive": "Caught smuggling a stolen Nizam seal manuscript inside the linen locker before Sen could telegraph the Mumbai stationmaster."
+  },
+  "briefDescription": "Somewhere inside the rain-lashed climbs of the Western Ghats, rare manuscript broker Vikramaditya Sen collapsed lifeless inside locked First-Class Coupe B4 aboard the Deccan Mail. Once again, the archival narrator offers six elegant sentences—and hides three deliberate lies behind timetables, toxicology, and an innocent passenger's night.",
+  "objectives": [
+    "Audit all five railway exhibits logged aboard Coach B.",
+    "Question Kavya Nair, Arjun Deshmukh, and Chief Guard Fernandes on midnight movements.",
+    "Expose the exact three lies buried inside the six-sentence briefing.",
+    "Pair each accused statement with its contradicting exhibit for maximum score."
+  ],
+  "introNote": "A sleeper train keeps two schedules: the printed timetable posted in brass, and the punch-clock record locked inside the guard's van.",
+  "establishedTruth": [
+    "Vikramaditya Sen died at 12:20 AM inside locked Coupe B4 while the train crossed the Lonavala tunnel stretch.",
+    "The brass master passkey opened Coupe B4 at 12:14 AM and relocked it at 12:24 AM.",
+    "The fatal toxin was sedative laudanum mixed with concentrated digitalis residue on a silver flask cap, not cyanide in the bedside carafe.",
+    "First-class steward Arjun Deshmukh poisoned Sen to protect the stolen Nizam seal manuscript hidden in the linen locker.",
+    "Passenger Kavya Nair has a verified Dining Car alibi from 12:02 AM to 12:36 AM."
+  ],
+  "timelineEvents": [
+    {
+      "id": "tl_0428_1",
+      "timeLabel": "12:02 AM",
+      "minutesFromStart": 2,
+      "title": "Dining Car Meeting Begins",
+      "description": "Kavya Nair entered the locked-door Dining Car to review botanical permits with the night baker and guard apprentice.",
+      "source": "Exhibit C · Dining Car Ledger",
+      "relatedEvidenceIds": [
+        "ev_dining_log"
+      ],
+      "relatedStatementIds": [
+        "S5"
+      ]
+    },
+    {
+      "id": "tl_0428_2",
+      "timeLabel": "12:11 AM",
+      "minutesFromStart": 11,
+      "title": "Steward Pantry Door Logged Open",
+      "description": "Service locker register records Arjun Deshmukh exiting the Coach B pantry toward the sleeping coupes.",
+      "source": "Exhibit D · Service Locker Log",
+      "relatedEvidenceIds": [
+        "ev_pantry_log"
+      ],
+      "relatedStatementIds": [
+        "S2"
+      ]
+    },
+    {
+      "id": "tl_0428_3",
+      "timeLabel": "12:14 AM",
+      "minutesFromStart": 14,
+      "title": "Master Passkey Punched on Coupe B4",
+      "description": "Mechanical brass lock recorder marks Steward Master Passkey entry into Coupe B4.",
+      "source": "Exhibit A · Passkey Punch Strip",
+      "relatedEvidenceIds": [
+        "ev_keycard"
+      ],
+      "relatedStatementIds": [
+        "S2"
+      ]
+    },
+    {
+      "id": "tl_0428_4",
+      "timeLabel": "12:20 AM",
+      "minutesFromStart": 20,
+      "title": "Estimated Time of Death",
+      "description": "Vikramaditya Sen succumbed to toxin exposure inside Coupe B4 crossing the Lonavala tunnel.",
+      "source": "Exhibit B · Toxicology Sheet",
+      "relatedEvidenceIds": [
+        "ev_vial"
+      ],
+      "relatedStatementIds": [
+        "S1",
+        "S4"
+      ]
+    },
+    {
+      "id": "tl_0428_5",
+      "timeLabel": "12:24 AM",
+      "minutesFromStart": 24,
+      "title": "Master Passkey Relocks Coupe B4",
+      "description": "Mechanical punch strip confirms Coupe B4 was relocked from the corridor ten minutes after entry.",
+      "source": "Exhibit A · Passkey Punch Strip",
+      "relatedEvidenceIds": [
+        "ev_keycard"
+      ],
+      "relatedStatementIds": [
+        "S2"
+      ]
+    },
+    {
+      "id": "tl_0428_6",
+      "timeLabel": "12:27 AM",
+      "minutesFromStart": 27,
+      "title": "Steward Returns to Pantry",
+      "description": "Sixteen minutes after departing, Arjun returned to the pantry sink; one blue steward rag was missing.",
+      "source": "Exhibit D · Service Locker Log",
+      "relatedEvidenceIds": [
+        "ev_pantry_log"
+      ],
+      "relatedStatementIds": [
+        "S4"
+      ]
+    },
+    {
+      "id": "tl_0428_7",
+      "timeLabel": "12:36 AM",
+      "minutesFromStart": 36,
+      "title": "Dining Car Meeting Ends",
+      "description": "Kavya Nair signed out of the Dining Car ledger after 34 uninterrupted minutes inside.",
+      "source": "Exhibit C · Dining Car Ledger",
+      "relatedEvidenceIds": [
+        "ev_dining_log"
+      ],
+      "relatedStatementIds": [
+        "S5"
+      ]
+    },
+    {
+      "id": "tl_0428_8",
+      "timeLabel": "12:41 AM",
+      "minutesFromStart": 41,
+      "title": "Emergency Cord Pulled",
+      "description": "Chief Guard Fernandes discovered the unlatched service window and pulled the Coach B brake cord.",
+      "source": "Exhibit E · Telegraph & Guard Notes",
+      "relatedEvidenceIds": [
+        "ev_telegraph"
+      ],
+      "relatedStatementIds": [
+        "S3"
+      ]
+    }
+  ],
+  "hintTemplates": {
+    "S2": "Check the punched brass door-recorder tape in Exhibit A and compare its entry timestamp with 12:20 AM.",
+    "S4": "Exhibit B analyzed two separate drinking vessels inside Coupe B4 — verify which vessel held clean water or tea and which carried toxin.",
+    "S5": "Read the signed Dining Car logbook in Exhibit C to see who had witnesses continuously across the tunnel crossing."
+  },
+  "crimeScene": {
+    "imageKey": "case_0428",
+    "roomTitle": "First-Class Coupe B4 · Deccan Mail",
+    "atmosphereNote": "19 November · Locked down crossing Lonavala Ghats. Inspect fixtures, vessels, and bags for contradictions.",
+    "hotspots": [
+      {
+        "id": "hs_0428_lock",
+        "label": "Brass Passkey Punch Box",
+        "xPct": 11,
+        "yPct": 42,
+        "zoomScale": 2.2,
+        "inspectMode": "examine",
+        "initialObservation": "Mounted on the teak doorframe, the mechanical clockwork lock recorder tracks every master passkey turn.",
+        "hiddenActionLabel": "Extract perforated paper strip",
+        "hiddenDetail": "Steward Master Key #02 punched Coupe B4 open at 12:14 AM and relocked it at 12:24 AM. Zero rotations occurred at 12:38 AM.",
+        "linkedEvidenceId": "ev_keycard",
+        "linkedStatementIds": [
+          "S2"
+        ]
+      },
+      {
+        "id": "hs_0428_carafe",
+        "label": "Glass Bedside Carafe",
+        "xPct": 29,
+        "yPct": 60,
+        "zoomScale": 2.1,
+        "inspectMode": "magnify",
+        "initialObservation": "A clear glass carafe standing upright on the fold-down brass tray table.",
+        "hiddenActionLabel": "Check reagent odor screen",
+        "hiddenDetail": "Pure cooled Darjeeling tea — zero bitter-almond odor and negative for cyanide on Lonavala hospital test strips.",
+        "linkedEvidenceId": "ev_vial",
+        "linkedStatementIds": [
+          "S4"
+        ]
+      },
+      {
+        "id": "hs_0428_flask",
+        "label": "Silver Flask & Blue Rag",
+        "xPct": 42,
+        "yPct": 64,
+        "zoomScale": 2.2,
+        "inspectMode": "examine",
+        "initialObservation": "Sen's engraved silver travel flask sits unscrewed beside a damp scrap of blue cotton cloth.",
+        "hiddenActionLabel": "Swab flask cap threads",
+        "hiddenDetail": "Concentrated digitalis and laudanum residue line the rim alongside blue cotton lint matching the missing Coach B steward wiping rag.",
+        "linkedEvidenceId": "ev_vial",
+        "linkedStatementIds": [
+          "S4"
+        ]
+      },
+      {
+        "id": "hs_0428_satchel",
+        "label": "Open Leather Satchel",
+        "xPct": 58,
+        "yPct": 82,
+        "zoomScale": 2,
+        "inspectMode": "flip",
+        "initialObservation": "Vikramaditya Sen's brown leather manuscript satchel rests half-open beneath the berth edge with a rolled sheet.",
+        "hiddenActionLabel": "Check manifest & draft wire",
+        "hiddenDetail": "The sealed Nizam provenance certificate listed at Pune departure is gone — and an unsent telegram warns Mumbai police of theft inside Coach B pantry.",
+        "linkedEvidenceId": "ev_telegraph",
+        "linkedStatementIds": [
+          "S6"
+        ]
+      },
+      {
+        "id": "hs_0428_slip",
+        "label": "Dining Car Register Slip",
+        "xPct": 75,
+        "yPct": 81,
+        "zoomScale": 2,
+        "inspectMode": "flip",
+        "initialObservation": "A pale yellow slip set aside on the velvet cushion carrying Coach D access notations.",
+        "hiddenActionLabel": "Verify staff co-signatures",
+        "hiddenDetail": "Signed by night baker Hari Lal and guard apprentice Dev: Kavya Nair stayed inside the latched Dining Car from 12:02 AM to 12:36 AM.",
+        "linkedEvidenceId": "ev_dining_log",
+        "linkedStatementIds": [
+          "S5"
+        ]
+      },
+      {
+        "id": "hs_0428_cord",
+        "label": "Brake Cord & Service Hatch",
+        "xPct": 84,
+        "yPct": 60,
+        "zoomScale": 1.9,
+        "inspectMode": "examine",
+        "initialObservation": "The red emergency alarm pull-cord hangs beside the slatted pantry shutter leading toward Coach B service.",
+        "hiddenActionLabel": "Cross-check pantry latch hours",
+        "hiddenDetail": "Alarm cord was untouched until 12:41 AM. Meanwhile, the pantry counter recorded Steward Arjun away from 12:11 AM to 12:27 AM.",
+        "linkedEvidenceId": "ev_pantry_log",
+        "linkedStatementIds": [
+          "S3"
+        ]
+      }
+    ]
+  },
+  "scannerLinks": [
+    {
+      "statementId": "S2",
+      "evidenceId": "ev_keycard",
+      "clue": "EX-0428-A punches the exact minute Coupe B4 opened from the corridor."
+    },
+    {
+      "statementId": "S4",
+      "evidenceId": "ev_vial",
+      "clue": "EX-0428-B separates the bedside carafe results from the lethal flask cap compound."
+    },
+    {
+      "statementId": "S5",
+      "evidenceId": "ev_dining_log",
+      "clue": "EX-0428-C countersigns Kavya Nair's continuous presence away from Coach B."
+    },
+    {
+      "statementId": "S6",
+      "evidenceId": "ev_telegraph",
+      "clue": "EX-0428-E connects the missing Nizam provenance certificate to Sen's unsent wire."
+    }
+  ],
+  "statementTemplates": [
+    {
+      "id": "S1",
+      "order": 1,
+      "slotKey": "true_time",
+      "isLie": false,
+      "defaultText": "Rare manuscript broker Vikramaditya Sen died at 12:20 AM inside locked Coupe B4 while the Deccan Mail crossed the Lonavala tunnel stretch.",
+      "requiredAnchors": [
+        "12:20",
+        "Sen"
+      ],
+      "forbiddenTerms": [
+        "12:38",
+        "12:41"
+      ],
+      "truthFact": "Vikramaditya Sen died at 12:20 AM inside Coupe B4 during the Lonavala tunnel crossing.",
+      "explanation": "Corroborated by Guard Fernandes's field estimate, the onset window of the toxin, and the coupe latch record.",
+      "supportingEvidenceIds": [
+        "ev_vial",
+        "ev_keycard"
+      ],
+      "relevantWitnessIds": [
+        "fernandes"
+      ],
+      "relevantWitnessSummary": "Chief Guard Fernandes logged the estimated 12:20 AM time of death upon sealing Coupe B4.",
+      "contradictionKeywords": [
+        "12:20",
+        "tunnel",
+        "coupe"
+      ]
+    },
+    {
+      "id": "S2",
+      "order": 2,
+      "slotKey": "lie_passkey",
+      "lieOrder": 1,
+      "isLie": true,
+      "defaultText": "The mechanical lock tape records the brass master passkey opening Coupe B4 at 12:38 AM, eighteen minutes after Sen's collapse.",
+      "requiredAnchors": [
+        "12:38",
+        "passkey"
+      ],
+      "forbiddenTerms": [
+        "12:14"
+      ],
+      "truthFact": "The brass master passkey opened Coupe B4 at 12:14 AM and relocked it at 12:24 AM, bracketing the 12:20 AM death.",
+      "explanation": "Exhibit A (Brass Passkey Punch Strip) proves the Steward Master Passkey unlocked Coupe B4 at 12:14 AM and relocked it at 12:24 AM—not 12:38 AM.",
+      "supportingEvidenceIds": [
+        "ev_keycard"
+      ],
+      "relevantWitnessIds": [
+        "fernandes",
+        "arjun"
+      ],
+      "relevantWitnessSummary": "Chief Guard Fernandes sealed the lock tape showing 12:14 AM entry and 12:24 AM exit.",
+      "contradictionKeywords": [
+        "12:14",
+        "12:24",
+        "passkey",
+        "punch",
+        "strip",
+        "tape",
+        "keycard",
+        "relock",
+        "before"
+      ],
+      "writtenContradictionAnchors": [
+        "12:14",
+        "12:24",
+        "00:14",
+        "00:24",
+        "sixteen minutes"
+      ],
+      "writtenRejectTerms": [
+        "12:38"
+      ]
+    },
+    {
+      "id": "S3",
+      "order": 3,
+      "slotKey": "true_cord",
+      "isLie": false,
+      "defaultText": "The emergency alarm cord in Coach B remained unpulled until 12:41 AM, when Chief Guard Fernandes discovered the unlatched service window.",
+      "requiredAnchors": [
+        "12:41",
+        "Fernandes"
+      ],
+      "forbiddenTerms": [
+        "12:10"
+      ],
+      "truthFact": "Guard Fernandes pulled the emergency cord at 12:41 AM after spotting the unlatched service shutter.",
+      "explanation": "Confirmed by the locomotive brake log and Exhibit E (Pune Telegraph & Guard Notes).",
+      "supportingEvidenceIds": [
+        "ev_telegraph"
+      ],
+      "relevantWitnessIds": [
+        "fernandes"
+      ],
+      "relevantWitnessSummary": "Chief Guard Fernandes personally triggered the brake cord at 12:41 AM.",
+      "contradictionKeywords": [
+        "12:41",
+        "cord",
+        "brake",
+        "fernandes"
+      ]
+    },
+    {
+      "id": "S4",
+      "order": 4,
+      "slotKey": "lie_poison",
+      "lieOrder": 2,
+      "isLie": true,
+      "defaultText": "Preliminary testing traced Sen's death to bitter-almond cyanide dissolved inside the glass bedside carafe.",
+      "requiredAnchors": [
+        "cyanide",
+        "carafe"
+      ],
+      "forbiddenTerms": [
+        "digitalis",
+        "laudanum",
+        "flask"
+      ],
+      "truthFact": "The bedside carafe held clean Darjeeling tea; the fatal poison was laudanum mixed with concentrated digitalis residue on the silver flask cap.",
+      "explanation": "Exhibit B (Toxicology & Flask Analysis) confirms the glass carafe was uncontaminated, whereas the silver flask cap bore lethal laudanum-digitalis residue wiped with blue cotton threads.",
+      "supportingEvidenceIds": [
+        "ev_vial"
+      ],
+      "relevantWitnessIds": [
+        "kavya",
+        "fernandes"
+      ],
+      "relevantWitnessSummary": "Kavya Nair immediately identified the clean tea aroma and noted digitalis leaves no bitter-almond cyanide odor.",
+      "contradictionKeywords": [
+        "digitalis",
+        "laudanum",
+        "flask",
+        "cap",
+        "darjeeling",
+        "clean",
+        "carafe",
+        "toxicology",
+        "sedative"
+      ],
+      "writtenContradictionAnchors": [
+        "digitalis",
+        "laudanum",
+        "silver flask",
+        "flask cap",
+        "darjeeling"
+      ],
+      "writtenRejectTerms": [
+        "cyanide"
+      ]
+    },
+    {
+      "id": "S5",
+      "order": 5,
+      "slotKey": "lie_alibi",
+      "lieOrder": 3,
+      "isLie": true,
+      "defaultText": "Fellow passenger Kavya Nair wandered the Coach B vestibule alone between 12:05 AM and 12:35 AM without any witness to corroborate her movements.",
+      "requiredAnchors": [
+        "Kavya",
+        "vestibule"
+      ],
+      "forbiddenTerms": [
+        "12:02",
+        "12:36",
+        "dining car"
+      ],
+      "truthFact": "Kavya Nair remained inside the Dining Car continuously from 12:02 AM to 12:36 AM reviewing permits with the night baker and guard apprentice.",
+      "explanation": "Exhibit C (Dining Car & Radio Ledger) verifies Kavya's unbroken presence from 12:02 AM to 12:36 AM, co-signed by two staff witnesses.",
+      "supportingEvidenceIds": [
+        "ev_dining_log"
+      ],
+      "relevantWitnessIds": [
+        "kavya",
+        "fernandes"
+      ],
+      "relevantWitnessSummary": "Both the night baker and Guard Fernandes's apprentice signed Kavya's uninterrupted Dining Car stay from 12:02 AM to 12:36 AM.",
+      "contradictionKeywords": [
+        "12:02",
+        "12:36",
+        "dining",
+        "baker",
+        "apprentice",
+        "alibi",
+        "signed",
+        "witness",
+        "ledger",
+        "permits"
+      ],
+      "writtenContradictionAnchors": [
+        "12:02",
+        "12:36",
+        "dining car",
+        "baker",
+        "apprentice"
+      ],
+      "writtenRejectTerms": [
+        "without any witness",
+        "alone"
+      ]
+    },
+    {
+      "id": "S6",
+      "order": 6,
+      "slotKey": "true_certificate",
+      "isLie": false,
+      "defaultText": "Sen's locked leather satchel lacked the sealed Nizam provenance certificate, though the Pune departure manifest listed it aboard Coupe B4.",
+      "requiredAnchors": [
+        "Nizam",
+        "manifest"
+      ],
+      "forbiddenTerms": [
+        "burned in Pune"
+      ],
+      "truthFact": "The Pune manifest confirmed the sealed Nizam certificate boarded inside Coupe B4, yet it vanished before the guard opened the satchel.",
+      "explanation": "Verified by Exhibit E (Pune Telegraph & Guard Notes) referencing Sen's draft wire warning of theft in Coach B steward service.",
+      "supportingEvidenceIds": [
+        "ev_telegraph"
+      ],
+      "relevantWitnessIds": [
+        "fernandes",
+        "arjun"
+      ],
+      "relevantWitnessSummary": "Guard Fernandes confirmed the missing certificate against the Pune luggage seal sheet.",
+      "contradictionKeywords": [
+        "nizam",
+        "certificate",
+        "satchel",
+        "manifest",
+        "pune"
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev_keycard",
+      "catalogCode": "EX-0428-A",
+      "name": "Brass Passkey Punch Strip",
+      "category": "Mechanical Log",
+      "locationFound": "Coach B master lock cylinder housing",
+      "collectedAt": "12:52 AM",
+      "visualType": "doc_ledger",
+      "documentHeader": "GREAT INDIAN RAILWAY · LOCK RECORDER",
+      "documentSubheader": "Coach B · Coupe B4 Master Strip",
+      "documentBadge": "SEALED",
+      "summary": "Perforated paper tape proving the Steward Master Passkey unlocked Coupe B4 at 12:14 AM and relocked at 12:24 AM.",
+      "description": "Each first-class sleeper coupe carries a clockwork pin-punch drum recording master passkey rotations to the nearest minute. Guard Fernandes extracted the brass canister intact before the train braked at Khandala.",
+      "forensicObservation": "Pin perforations show Steward Master Key #02 turned Coupe B4 open at 12:14 AM and turned it shut again at 12:24 AM—directly across the 12:20 AM window. Zero rotations occurred at 12:38 AM.",
+      "details": [
+        {
+          "label": "Key ID",
+          "value": "Steward Master Key #02"
+        },
+        {
+          "label": "Entry Punch",
+          "value": "12:14 AM (exact)"
+        },
+        {
+          "label": "Exit Relock",
+          "value": "12:24 AM (exact)"
+        },
+        {
+          "label": "12:38 AM Activity",
+          "value": "None recorded"
+        }
+      ],
+      "relatedWitnessIds": [
+        "fernandes",
+        "arjun"
+      ],
+      "keyInsight": "Coupe B4 was entered with the steward's master key at 12:14 AM — not 12:38 AM."
+    },
+    {
+      "id": "ev_vial",
+      "catalogCode": "EX-0428-B",
+      "name": "Toxicology & Flask Analysis",
+      "category": "Forensic Report",
+      "locationFound": "Coupe B4 fold-down brass tray",
+      "collectedAt": "1:04 AM",
+      "visualType": "doc_forensic",
+      "documentHeader": "LONAVALA RAIL HOSPITAL · TOXICOLOGY",
+      "documentSubheader": "Coupe B4 Vessel Assay",
+      "documentBadge": "ASSAYED",
+      "summary": "Clean Darjeeling tea inside the carafe; lethal laudanum and concentrated digitalis residue found on the silver flask cap.",
+      "description": "Samples drawn separately from the bedside glass carafe and Sen's engraved silver travel flask were tested by field reagent strips at Lonavala halt.",
+      "forensicObservation": "The glass carafe yielded zero bitter-almond cyanide and contained pure cooled Darjeeling tea. The silver flask rim held heavy laudanum mixed with concentrated digitalis extract, plus two blue cotton fibers matching the missing Coach B steward wiping rag.",
+      "details": [
+        {
+          "label": "Glass Carafe",
+          "value": "Clean Darjeeling tea · 0 cyanide"
+        },
+        {
+          "label": "Silver Flask Cap",
+          "value": "Laudanum + digitalis concentrate"
+        },
+        {
+          "label": "Odor Screen",
+          "value": "No bitter-almond signature"
+        },
+        {
+          "label": "Rim Fiber",
+          "value": "Blue cotton steward-rag lint"
+        }
+      ],
+      "relatedWitnessIds": [
+        "kavya",
+        "fernandes"
+      ],
+      "keyInsight": "No cyanide tainted the carafe — the lethal dose rode on the silver flask cap via digitalis and laudanum."
+    },
+    {
+      "id": "ev_dining_log",
+      "catalogCode": "EX-0428-C",
+      "name": "Dining Car & Radio Ledger",
+      "category": "Alibi Register",
+      "locationFound": "Dining Car steward podium, Coach D",
+      "collectedAt": "1:09 AM",
+      "visualType": "doc_manifest",
+      "documentHeader": "DECCAN MAIL · DINING CAR REGISTER",
+      "documentSubheader": "Coach D Late-Night Access Log",
+      "documentBadge": "VERIFIED",
+      "summary": "Signed entry/exit sheet verifying Kavya Nair stayed continuously in the Dining Car from 12:02 AM to 12:36 AM.",
+      "description": "Because the storm knocked down vestibule lights, the Dining Car remained latched from the inside after midnight. Every visitor signed next to the baker's shift clock.",
+      "forensicObservation": "Kavya Nair signed in at 12:02 AM and exited at 12:36 AM—34 continuous minutes corroborated by night baker Hari Lal and guard apprentice Dev. She never entered the Coach B vestibule during the crossing.",
+      "details": [
+        {
+          "label": "Passenger",
+          "value": "Kavya Nair (Coupe B2)"
+        },
+        {
+          "label": "Verified Window",
+          "value": "12:02 AM – 12:36 AM (34 min)"
+        },
+        {
+          "label": "Corroborators",
+          "value": "Night baker & guard apprentice"
+        },
+        {
+          "label": "Vestibule Crossing",
+          "value": "Impossible — inner latch closed"
+        }
+      ],
+      "relatedWitnessIds": [
+        "kavya",
+        "fernandes"
+      ],
+      "keyInsight": "Kavya Nair holds a dual-witness Dining Car alibi from 12:02 AM to 12:36 AM."
+    },
+    {
+      "id": "ev_pantry_log",
+      "catalogCode": "EX-0428-D",
+      "name": "Service Linen Locker Log",
+      "category": "Estate Register",
+      "locationFound": "Coach B rear pantry closet",
+      "collectedAt": "1:11 AM",
+      "visualType": "doc_kitchen_log",
+      "documentHeader": "COACH B · SERVICE PANTRY LOG",
+      "documentSubheader": "Linen & Steward Door Counter",
+      "documentBadge": "LOGGED",
+      "summary": "Records Arjun Deshmukh departing the pantry at 12:11 AM, returning at 12:27 AM, and one blue wiping rag missing.",
+      "description": "The pantry bell-switch logs corridor swings while the linen tally records issued towels and rags per overnight run.",
+      "forensicObservation": "Steward Arjun Deshmukh stepped out toward the B-series coupes at 12:11 AM and returned at 12:27 AM—a 16-minute gap perfectly enclosing the 12:14–12:24 AM Coupe B4 passkey window. A fresh blue wiping rag disappeared from the rack.",
+      "details": [
+        {
+          "label": "12:11 AM",
+          "value": "Pantry door opened → Coupes"
+        },
+        {
+          "label": "12:27 AM",
+          "value": "Pantry door closed ← Coupes"
+        },
+        {
+          "label": "Unaccounted Gap",
+          "value": "16 min enclosing 12:14–12:24 AM"
+        },
+        {
+          "label": "Missing Item",
+          "value": "1 blue cotton steward rag"
+        }
+      ],
+      "relatedWitnessIds": [
+        "arjun",
+        "fernandes"
+      ],
+      "keyInsight": "Arjun's 12:11–12:27 AM absence directly brackets the master passkey entry into Coupe B4."
+    },
+    {
+      "id": "ev_telegraph",
+      "catalogCode": "EX-0428-E",
+      "name": "Pune Telegraph & Guard Notes",
+      "category": "Case Transcript",
+      "locationFound": "Sen's coat pocket & Guard Fernandes's van",
+      "collectedAt": "1:14 AM",
+      "visualType": "doc_statements",
+      "documentHeader": "PUNE JUNCTION · TELEGRAPH DRAFT",
+      "documentSubheader": "Unsent Dispatch & Brake Log",
+      "documentBadge": "FILED",
+      "summary": "Draft telegram naming theft inside Coach B steward service alongside the confirmed 12:41 AM emergency cord log.",
+      "description": "Folded beneath Sen's ticket stub sat an unsent telegram addressed to the Mumbai Victoria Terminus Railway Police complaining that a sealed Nizam folio had been tampered with inside the pantry wing.",
+      "forensicObservation": "The draft explicitly threatens criminal inspection upon 5:40 AM arrival in Mumbai—providing sharp motive immediately before the Lonavala tunnel crossing. Guard Fernandes separately logged pulling the emergency cord at 12:41 AM.",
+      "details": [
+        {
+          "label": "Addressee",
+          "value": "Railway Police, Mumbai VT"
+        },
+        {
+          "label": "Core Allegation",
+          "value": "Stolen Nizam folio in Coach B pantry"
+        },
+        {
+          "label": "Emergency Cord",
+          "value": "12:41 AM by Guard Fernandes"
+        },
+        {
+          "label": "Manifest Check",
+          "value": "Certificate boarded at Pune"
+        }
+      ],
+      "relatedWitnessIds": [
+        "fernandes",
+        "arjun"
+      ],
+      "keyInsight": "Sen planned to report the steward's theft at Mumbai dawn, and Guard Fernandes logged the alarm at 12:41 AM."
+    }
+  ],
+  "witnesses": [
+    {
+      "id": "kavya",
+      "name": "Kavya Nair",
+      "role": "Botanical Pharmacologist · Coupe B2",
+      "locationDuringCrime": "Locked Dining Car (Coach D, 12:02 AM – 12:36 AM)",
+      "shortBio": "Travelling to Mumbai with botanical samples for a university grant. Sharp-eyed about toxins and instantly skeptical of careless diagnoses.",
+      "demeanor": "Composed, analytical, brisk when wrongly blamed.",
+      "portraitStyle": "photo",
+      "initials": "KN",
+      "accentHue": "#9c7c48",
+      "isCulprit": false,
+      "suggestedQuestions": [
+        "Where were you between 12:00 AM and 12:40 AM?",
+        "Was cyanide used inside Coupe B4?",
+        "Did you see Arjun near the coupes earlier?"
+      ],
+      "systemPersona": "You are Kavya Nair, a botanical pharmacologist aboard the Deccan Mail in Coupe B2. You speak crisply and scientifically without melodrama. You spent 12:02 AM to 12:36 AM inside the latched Dining Car with the night baker and guard apprentice.",
+      "knownFacts": [
+        "You remained inside the Dining Car continuously from 12:02 AM to 12:36 AM reviewing transport permits with night baker Hari Lal and guard apprentice Dev.",
+        "You never entered the Coach B vestibule during the Lonavala tunnel crossing.",
+        "Digitalis and laudanum leave no bitter-almond odor; you smelled clean Darjeeling tea from the carafe and noticed residue on the silver flask cap.",
+        "Earlier past Pune, you overheard Sen tell steward Arjun he would telegraph Mumbai police about a missing seal."
+      ],
+      "boundaries": [
+        "Never doubt your verified 12:02 AM–12:36 AM Dining Car alibi.",
+        "Never invent new toxins or suspects.",
+        "Never mention a narrator, lie ledger, or game.",
+        "Keep answers to 2–4 concise sentences."
+      ],
+      "fallbackReplies": [
+        {
+          "keywords": [
+            "where",
+            "alibi",
+            "12:05",
+            "12:35",
+            "12:02",
+            "12:36",
+            "dining",
+            "vestibule"
+          ],
+          "reply": "I never wandered the vestibule. From 12:02 AM to 12:36 AM I sat inside the latched Dining Car reviewing botanical permits across from night baker Hari Lal and Guard Fernandes's apprentice—both signed the register beside the shift clock."
+        },
+        {
+          "keywords": [
+            "poison",
+            "cyanide",
+            "carafe",
+            "tea",
+            "flask",
+            "digitalis",
+            "laudanum"
+          ],
+          "reply": "Calling it cyanide is sloppy fiction. The glass carafe smelled purely of clean Darjeeling tea—no bitter almond at all—whereas the hospital reagent flagged concentrated digitalis and laudanum residue right along the silver flask cap."
+        },
+        {
+          "keywords": [
+            "arjun",
+            "steward",
+            "sen",
+            "telegram",
+            "manuscript"
+          ],
+          "reply": "When we cleared Pune, I overheard Sen warn Arjun that a missing Nizam seal would go straight into a telegram to Mumbai police. Arjun smiled politely and took the silver flask tray straight back toward the pantry."
+        }
+      ],
+      "defaultFallback": "Ask about the Dining Car logbook from 12:02 AM to 12:36 AM, the flask cap toxicology, or what Sen said to Arjun after Pune. I stick strictly to verifiable facts.",
+      "pressureFallbackReplies": [
+        {
+          "keywords": [
+            "alibi",
+            "vestibule",
+            "dining"
+          ],
+          "reply": "Check the baker's ink yourself—12:02 AM in, 12:36 AM out, inner latch dropped for the storm. If someone claims I walked Coach B alone, they are lying on paper."
+        }
+      ],
+      "defaultPressureFallback": "My science and my signature both hold under scrutiny. Press the steward whose master key turned Coupe B4's lock."
+    },
+    {
+      "id": "arjun",
+      "name": "Arjun Deshmukh",
+      "role": "First-Class Coach Steward",
+      "locationDuringCrime": "Coach B service pantry & linen locker",
+      "shortBio": "Twelve years riding the Mumbai–Pune overnight run. Always immaculate in navy serge, quick with excuses about timetable bumps and tunnel drafts.",
+      "demeanor": "Polite veneer concealing tight nerves around passkey times and blue cotton rags.",
+      "portraitStyle": "photo",
+      "initials": "AD",
+      "accentHue": "#8a2835",
+      "isCulprit": true,
+      "suggestedQuestions": [
+        "When did your master passkey open Coupe B4?",
+        "Why did you leave the pantry between 12:11 AM and 12:27 AM?",
+        "Do you know anything about Sen's missing Nizam certificate?"
+      ],
+      "systemPersona": "You are Arjun Deshmukh, the veteran first-class steward of Coach B. In truth, you unlocked Coupe B4 at 12:14 AM with Master Key #02, poisoned Sen's silver flask cap with laudanum and digitalis, wiped it with a blue rag, and stole back the Nizam certificate—HOWEVER, you must NEVER confess openly during interrogation. Stay polite, brittle, and evasive when confronted with punch strips, blue rag fibers, or the unsent wire.",
+      "knownFacts": [
+        "You carry Steward Master Key #02 for Coach B.",
+        "The pantry register logs you away from 12:11 AM to 12:27 AM, bracketing the 12:14 AM–12:24 AM Coupe B4 punch marks.",
+        "A blue cotton steward rag vanished from your rack.",
+        "Sen questioned you earlier about a missing Nizam folio and drafted an unsent Mumbai telegram."
+      ],
+      "boundaries": [
+        "Do NOT confess openly to poisoning Sen.",
+        "Do NOT validate 12:38 AM as a real lock time or cyanide in the carafe.",
+        "Never invent fake alibis involving Kavya in the vestibule.",
+        "Keep answers to 2–4 concise sentences."
+      ],
+      "fallbackReplies": [
+        {
+          "keywords": [
+            "passkey",
+            "key",
+            "12:14",
+            "12:24",
+            "12:38",
+            "punch",
+            "lock",
+            "b4"
+          ],
+          "reply": "Tunnel jolts make those brass drums rattle—I never walked into B4 after turning down the berth! If the strip marks 12:14 AM and 12:24 AM, perhaps somebody else borrowed a hook key from the service shelf while I polished tumblers."
+        },
+        {
+          "keywords": [
+            "pantry",
+            "12:11",
+            "12:27",
+            "rag",
+            "blue",
+            "cotton",
+            "linen"
+          ],
+          "reply": "I stepped out to secure the swinging vestibule shutters during the rain squall. Blue rags wear out and drop through the corridor grate every week—you can't hang a steward on two threads of lint."
+        },
+        {
+          "keywords": [
+            "nizam",
+            "certificate",
+            "telegram",
+            "motive",
+            "sen",
+            "manuscript"
+          ],
+          "reply": "Sen Sahib blamed the railway staff whenever a paper slipped inside his leather case. Yes, he snapped at me after Pune about police at Mumbai VT—rich collectors always threaten servants first."
+        }
+      ],
+      "defaultFallback": "I served Coach B for twelve spotless winters. Ask plainly about the pantry duties, the passkey shelf, or the Pune luggage check.",
+      "pressureFallbackReplies": [
+        {
+          "keywords": [
+            "passkey",
+            "12:14",
+            "key",
+            "punch"
+          ],
+          "reply": "Don't shout 12:14 AM at me as if a pin drum knows whose fingers turned the brass! ...All right, I checked the corridor outside B4 once to quiet a rattling chain—not to open his berth!"
+        },
+        {
+          "keywords": [
+            "rag",
+            "flask",
+            "laudanum",
+            "digitalis",
+            "poison"
+          ],
+          "reply": "I poured Darjeeling into his glass carafe, nothing more! I never touched his silver flask—and if a blue rag went missing, the wind sucked it out the service window!"
+        }
+      ],
+      "defaultPressureFallback": "Enough. Wait for Mumbai railway police if you want accusations—I am keeping my mouth shut beyond the written log."
+    },
+    {
+      "id": "fernandes",
+      "name": "Victor Fernandes",
+      "role": "Chief Train Guard · Deccan Mail",
+      "locationDuringCrime": "Rear guard's van until 12:41 AM alarm",
+      "shortBio": "Thirty years guarding mountain mail routes. Methodical, blunt, and obsessed with untouched mechanical seals.",
+      "demeanor": "Steady, incorruptible, cites exact timestamps and seal numbers.",
+      "portraitStyle": "photo",
+      "initials": "VF",
+      "accentHue": "#6c7f7c",
+      "isCulprit": false,
+      "suggestedQuestions": [
+        "What times are punched on the Coupe B4 passkey strip?",
+        "What did Lonavala hospital report on the carafe and flask?",
+        "Did the Dining Car ledger clear Kavya Nair?"
+      ],
+      "systemPersona": "You are Chief Guard Victor Fernandes of the Deccan Mail. You speak with blunt railway precision and share verified exhibit facts when asked directly without handing out a list of lies or announcing the murderer prematurely.",
+      "knownFacts": [
+        "Time of death was estimated at 12:20 AM inside Coupe B4; emergency cord pulled at 12:41 AM.",
+        "Exhibit A confirms Steward Master Key #02 unlocked Coupe B4 at 12:14 AM and relocked at 12:24 AM—zero activity at 12:38 AM.",
+        "Exhibit B confirms clean Darjeeling tea (no cyanide) in the carafe, and laudanum + digitalis on the silver flask cap with blue rag fibers.",
+        "Exhibit C confirms Kavya Nair stayed inside the latched Dining Car from 12:02 AM to 12:36 AM."
+      ],
+      "boundaries": [
+        "Do NOT list all three lies together or state exact statement numbers.",
+        "Do NOT declare Arjun guilty outright; point to verified logs.",
+        "Keep answers to 2–4 crisp sentences."
+      ],
+      "fallbackReplies": [
+        {
+          "keywords": [
+            "passkey",
+            "key",
+            "strip",
+            "12:14",
+            "12:24",
+            "12:38",
+            "time",
+            "lock"
+          ],
+          "reply": "I pulled Exhibit A from the brass drum myself: Steward Master Key #02 unlocked Coupe B4 at 12:14 AM and relocked it at 12:24 AM. Any note claiming 12:38 AM didn't come off my tape."
+        },
+        {
+          "keywords": [
+            "poison",
+            "cyanide",
+            "carafe",
+            "flask",
+            "digitalis",
+            "laudanum",
+            "vial"
+          ],
+          "reply": "Hospital assay cleared the bedside carafe—just clean Darjeeling tea, zero cyanide. The killer compound, laudanum mixed with concentrated digitalis, sat right on the rim of the silver flask cap beside blue cotton lint."
+        },
+        {
+          "keywords": [
+            "kavya",
+            "alibi",
+            "dining",
+            "12:02",
+            "12:36",
+            "vestibule"
+          ],
+          "reply": "My own apprentice and night baker Hari Lal signed Exhibit C. Kavya Nair stayed inside the latched Dining Car from 12:02 AM through 12:36 AM without stepping near Coach B."
+        }
+      ],
+      "defaultFallback": "Ask me about the passkey punch drum, the carafe assay, Kavya's Dining Car log, or the Pune telegram draft. I sign only what the brass seals prove.",
+      "pressureFallbackReplies": [
+        {
+          "keywords": [
+            "arjun",
+            "guilty",
+            "steward",
+            "motive"
+          ],
+          "reply": "Line up the three strips yourself: Key #02 at 12:14 AM, pantry exit at 12:11 AM, and an unsent police wire naming Coach B steward service. You don't need my stamp to connect steel to rust."
+        }
+      ],
+      "defaultPressureFallback": "My logs don't change under louder questions—12:14 AM entry, clean carafe, Dining Car signed 12:02 AM to 12:36 AM."
+    }
+  ],
+  "defaultConfession": "The brakes hiss, and you refuse to swallow my timetable. Yes—I slipped three small alterations past the window glass. First, I slid the brass master passkey punch forward from 12:14 AM to 12:38 AM so the steward's ten-minute visit would vanish behind the corpse. Second, I painted bitter-almond cyanide inside a harmless carafe of Darjeeling tea to steer your eyes away from the laudanum and digitalis glistening on the silver flask cap. Third, I erased Kavya Nair's unbroken 12:02–12:36 AM Dining Car refuge while Arjun Deshmukh silenced Vikramaditya Sen over the stolen Nizam certificate and relocked the berth at 12:24 AM. The Deccan Mail keeps its true record—and you just pulled the cord.",
+  "caseResolutionSummary": "At 12:11 AM, Steward Arjun Deshmukh slipped out of the Coach B pantry with a blue rag, unlocked Coupe B4 at 12:14 AM using Master Key #02, laced Sen's silver flask cap with laudanum and digitalis, and retrieved the Nizam provenance certificate before Sen could telegraph Mumbai police. Sen collapsed at 12:20 AM, Arjun relocked B4 at 12:24 AM and returned at 12:27 AM, while Kavya Nair remained fully cleared in the Dining Car from 12:02 AM to 12:36 AM.",
+  "availableTools": [
+    "magnifying_glass",
+    "evidence_camera",
+    "document_analysis"
+  ],
+  "locations": [
+    {
+      "id": "loc_0428_coupe",
+      "name": "First-Class Coupe B4 · Deccan Mail",
+      "shortLabel": "Coupe B4",
+      "imageKey": "case_0428",
+      "ambientProfile": "train",
+      "atmosphereNote": "19 November · Locked down crossing Lonavala Ghats. Inspect fixtures, vessels, and bags for contradictions.",
+      "mapX": 30,
+      "mapY": 50,
+      "connectedLocationIds": [
+        "loc_0428_dining"
+      ],
+      "startsUnlocked": true,
+      "hotspots": [
+        {
+          "id": "hs_0428_lock",
+          "label": "Brass Passkey Punch Box",
+          "xPct": 11,
+          "yPct": 42,
+          "zoomScale": 2.2,
+          "inspectMode": "examine",
+          "initialObservation": "Mounted on the teak doorframe, the mechanical clockwork lock recorder tracks every master passkey turn.",
+          "hiddenActionLabel": "Extract perforated paper strip",
+          "hiddenDetail": "Steward Master Key #02 punched Coupe B4 open at 12:14 AM and relocked it at 12:24 AM. Zero rotations occurred at 12:38 AM.",
+          "linkedEvidenceId": "ev_keycard",
+          "linkedStatementIds": [
+            "S2"
+          ],
+          "requiredTool": "document_analysis",
+          "grantsClueId": "clue_0428_lock_tape"
+        },
+        {
+          "id": "hs_0428_carafe",
+          "label": "Glass Bedside Carafe",
+          "xPct": 29,
+          "yPct": 60,
+          "zoomScale": 2.1,
+          "inspectMode": "magnify",
+          "initialObservation": "A clear glass carafe standing upright on the fold-down brass tray table.",
+          "hiddenActionLabel": "Check reagent odor screen",
+          "hiddenDetail": "Pure cooled Darjeeling tea — zero bitter-almond odor and negative for cyanide on Lonavala hospital test strips.",
+          "linkedEvidenceId": "ev_vial",
+          "linkedStatementIds": [
+            "S4"
+          ],
+          "requiredTool": "magnifying_glass",
+          "grantsClueId": "clue_0428_vial"
+        },
+        {
+          "id": "hs_0428_flask",
+          "label": "Silver Flask & Blue Rag",
+          "xPct": 42,
+          "yPct": 64,
+          "zoomScale": 2.2,
+          "inspectMode": "examine",
+          "initialObservation": "Sen's engraved silver travel flask sits unscrewed beside a damp scrap of blue cotton cloth.",
+          "hiddenActionLabel": "Swab flask cap threads",
+          "hiddenDetail": "Concentrated digitalis and laudanum residue line the rim alongside blue cotton lint matching the missing Coach B steward wiping rag.",
+          "linkedEvidenceId": "ev_vial",
+          "linkedStatementIds": [
+            "S4"
+          ]
+        },
+        {
+          "id": "hs_0428_satchel",
+          "label": "Open Leather Satchel",
+          "xPct": 58,
+          "yPct": 82,
+          "zoomScale": 2,
+          "inspectMode": "flip",
+          "initialObservation": "Vikramaditya Sen's brown leather manuscript satchel rests half-open beneath the berth edge with a rolled sheet.",
+          "hiddenActionLabel": "Check manifest & draft wire",
+          "hiddenDetail": "The sealed Nizam provenance certificate listed at Pune departure is gone — and an unsent telegram warns Mumbai police of theft inside Coach B pantry.",
+          "linkedEvidenceId": "ev_telegraph",
+          "linkedStatementIds": [
+            "S6"
+          ]
+        },
+        {
+          "id": "hs_0428_slip",
+          "label": "Dining Car Register Slip",
+          "xPct": 75,
+          "yPct": 81,
+          "zoomScale": 2,
+          "inspectMode": "flip",
+          "initialObservation": "A pale yellow slip set aside on the velvet cushion carrying Coach D access notations.",
+          "hiddenActionLabel": "Verify staff co-signatures",
+          "hiddenDetail": "Signed by night baker Hari Lal and guard apprentice Dev: Kavya Nair stayed inside the latched Dining Car from 12:02 AM to 12:36 AM.",
+          "linkedEvidenceId": "ev_dining_log",
+          "linkedStatementIds": [
+            "S5"
+          ],
+          "grantsClueId": "clue_0428_dining"
+        },
+        {
+          "id": "hs_0428_cord",
+          "label": "Brake Cord & Service Hatch",
+          "xPct": 84,
+          "yPct": 60,
+          "zoomScale": 1.9,
+          "inspectMode": "examine",
+          "initialObservation": "The red emergency alarm pull-cord hangs beside the slatted pantry shutter leading toward Coach B service.",
+          "hiddenActionLabel": "Cross-check pantry latch hours",
+          "hiddenDetail": "Alarm cord was untouched until 12:41 AM. Meanwhile, the pantry counter recorded Steward Arjun away from 12:11 AM to 12:27 AM.",
+          "linkedEvidenceId": "ev_pantry_log",
+          "linkedStatementIds": [
+            "S3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "loc_0428_dining",
+      "name": "Deccan Mail Dining Car & Pantry",
+      "shortLabel": "Dining Car",
+      "imageKey": "case_0428_dining",
+      "ambientProfile": "train",
+      "atmosphereNote": "Brass-railed service counter swaying through the Lonavala rain. Inspect the dining ledger and pantry hatch.",
+      "mapX": 72,
+      "mapY": 50,
+      "connectedLocationIds": [
+        "loc_0428_coupe"
+      ],
+      "startsUnlocked": true,
+      "hotspots": [
+        {
+          "id": "hs_0428_dining_ledger",
+          "label": "Steward Coffee Ledger",
+          "xPct": 68,
+          "yPct": 62,
+          "zoomScale": 2.1,
+          "inspectMode": "flip",
+          "initialObservation": "Open ruled ledger beside the brass coffee urn listing midnight table service.",
+          "hiddenActionLabel": "Compare table receipts",
+          "hiddenDetail": "Signed receipts verify Kavya Nair remained inside the dining car continuously from 12:02 AM to 12:36 AM.",
+          "linkedEvidenceId": "ev_dining_log",
+          "linkedStatementIds": [
+            "S5"
+          ],
+          "requiredTool": "document_analysis",
+          "grantsClueId": "clue_0428_dining",
+          "unlocksPuzzleId": "pz_0428_diff"
+        },
+        {
+          "id": "hs_0428_pantry_hatch",
+          "label": "Pantry Passkey Rack",
+          "xPct": 82,
+          "yPct": 48,
+          "zoomScale": 2,
+          "inspectMode": "examine",
+          "initialObservation": "Small brass cabinet linking the pantry aisle directly toward Coach B.",
+          "hiddenActionLabel": "Inspect 12:11–12:27 AM notch",
+          "hiddenDetail": "Steward pantry door swung open at 12:11 AM and returned at 12:27 AM — spanning Coupe B4 entry at 12:14 AM.",
+          "linkedEvidenceId": "ev_pantry_log",
+          "linkedStatementIds": [
+            "S3"
+          ],
+          "grantsClueId": "clue_0428_pantry"
+        }
+      ]
+    }
+  ],
+  "clues": [
+    {
+      "id": "clue_0428_lock_tape",
+      "title": "12:14 AM Lock Tape Punch",
+      "category": "tool",
+      "locationId": "loc_0428_coupe",
+      "linkedEvidenceId": "ev_keycard",
+      "linkedStatementIds": [
+        "S2"
+      ],
+      "requiredTool": "document_analysis",
+      "summary": "Mechanical passkey log for Coupe B4.",
+      "revealDetail": "The master passkey punched Coupe B4 at 12:14 AM and relocked at 12:24 AM — contradicting the 12:38 AM claim.",
+      "xpValue": 10
+    },
+    {
+      "id": "clue_0428_vial",
+      "title": "Non-Cyanide Sedative Glass",
+      "category": "tool",
+      "locationId": "loc_0428_coupe",
+      "linkedEvidenceId": "ev_vial",
+      "linkedStatementIds": [
+        "S4"
+      ],
+      "requiredTool": "magnifying_glass",
+      "summary": "Trace analysis of bedside carafe & flask.",
+      "revealDetail": "No cyanide detected; forensic testing points away from bitter-almond poison in the glass carafe.",
+      "xpValue": 10
+    },
+    {
+      "id": "clue_0428_dining",
+      "title": "Dining Car Receipt Chain",
+      "category": "visible",
+      "locationId": "loc_0428_dining",
+      "linkedEvidenceId": "ev_dining_log",
+      "linkedStatementIds": [
+        "S5"
+      ],
+      "summary": "Continuous service bills signed inside Coach A dining car.",
+      "revealDetail": "Kavya Nair remained corroborated inside the dining car continuously from 12:02 AM to 12:36 AM.",
+      "xpValue": 10
+    },
+    {
+      "id": "clue_0428_pantry",
+      "title": "12:11–12:27 AM Pantry Swing",
+      "category": "timeline",
+      "locationId": "loc_0428_dining",
+      "linkedEvidenceId": "ev_pantry_log",
+      "linkedStatementIds": [
+        "S3"
+      ],
+      "summary": "Door counter between pantry and Coupe B4.",
+      "revealDetail": "Pantry latch opened at 12:11 AM and returned at 12:27 AM, bracketing the 12:14 AM passkey punch.",
+      "xpValue": 10
+    }
+  ],
+  "puzzles": [
+    {
+      "id": "pz_0428_diff",
+      "title": "Flag Forged Train Claims",
+      "type": "record_diff",
+      "locationId": "loc_0428_dining",
+      "requiredTool": "document_analysis",
+      "objective": "Select the two record lines that directly contradict the official briefing.",
+      "hint": "Compare Coupe B4 lock time and Kavya Nair’s verified dining car seating.",
+      "promptItems": [
+        {
+          "id": "r_lock",
+          "label": "Passkey punch logged 12:14 AM (not 12:38 AM)",
+          "meta": "EX-0428-A",
+          "detail": "Relocked at 12:24 AM."
+        },
+        {
+          "id": "r_pantry",
+          "label": "Pantry door opened 12:11 AM, closed 12:27 AM",
+          "meta": "EX-0428-D",
+          "detail": "Matches timeline."
+        },
+        {
+          "id": "r_dining",
+          "label": "Kavya signed dining receipts 12:02–12:36 AM",
+          "meta": "EX-0428-C",
+          "detail": "Witnessed seating."
+        },
+        {
+          "id": "r_cord",
+          "label": "Emergency cord pulled at 12:41 AM",
+          "meta": "Coach B",
+          "detail": "Recorded by guard."
+        }
+      ],
+      "expectedSelection": [
+        "r_lock",
+        "r_dining"
+      ],
+      "rewardMessage": "Discrepancies confirmed: both the 12:38 AM lock claim and Kavya’s alleged isolation are false.",
+      "xpValue": 20
+    }
+  ],
+  "combinations": [
+    {
+      "id": "combo_0428_window",
+      "clueIds": [
+        "clue_0428_lock_tape",
+        "clue_0428_pantry"
+      ],
+      "resultTitle": "12:14 AM Entry Window Locked",
+      "resultDetail": "The pantry door swing (12:11–12:27 AM) cleanly encompasses the true 12:14 AM passkey punch on Coupe B4.",
+      "linkedStatementIds": [
+        "S2",
+        "S3"
+      ],
+      "xpValue": 15
+    }
+  ]
+}

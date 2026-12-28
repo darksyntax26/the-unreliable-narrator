@@ -1,4 +1,9 @@
 {
+  "caseId": "case_0427",
+  "levelNumber": 1,
+  "difficulty": "Easy",
+  "unlockRequiresCaseId": null,
+  "coverAssetKey": "case_0427",
   "caseNumber": "0427",
   "caseTitle": "The Haveli Clock",
   "subtitle": "Suryagarh Estate · Autumn Dossier",
@@ -10,6 +15,12 @@
     "occupation": "Retired Antiquities Archivist",
     "timeOfDeathLabel": "9:40 PM (confirmed)",
     "causeSummary": "Fatal puncture wound to the upper chest sustained inside the ground-floor study."
+  },
+  "culprit": {
+    "witnessId": "mohan",
+    "name": "Mohan Sharma",
+    "role": "Household Cook",
+    "motive": "Confronted by Devraj Malhotra over missing estate ledger folios and a drafted letter of dismissal."
   },
   "briefDescription": "During an evening monsoon squall, Devraj Malhotra was found lifeless beside his teak writing desk inside Suryagarh Haveli. The household narrator has prepared a six-sentence official briefing for the archive—yet three sentences deliberately distort the record. Cross-check every claim against physical exhibits and witness interviews before submitting your accusation.",
   "objectives": [
@@ -25,6 +36,491 @@
     "The murder weapon was an engraved brass letter opener taken from Devraj's desk.",
     "Mohan, the household cook, was responsible for the murder after a dispute over missing estate ledger pages and threatened dismissal.",
     "Priya, the visiting guest, has a confirmed telephone alibi from 9:28 PM to 10:04 PM (covering the entire 9:30 PM–10:00 PM window)."
+  ],
+  "timelineEvents": [
+    {
+      "id": "tl_0427_1",
+      "timeLabel": "9:18 PM",
+      "minutesFromStart": 0,
+      "title": "Evening Tea Tray Cleared",
+      "description": "Mohan logged clearing the evening tea tray from the study into the rear kitchen pantry.",
+      "source": "Exhibit D · Service Register",
+      "relatedEvidenceIds": ["ev_kitchen_log"],
+      "relatedStatementIds": ["S4"]
+    },
+    {
+      "id": "tl_0427_2",
+      "timeLabel": "9:28 PM",
+      "minutesFromStart": 10,
+      "title": "Guest Trunk Call Begins",
+      "description": "Upper-suite Extension #04 connected to Meera Kulkarni in Jaipur for an unbroken 36-minute call.",
+      "source": "Exhibit C · PBX Exchange Slip",
+      "relatedEvidenceIds": ["ev_call_record"],
+      "relatedStatementIds": ["S5"]
+    },
+    {
+      "id": "tl_0427_3",
+      "timeLabel": "9:34 PM",
+      "minutesFromStart": 16,
+      "title": "Service Door Opens Toward Study",
+      "description": "The rear kitchen brass-latch counter clicked open toward the central study corridor.",
+      "source": "Exhibit D · Latch Counter",
+      "relatedEvidenceIds": ["ev_kitchen_log"],
+      "relatedStatementIds": ["S4"]
+    },
+    {
+      "id": "tl_0427_4",
+      "timeLabel": "9:40 PM",
+      "minutesFromStart": 22,
+      "title": "Fatal Moment & Clock Halted",
+      "description": "Official time of death inside the study; the briefing mentions a different stoppage minute on the wall dial.",
+      "source": "Exhibit A · Clock & Preliminary Report",
+      "relatedEvidenceIds": ["ev_clock", "ev_opener"],
+      "relatedStatementIds": ["S1", "S2", "S3"]
+    },
+    {
+      "id": "tl_0427_5",
+      "timeLabel": "9:46 PM",
+      "minutesFromStart": 28,
+      "title": "Service Door Returns to Kitchen",
+      "description": "Twelve minutes after opening, the latch clicked closed back toward the pantry wing.",
+      "source": "Exhibit D · Latch Counter",
+      "relatedEvidenceIds": ["ev_kitchen_log"],
+      "relatedStatementIds": ["S4"]
+    },
+    {
+      "id": "tl_0427_6",
+      "timeLabel": "9:58 PM",
+      "minutesFromStart": 40,
+      "title": "Study Sealed by Inspector Rao",
+      "description": "Inspector Rao secured the scene and opened initial sworn veranda interviews.",
+      "source": "Exhibit E · Field Ledger",
+      "relatedEvidenceIds": ["ev_statements"],
+      "relatedStatementIds": ["S6"]
+    },
+    {
+      "id": "tl_0427_7",
+      "timeLabel": "10:04 PM",
+      "minutesFromStart": 46,
+      "title": "Guest Trunk Call Ends",
+      "description": "Extension #04 disconnected cleanly after 36 uninterrupted minutes on the Jaipur line.",
+      "source": "Exhibit C · PBX Exchange Slip",
+      "relatedEvidenceIds": ["ev_call_record"],
+      "relatedStatementIds": ["S5"]
+    }
+  ],
+  "hintTemplates": {
+    "S2": "Read the Roman numerals on the cracked dial of Exhibit A carefully and compare the minute hand against the briefing sentence.",
+    "S3": "Compare the physical wound shape in Exhibit B against the condition of the hearth tool left in cold, dry ash.",
+    "S5": "Cross-check the municipal telephone exchange printout in Exhibit C against who the narrator leaves unaccounted for."
+  },
+  "availableTools": ["magnifying_glass", "evidence_camera"],
+  "locations": [
+    {
+      "id": "loc_0427_study",
+      "name": "Devraj Malhotra's Ground-Floor Study",
+      "shortLabel": "Study",
+      "imageKey": "case_0427",
+      "ambientProfile": "rain_study",
+      "atmosphereNote": "14 October · Sealed at 9:58 PM. Inspect the desk, clock, hearth, and service arch closely.",
+      "mapX": 50,
+      "mapY": 48,
+      "connectedLocationIds": ["loc_0427_kitchen", "loc_0427_veranda"],
+      "startsUnlocked": true,
+      "hotspots": [
+        {
+          "id": "hs_0427_clock",
+          "label": "Stopped Rosewood Wall Clock",
+          "xPct": 10,
+          "yPct": 22,
+          "zoomScale": 2.1,
+          "inspectMode": "magnify",
+          "initialObservation": "A 19th-century rosewood pendulum clock mounted beside the study arch. Hairline fracture radiates over Roman numeral VIII.",
+          "hiddenActionLabel": "Magnify calibrated hands",
+          "hiddenDetail": "Hour hand lies just past IX; minute hand sits squarely on VIII — exactly 9:40 PM, synced to the estate radio chime.",
+          "linkedEvidenceId": "ev_clock",
+          "linkedStatementIds": ["S1", "S2"],
+          "requiredTool": "magnifying_glass",
+          "grantsClueId": "clue_brass_hands"
+        },
+        {
+          "id": "hs_0427_opener",
+          "label": "Brass Letter Opener on Runner",
+          "xPct": 65,
+          "yPct": 63,
+          "zoomScale": 2.2,
+          "inspectMode": "examine",
+          "initialObservation": "Engraved solid brass blade resting along the Persian runner beside the desk.",
+          "hiddenActionLabel": "Magnify hilt & lint fibers",
+          "hiddenDetail": "Tapered tip faintly bent from forceful impact; damp striped cotton fibers caught inside the hilt engraving.",
+          "linkedEvidenceId": "ev_opener",
+          "linkedStatementIds": ["S3"],
+          "requiredTool": "magnifying_glass",
+          "grantsClueId": "clue_opener_fiber"
+        },
+        {
+          "id": "hs_0427_phone",
+          "label": "Rotary Telephone & Side Ledger",
+          "xPct": 15,
+          "yPct": 66,
+          "zoomScale": 2.0,
+          "inspectMode": "flip",
+          "initialObservation": "Estate black rotary telephone beside the trunk-line switchboard ledger.",
+          "hiddenActionLabel": "Pull trunk-line billing slip",
+          "hiddenDetail": "Upper guest Extension #04 connected continuously from 9:28 PM to 10:04 PM to Meera Kulkarni in Jaipur.",
+          "linkedEvidenceId": "ev_call_record",
+          "linkedStatementIds": ["S5"],
+          "grantsClueId": "clue_pbx_slip"
+        },
+        {
+          "id": "hs_0427_door",
+          "label": "Ajar Arched Service Door",
+          "xPct": 26,
+          "yPct": 48,
+          "zoomScale": 1.9,
+          "inspectMode": "examine",
+          "initialObservation": "Heavy teakwood door linking the study straight to the rear kitchen wing.",
+          "hiddenActionLabel": "Inspect latch counter",
+          "hiddenDetail": "The brass counter clicked open at 9:34 PM and closed back at 9:46 PM — twelve minutes across 9:40 PM.",
+          "linkedEvidenceId": "ev_kitchen_log",
+          "linkedStatementIds": ["S4"],
+          "grantsClueId": "clue_latch_gap"
+        },
+        {
+          "id": "hs_0427_blotter",
+          "label": "Desk Blotter & Draft Letter",
+          "xPct": 55,
+          "yPct": 58,
+          "zoomScale": 2.0,
+          "inspectMode": "flip",
+          "initialObservation": "Folded cream correspondence sheet beneath Devraj's brass banker lamp.",
+          "hiddenActionLabel": "Unfold draft letter",
+          "hiddenDetail": "Draft dismissal notice citing missing estate ledger folios — contradicting Mohan's statement of harmony.",
+          "linkedEvidenceId": "ev_statements",
+          "linkedStatementIds": ["S6"],
+          "grantsClueId": "clue_dismissal_draft",
+          "isHiddenInitially": false
+        },
+        {
+          "id": "hs_0427_poker",
+          "label": "Iron Fireplace Poker & Cold Ash",
+          "xPct": 91,
+          "yPct": 74,
+          "zoomScale": 2.1,
+          "inspectMode": "examine",
+          "initialObservation": "Dark iron poker standing untouched inside the cold stone hearth.",
+          "hiddenActionLabel": "Inspect ash coating",
+          "hiddenDetail": "Uniform pale dry ash coats handle and shaft with zero fingerprints or disturbance.",
+          "linkedEvidenceId": "ev_opener",
+          "linkedStatementIds": ["S3"],
+          "grantsClueId": "clue_poker_ash"
+        }
+      ]
+    },
+    {
+      "id": "loc_0427_kitchen",
+      "name": "Rear Kitchen & Service Corridor",
+      "shortLabel": "Kitchen",
+      "imageKey": "case_0427_kitchen",
+      "ambientProfile": "kitchen",
+      "atmosphereNote": "Warm coal stove embers and brass bell-pull register connecting directly to the study passage.",
+      "mapX": 20,
+      "mapY": 38,
+      "connectedLocationIds": ["loc_0427_study"],
+      "startsUnlocked": true,
+      "hotspots": [
+        {
+          "id": "hs_0427_latch_plate",
+          "label": "Brass Door Latch Register",
+          "xPct": 76,
+          "yPct": 44,
+          "zoomScale": 2.0,
+          "inspectMode": "examine",
+          "initialObservation": "Wall-mounted mechanical sheet tallying every swing of the study corridor door.",
+          "hiddenActionLabel": "Log 9:34–9:46 PM entry",
+          "hiddenDetail": "Fresh pencil ticks confirm the door opened toward the study at 9:34 PM and swung back at 9:46 PM.",
+          "linkedEvidenceId": "ev_kitchen_log",
+          "linkedStatementIds": ["S4"],
+          "grantsClueId": "clue_latch_gap"
+        },
+        {
+          "id": "hs_0427_sink_rail",
+          "label": "Stone Sink & Empty Towel Hook",
+          "xPct": 34,
+          "yPct": 62,
+          "zoomScale": 2.1,
+          "inspectMode": "examine",
+          "initialObservation": "Two iron hooks above the basalt sink; the striped cotton wiping cloth is missing.",
+          "hiddenActionLabel": "Inspect wet cotton snag",
+          "hiddenDetail": "Damp indigo-striped threads clinging to the hook match the lint caught inside the brass opener hilt.",
+          "linkedEvidenceId": "ev_kitchen_log",
+          "linkedStatementIds": ["S3", "S4"],
+          "grantsClueId": "clue_opener_fiber",
+          "requiredTool": "magnifying_glass"
+        }
+      ]
+    },
+    {
+      "id": "loc_0427_veranda",
+      "name": "Courtyard Veranda & PBX Alcove",
+      "shortLabel": "PBX Veranda",
+      "imageKey": "case_0427_veranda",
+      "ambientProfile": "veranda",
+      "atmosphereNote": "Rain-lashed sandstone colonnade housing the estate switchboard and Inspector Rao's field desk.",
+      "mapX": 80,
+      "mapY": 62,
+      "connectedLocationIds": ["loc_0427_study"],
+      "startsUnlocked": true,
+      "hotspots": [
+        {
+          "id": "hs_0427_pbx_board",
+          "label": "Estate PBX Switchboard",
+          "xPct": 32,
+          "yPct": 46,
+          "zoomScale": 2.1,
+          "inspectMode": "magnify",
+          "initialObservation": "Brass plugboard routing upper guest suite Extension #04 to the Udaipur municipal exchange.",
+          "hiddenActionLabel": "Verify unbroken plug slip",
+          "hiddenDetail": "Automatic exchange stamp confirms Extension #04 remained patched continuously from 9:28 PM to 10:04 PM.",
+          "linkedEvidenceId": "ev_call_record",
+          "linkedStatementIds": ["S5"],
+          "grantsClueId": "clue_pbx_slip"
+        },
+        {
+          "id": "hs_0427_rao_desk",
+          "label": "Inspector Rao's Intake Desk",
+          "xPct": 68,
+          "yPct": 64,
+          "zoomScale": 2.0,
+          "inspectMode": "flip",
+          "initialObservation": "Oilskin-wrapped ledger sitting beneath a brass lantern on the dry veranda sill.",
+          "hiddenActionLabel": "Review sworn intake notes",
+          "hiddenDetail": "Rao locked the study at 9:58 PM and verified the clock face before taking initial statements.",
+          "linkedEvidenceId": "ev_statements",
+          "linkedStatementIds": ["S6"],
+          "grantsClueId": "clue_dismissal_draft",
+          "unlocksPuzzleId": "pz_0427_timeline"
+        }
+      ]
+    }
+  ],
+  "clues": [
+    {
+      "id": "clue_brass_hands",
+      "title": "Stopped Dial Reading",
+      "category": "tool",
+      "locationId": "loc_0427_study",
+      "linkedEvidenceId": "ev_clock",
+      "linkedStatementIds": ["S1", "S2"],
+      "requiredTool": "magnifying_glass",
+      "summary": "Close examination of the cracked rosewood dial face.",
+      "revealDetail": "The minute hand rests squarely on VIII — reading exactly 9:40 PM, synced to the radio chime. Any 9:42 PM claim is false.",
+      "unlocksQuestionForWitness": {
+        "witnessId": "rao",
+        "question": "Did your radio chime check confirm zero drift on the wall clock before it stopped on VIII?"
+      },
+      "xpValue": 10
+    },
+    {
+      "id": "clue_opener_fiber",
+      "title": "Hilt Lint & Tip Deformation",
+      "category": "tool",
+      "locationId": "loc_0427_study",
+      "linkedEvidenceId": "ev_opener",
+      "linkedStatementIds": ["S3"],
+      "requiredTool": "magnifying_glass",
+      "summary": "Microscopic trace inside the engraved brass hilt.",
+      "revealDetail": "Indigo-striped cotton fibers from the missing kitchen towel cling inside the hilt groove, and the tapered brass blade matches the chest wound.",
+      "unlocksQuestionForWitness": {
+        "witnessId": "mohan",
+        "question": "Why are indigo-striped fibers from your missing sink towel caught inside the brass opener hilt?"
+      },
+      "xpValue": 10
+    },
+    {
+      "id": "clue_poker_ash",
+      "title": "Undisturbed Ash Film",
+      "category": "visible",
+      "locationId": "loc_0427_study",
+      "linkedEvidenceId": "ev_opener",
+      "linkedStatementIds": ["S3"],
+      "summary": "Condition of the iron fireplace poker by the hearth.",
+      "revealDetail": "Dry cold ash coats the entire iron shaft uniformly with zero grip smudges. It was never lifted during the attack.",
+      "xpValue": 5
+    },
+    {
+      "id": "clue_latch_gap",
+      "title": "12-Minute Corridor Absence",
+      "category": "timeline",
+      "locationId": "loc_0427_kitchen",
+      "linkedEvidenceId": "ev_kitchen_log",
+      "linkedStatementIds": ["S4"],
+      "summary": "Service-door latch clicks logged on Wing B.",
+      "revealDetail": "The kitchen-to-study latch opened at 9:34 PM and returned at 9:46 PM — bridging the exact 9:40 PM fatal moment.",
+      "xpValue": 10
+    },
+    {
+      "id": "clue_pbx_slip",
+      "title": "Unbroken Jaipur Trunk Call",
+      "category": "visible",
+      "locationId": "loc_0427_veranda",
+      "linkedEvidenceId": "ev_call_record",
+      "linkedStatementIds": ["S5"],
+      "summary": "Verified telecom billing slip for Extension #04.",
+      "revealDetail": "Priya Menon spoke uninterrupted to Meera Kulkarni from 9:28 PM to 10:04 PM (36 minutes), completely clearing her during 9:30–10:00 PM.",
+      "unlocksQuestionForWitness": {
+        "witnessId": "priya",
+        "question": "During your continuous call to Jaipur, what exactly did you hear through the courtyard floor?"
+      },
+      "xpValue": 10
+    },
+    {
+      "id": "clue_dismissal_draft",
+      "title": "Draft Dismissal Notice",
+      "category": "hidden",
+      "locationId": "loc_0427_study",
+      "linkedEvidenceId": "ev_statements",
+      "linkedStatementIds": ["S6"],
+      "summary": "Folded letter slipped beneath Devraj's desk blotter.",
+      "revealDetail": "Draft termination letter citing missing antique estate ledger folios, establishing motive against the household cook.",
+      "xpValue": 10
+    }
+  ],
+  "puzzles": [
+    {
+      "id": "pz_0427_timeline",
+      "title": "Reconstruct the Haveli Minute",
+      "type": "timeline_order",
+      "locationId": "loc_0427_veranda",
+      "objective": "Order the four verified events from earliest to latest to expose how the study timeline actually closed.",
+      "hint": "Priya's trunk call starts before the kitchen latch clicks open toward the study.",
+      "promptItems": [
+        { "id": "ev_stop", "label": "Wall clock halts on VIII during impact", "meta": "Study Wall" },
+        { "id": "ev_call_start", "label": "Extension #04 connects to Jaipur studio", "meta": "PBX Switchboard" },
+        { "id": "ev_latch_out", "label": "Rear service door clicks back to kitchen", "meta": "Wing B Latch" },
+        { "id": "ev_latch_in", "label": "Rear service door clicks toward study", "meta": "Wing B Latch" }
+      ],
+      "expectedOrder": ["ev_call_start", "ev_latch_in", "ev_stop", "ev_latch_out"],
+      "rewardMessage": "Sequence verified: 9:28 PM call begins → 9:34 PM door opens → 9:40 PM clock stops → 9:46 PM door returns. Every record converges on the same six-minute window.",
+      "xpValue": 20
+    }
+  ],
+  "combinations": [
+    {
+      "id": "combo_0427_window",
+      "clueIds": ["clue_brass_hands", "clue_latch_gap"],
+      "resultTitle": "Exact 9:40 PM Overlap Confirmed",
+      "resultDetail": "The clock stopped squarely inside Mohan's unscheduled 9:34–9:46 PM corridor absence — ruling out any 9:42 PM drift narrative.",
+      "linkedStatementIds": ["S2", "S4"],
+      "xpValue": 15
+    }
+  ],
+  "crimeScene": {
+    "imageKey": "case_0427",
+    "roomTitle": "Devraj Malhotra's Ground-Floor Study",
+    "atmosphereNote": "14 October · Sealed at 9:58 PM during monsoon squall. Inspect physical objects closely before trusting the briefing.",
+    "hotspots": [
+      {
+        "id": "hs_0427_clock",
+        "label": "Stopped Rosewood Wall Clock",
+        "xPct": 10,
+        "yPct": 22,
+        "zoomScale": 2.1,
+        "inspectMode": "magnify",
+        "initialObservation": "A 19th-century rosewood pendulum clock mounted beside the study arch. Its lower pendulum pane carries a sharp spiderweb impact fracture from the struggle.",
+        "hiddenActionLabel": "Open calibrated dial plate (EX-0427-A)",
+        "hiddenDetail": "The scene photo is captured from the doorway angle. Open Exhibit A in the Evidence Room to inspect the flash close-up showing the calibrated minute hand arrested squarely on VIII — 9:40 PM, not 9:42 PM.",
+        "linkedEvidenceId": "ev_clock",
+        "linkedStatementIds": ["S1", "S2"]
+      },
+      {
+        "id": "hs_0427_opener",
+        "label": "Brass Letter Opener on Runner",
+        "xPct": 65,
+        "yPct": 63,
+        "zoomScale": 2.2,
+        "inspectMode": "examine",
+        "initialObservation": "An engraved solid brass correspondence blade resting along the Persian desk runner beside the mahogany blotter.",
+        "hiddenActionLabel": "Inspect blade tip & hilt fibers",
+        "hiddenDetail": "The narrow tapered tip is faintly bent from forceful impact and bears damp cotton wiping lint consistent with a kitchen towel. Cross-reference EX-0427-B with the wound profile.",
+        "linkedEvidenceId": "ev_opener",
+        "linkedStatementIds": ["S3"]
+      },
+      {
+        "id": "hs_0427_phone",
+        "label": "Rotary Telephone & Side Ledger",
+        "xPct": 15,
+        "yPct": 66,
+        "zoomScale": 2.0,
+        "inspectMode": "flip",
+        "initialObservation": "The estate's black rotary telephone sits beside the intake logbook linking directly to the PBX room serving upper guest Extension #04.",
+        "hiddenActionLabel": "Pull trunk-line billing slip",
+        "hiddenDetail": "PBX exchange verification logs an unbroken 36-minute outgoing call from Priya Menon's upper guest suite starting at 9:28 PM and ending at 10:04 PM.",
+        "linkedEvidenceId": "ev_call_record",
+        "linkedStatementIds": ["S5"]
+      },
+      {
+        "id": "hs_0427_door",
+        "label": "Ajar Arched Service Door",
+        "xPct": 26,
+        "yPct": 48,
+        "zoomScale": 1.9,
+        "inspectMode": "examine",
+        "initialObservation": "A heavy teakwood service door slightly ajar toward the rear kitchen passage. A brass latch counter sits inside the corridor frame.",
+        "hiddenActionLabel": "Check brass latch counter",
+        "hiddenDetail": "The passage latch clicked open toward the study at 9:34 PM and clicked shut toward the kitchen at 9:46 PM — a 12-minute absence spanning 9:40 PM.",
+        "linkedEvidenceId": "ev_kitchen_log",
+        "linkedStatementIds": ["S4"]
+      },
+      {
+        "id": "hs_0427_blotter",
+        "label": "Desk Blotter & Draft Letter",
+        "xPct": 55,
+        "yPct": 58,
+        "zoomScale": 2.0,
+        "inspectMode": "flip",
+        "initialObservation": "Beneath the brass banker lamp sits a cream correspondence sheet folded across Devraj Malhotra's leather blotter.",
+        "hiddenActionLabel": "Turn sheet over",
+        "hiddenDetail": "A draft dismissal letter cites missing antique estate ledger folios — contradicting Mohan's initial claim that Devraj had never spoken harshly to him.",
+        "linkedEvidenceId": "ev_statements",
+        "linkedStatementIds": ["S6"]
+      },
+      {
+        "id": "hs_0427_poker",
+        "label": "Iron Fireplace Poker & Cold Ash",
+        "xPct": 91,
+        "yPct": 74,
+        "zoomScale": 2.1,
+        "inspectMode": "examine",
+        "initialObservation": "The dark iron fireplace poker rests against the stone hearth corner surrounded by dry, cold pale ash.",
+        "hiddenActionLabel": "Brush ash around shaft",
+        "hiddenDetail": "A uniform film of dry cold ash covers the handle and shaft with zero grip smudges or disturbance. It was never lifted during the attack.",
+        "linkedEvidenceId": "ev_opener",
+        "linkedStatementIds": ["S3"]
+      }
+    ]
+  },
+  "scannerLinks": [
+    {
+      "statementId": "S2",
+      "evidenceId": "ev_clock",
+      "clue": "Compare the briefing's exact minute count with the halted minute hand photographed on EX-0427-A."
+    },
+    {
+      "statementId": "S3",
+      "evidenceId": "ev_opener",
+      "clue": "EX-0427-B records two competing objects inside the study — verify which one matches the puncture geometry."
+    },
+    {
+      "statementId": "S5",
+      "evidenceId": "ev_call_record",
+      "clue": "EX-0427-C holds an automated timestamp window spanning the exact period questioned in S5."
+    },
+    {
+      "statementId": "S4",
+      "evidenceId": "ev_kitchen_log",
+      "clue": "EX-0427-D corroborates the corridor movement window around the time of death."
+    }
   ],
   "statementTemplates": [
     {
@@ -321,7 +817,18 @@
           "reply": "I don't carry a pocket watch in the kitchen. I only know the rain drummed hard around twenty to ten, well before the alarm bell rang across the arches."
         }
       ],
-      "defaultFallback": "I did my work in the rear kitchen and kept out of the master's affairs. If you want to test my word, ask plainly about the pantry hours, the study door, or the desk—not vague accusations."
+      "defaultFallback": "I did my work in the rear kitchen and kept out of the master's affairs. If you want to test my word, ask plainly about the pantry hours, the study door, or the desk—not vague accusations.",
+      "pressureFallbackReplies": [
+        {
+          "keywords": ["kitchen", "log", "9:34", "9:46", "latch", "door", "corridor"],
+          "reply": "Stop waving that brass counter at me. Maybe I stepped into the corridor for two minutes—or ten—because I heard rain hammering the courtyard shutters! I am still telling you I stayed on the kitchen side of that arch."
+        },
+        {
+          "keywords": ["opener", "brass", "towel", "lint", "poker", "letter"],
+          "reply": "Cotton threads match half the cloths in Udaipur! Why would I know why a wiping towel vanished off the sink rail? Devraj Sahib dropped mail everywhere—check the desk yourself instead of glaring at a cook."
+        }
+      ],
+      "defaultPressureFallback": "Press all you like—the inspector already wrote down what I told him. I have nineteen years of clean service behind me, and a few angry words over old ledger papers prove nothing."
     },
     {
       "id": "rao",

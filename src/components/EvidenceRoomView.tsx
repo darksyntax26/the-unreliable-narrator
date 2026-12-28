@@ -1,4 +1,6 @@
-import { ArrowLeft, Check } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowLeft, Check, Clock, Eye, LayoutGrid, ZoomIn, ZoomOut } from 'lucide-react';
+import { audioEngine } from '../lib/audio';
 import type { EvidenceId, EvidenceItem, WitnessId, WitnessProfile } from '../types/game';
 import { EvidenceVisual } from './EvidenceVisual';
 
@@ -9,6 +11,9 @@ interface EvidenceRoomViewProps {
   witnesses: WitnessProfile[];
   onSelectEvidence: (id: EvidenceId) => void;
   onAskRelatedWitness: (id: WitnessId) => void;
+  onOpenScene?: () => void;
+  onOpenBoard?: () => void;
+  onOpenTimeline?: () => void;
   onBack: () => void;
 }
 
@@ -19,8 +24,13 @@ export function EvidenceRoomView({
   witnesses,
   onSelectEvidence,
   onAskRelatedWitness,
+  onOpenScene,
+  onOpenBoard,
+  onOpenTimeline,
   onBack,
 }: EvidenceRoomViewProps) {
+  const [zoomed, setZoomed] = useState(false);
+
   const activeItem = evidence.find((e) => e.id === activeEvidenceId) ?? evidence[0];
   const witnessName = (id: WitnessId) => witnesses.find((w) => w.id === id)?.name ?? id;
 
@@ -48,13 +58,45 @@ export function EvidenceRoomView({
             Evidence Room
           </h1>
           <p className="mt-1 text-sm text-[#bdb2a0]">
-            Inspect all five exhibits catalogued at Suryagarh Haveli to verify timelines and physical proof.
+            Inspect all {evidence.length} physical exhibits and archival documents. Toggle magnification to examine close-up details.
           </p>
         </div>
 
-        <p className="font-mono text-xs text-[#c6a564] tabular-nums">
-          {inspectedEvidenceIds.length} / {evidence.length} examined
-        </p>
+        <div className="flex flex-wrap items-center gap-2.5">
+          {onOpenScene && (
+            <button
+              type="button"
+              onClick={onOpenScene}
+              className="inline-flex items-center gap-1.5 border archival-rule bg-[#151311] px-3 py-1.5 text-xs text-[#dbc28c] hover:border-[#c6a564]/60 cursor-pointer"
+            >
+              <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Crime Scene</span>
+            </button>
+          )}
+          {onOpenBoard && (
+            <button
+              type="button"
+              onClick={onOpenBoard}
+              className="inline-flex items-center gap-1.5 border archival-rule bg-[#151311] px-3 py-1.5 text-xs text-[#dbc28c] hover:border-[#c6a564]/60 cursor-pointer"
+            >
+              <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Board</span>
+            </button>
+          )}
+          {onOpenTimeline && (
+            <button
+              type="button"
+              onClick={onOpenTimeline}
+              className="inline-flex items-center gap-1.5 border archival-rule bg-[#151311] px-3 py-1.5 text-xs text-[#dbc28c] hover:border-[#c6a564]/60 cursor-pointer"
+            >
+              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Timeline</span>
+            </button>
+          )}
+          <p className="font-mono text-xs text-[#c6a564] tabular-nums ml-1">
+            {inspectedEvidenceIds.length} / {evidence.length} logged
+          </p>
+        </div>
       </div>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-12 items-start">
@@ -69,7 +111,11 @@ export function EvidenceRoomView({
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => onSelectEvidence(item.id)}
+                onClick={() => {
+                  setZoomed(false);
+                  audioEngine.playSfx('paper');
+                  onSelectEvidence(item.id);
+                }}
                 className={`w-full border p-4 text-left cursor-pointer ${
                   active
                     ? 'border-[#c6a564]/70 bg-[#1d1814]'
@@ -81,7 +127,7 @@ export function EvidenceRoomView({
                   {inspected && (
                     <span className="inline-flex items-center gap-1 text-[#dbc28c]">
                       <Check className="h-3 w-3" aria-hidden="true" />
-                      <span>Inspected</span>
+                      <span>Logged</span>
                     </span>
                   )}
                 </div>
@@ -94,7 +140,40 @@ export function EvidenceRoomView({
 
         {/* Selected Exhibit Plate & Forensic Notes */}
         <article className="lg:col-span-8 border archival-rule bg-[#151311]">
-          <EvidenceVisual item={activeItem} aspectClass="aspect-[16/10]" />
+          <div className="relative overflow-hidden bg-[#100e0d]">
+            <div
+              className={`transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                zoomed ? 'scale-[1.48] origin-center cursor-zoom-out' : 'scale-100 cursor-zoom-in'
+              }`}
+              onClick={() => {
+                audioEngine.playSfx('click');
+                setZoomed((z) => !z);
+              }}
+            >
+              <EvidenceVisual item={activeItem} aspectClass="aspect-[16/10]" />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                audioEngine.playSfx('click');
+                setZoomed((z) => !z);
+              }}
+              className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 border archival-rule bg-[#0e0d0c]/88 px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-[#dbc28c] hover:border-[#c6a564] cursor-pointer"
+            >
+              {zoomed ? (
+                <>
+                  <ZoomOut className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Reset View</span>
+                </>
+              ) : (
+                <>
+                  <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Magnify</span>
+                </>
+              )}
+            </button>
+          </div>
 
           <div className="p-6 sm:p-8 space-y-6">
             <div className="border-b archival-rule pb-4">
@@ -133,13 +212,13 @@ export function EvidenceRoomView({
             </dl>
 
             <div className="flex flex-wrap items-center gap-3 border-t archival-rule pt-5 text-xs">
-              <span className="text-[#8c8273]">Cross-reference with:</span>
+              <span className="text-[#8c8273]">Confront in interrogation:</span>
               {activeItem.relatedWitnessIds.map((wId) => (
                 <button
                   key={wId}
                   type="button"
                   onClick={() => onAskRelatedWitness(wId)}
-                  className="rounded-sm border archival-rule bg-[#1b1815] px-3 py-1.5 text-[#dbc28c] hover:border-[#c6a564]/60 cursor-pointer"
+                  className="border archival-rule bg-[#1b1815] px-3 py-1.5 text-[#dbc28c] hover:border-[#c6a564]/60 cursor-pointer"
                 >
                   Interview {witnessName(wId)}
                 </button>

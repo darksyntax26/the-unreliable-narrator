@@ -1,12 +1,22 @@
 import type {
   AccusationRationale,
   AiMode,
+  CampaignCaseSummary,
+  CaseId,
+  ClueDiscoveryState,
+  DetectiveToolId,
   EvidenceId,
   EvidenceItem,
   InterrogationMessage,
+  InvestigationStateSnapshot,
   PublicCaseInfo,
+  PublicCombinationState,
+  PublicPlayerProfile,
   PublicStatement,
   RevealPayload,
+  RevealedHint,
+  RewardInventory,
+  ScannerLink,
   ScoreBreakdown,
   StatementId,
   WitnessId,
@@ -38,6 +48,7 @@ async function requestJson<T>(url: string, options: RequestInit = {}, sessionTok
   try {
     response = await fetch(url, {
       ...options,
+      credentials: 'same-origin',
       headers,
     });
   } catch {
@@ -65,12 +76,23 @@ async function requestJson<T>(url: string, options: RequestInit = {}, sessionTok
 
 export interface HealthResponse {
   ok: boolean;
+  version?: string;
   aiConfigured: boolean;
   model: string | null;
 }
 
+export interface ProfileResponse {
+  profile: PublicPlayerProfile;
+}
+
+export interface CasesResponse {
+  cases: CampaignCaseSummary[];
+  profile: PublicPlayerProfile;
+}
+
 export interface StartResponse {
   sessionId: string;
+  caseId: CaseId;
   phase: 'investigating';
   aiConfigured: boolean;
   aiMode: AiMode;
@@ -78,9 +100,50 @@ export interface StartResponse {
   caseInfo: PublicCaseInfo;
   statements: PublicStatement[];
   evidenceCount: number;
+  hintsUsed: number;
+  scannerUsed: boolean;
+  retryUsedCount: number;
+  investigationState?: InvestigationStateSnapshot;
+  profile: PublicPlayerProfile;
+}
+
+export interface ClueDiscoverResponse {
+  message: string;
+  newState: ClueDiscoveryState;
+  xpAwarded: number;
+  revealDetail: string | null;
+  unlockedLocationIds: string[];
+  newlyUnlockedAchievements: Array<{ id: string; title: string; description: string }>;
+  investigationState: InvestigationStateSnapshot;
+  profile: PublicPlayerProfile;
+  inspectedEvidenceIds: EvidenceId[];
+}
+
+export interface ClueCombineResponse {
+  alreadyCombined: boolean;
+  message: string;
+  xpAwarded: number;
+  combination: PublicCombinationState;
+  investigationState: InvestigationStateSnapshot;
+  profile: PublicPlayerProfile;
+}
+
+export interface PuzzleSolveResponse {
+  ok: boolean;
+  solved: boolean;
+  alreadySolved: boolean;
+  message: string;
+  rewardMessage: string | null;
+  xpAwarded: number;
+  rewardClueId: string | null;
+  unlockedLocationId: string | null;
+  newlyUnlockedAchievements: Array<{ id: string; title: string; description: string }>;
+  investigationState: InvestigationStateSnapshot;
+  profile: PublicPlayerProfile;
 }
 
 export interface EvidenceResponse {
+  caseId: CaseId;
   caseNumber: string;
   evidence: EvidenceItem[];
   inspectedEvidenceIds: EvidenceId[];
@@ -91,7 +154,27 @@ export interface AskResponse {
   reply: string;
   aiMode: AiMode;
   aiNotice: string | null;
+  confrontedEvidenceLabel?: string | null;
   history: InterrogationMessage[];
+}
+
+export interface RetryQuestionResponse extends AskResponse {
+  retryUsedCount: number;
+  inventory: RewardInventory;
+}
+
+export interface HintResponse {
+  hint: RevealedHint;
+  hintsUsed: number;
+  revealedHints: RevealedHint[];
+  inventory: RewardInventory;
+}
+
+export interface ScanResponse {
+  alreadyScanned: boolean;
+  links: ScannerLink[];
+  createdAt: string;
+  inventory: RewardInventory;
 }
 
 export interface AccuseResponse {
@@ -105,8 +188,19 @@ export const gameApi = {
     return requestJson<HealthResponse>('/api/health', { method: 'GET' });
   },
 
-  startCase(): Promise<StartResponse> {
-    return requestJson<StartResponse>('/api/start', { method: 'POST', body: JSON.stringify({}) });
+  getProfile(): Promise<ProfileResponse> {
+    return requestJson<ProfileResponse>('/api/profile', { method: 'GET' });
+  },
+
+  getCases(): Promise<CasesResponse> {
+    return requestJson<CasesResponse>('/api/cases', { method: 'GET' });
+  },
+
+  startCase(caseId: CaseId = 'case_0427'): Promise<StartResponse> {
+    return requestJson<StartResponse>('/api/start', {
+      method: 'POST',
+      body: JSON.stringify({ caseId }),
+    });
   },
 
   getEvidence(sessionToken: string | null, inspectId?: EvidenceId): Promise<EvidenceResponse> {
@@ -114,12 +208,55 @@ export const gameApi = {
     return requestJson<EvidenceResponse>(`/api/evidence${query}`, { method: 'GET' }, sessionToken);
   },
 
-  askWitness(sessionToken: string, witnessId: WitnessId, question: string): Promise<AskResponse> {
+  askWitness(
+    sessionToken: string,
+    witnessId: WitnessId,
+    question: string,
+    evidenceId?: EvidenceId,
+  ): Promise<AskResponse> {
     return requestJson<AskResponse>(
       '/api/ask',
       {
         method: 'POST',
-        body: JSON.stringify({ witnessId, question }),
+        body: JSON.stringify(evidenceId ? { witnessId, question, evidenceId } : { witnessId, question }),
+      },
+      sessionToken,
+    );
+  },
+
+  retryWitnessQuestion(
+    sessionToken: string,
+    witnessId: WitnessId,
+    question: string,
+    evidenceId?: EvidenceId,
+  ): Promise<RetryQuestionResponse> {
+    return requestJson<RetryQuestionResponse>(
+      '/api/retry-question',
+      {
+        method: 'POST',
+        body: JSON.stringify(evidenceId ? { witnessId, question, evidenceId } : { witnessId, question }),
+      },
+      sessionToken,
+    );
+  },
+
+  requestHint(sessionToken: string, statementId?: StatementId): Promise<HintResponse> {
+    return requestJson<HintResponse>(
+      '/api/hint',
+      {
+        method: 'POST',
+        body: JSON.stringify(statementId ? { statementId } : {}),
+      },
+      sessionToken,
+    );
+  },
+
+  runScanner(sessionToken: string): Promise<ScanResponse> {
+    return requestJson<ScanResponse>(
+      '/api/scan',
+      {
+        method: 'POST',
+        body: JSON.stringify({}),
       },
       sessionToken,
     );
@@ -150,6 +287,59 @@ export const gameApi = {
         method: 'POST',
         body: JSON.stringify({}),
       },
+      sessionToken,
+    );
+  },
+
+  getInvestigationState(sessionToken: string): Promise<{ investigationState: InvestigationStateSnapshot }> {
+    return requestJson<{ investigationState: InvestigationStateSnapshot }>(
+      '/api/investigation/state',
+      { method: 'GET' },
+      sessionToken,
+    );
+  },
+
+  visitLocation(
+    sessionToken: string,
+    locationId: string,
+  ): Promise<{ investigationState: InvestigationStateSnapshot; profile: PublicPlayerProfile }> {
+    return requestJson<{ investigationState: InvestigationStateSnapshot; profile: PublicPlayerProfile }>(
+      '/api/location/visit',
+      { method: 'POST', body: JSON.stringify({ locationId }) },
+      sessionToken,
+    );
+  },
+
+  discoverClue(
+    sessionToken: string,
+    payload: { clueId: string; toolId?: DetectiveToolId; state?: ClueDiscoveryState },
+  ): Promise<ClueDiscoverResponse> {
+    return requestJson<ClueDiscoverResponse>(
+      '/api/clue/discover',
+      { method: 'POST', body: JSON.stringify(payload) },
+      sessionToken,
+    );
+  },
+
+  combineClues(
+    sessionToken: string,
+    clueA: string,
+    clueB: string,
+  ): Promise<ClueCombineResponse> {
+    return requestJson<ClueCombineResponse>(
+      '/api/clue/combine',
+      { method: 'POST', body: JSON.stringify({ clueA, clueB }) },
+      sessionToken,
+    );
+  },
+
+  solvePuzzle(
+    sessionToken: string,
+    payload: { puzzleId: string; selection?: string[]; orderedIds?: string[]; choice?: string },
+  ): Promise<PuzzleSolveResponse> {
+    return requestJson<PuzzleSolveResponse>(
+      '/api/puzzle/solve',
+      { method: 'POST', body: JSON.stringify(payload) },
       sessionToken,
     );
   },

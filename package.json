@@ -1,7 +1,7 @@
 {
   "name": "the-unreliable-narrator",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.2.0",
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
@@ -10,7 +10,11 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test:game": "tsx tests/verify-game.ts"
+    "validate:cases": "tsx server/scripts/validate-cases.ts",
+    "design:case": "tsx server/scripts/design-case.ts",
+    "test:game": "tsx tests/verify-game.ts",
+    "test:v2": "tsx tests/verify-v2.ts",
+    "test:v2-1": "tsx tests/verify-v2-1.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

@@ -22,6 +22,7 @@
   html {
     background-color: #0e0d0c;
     color: #f0eae0;
+    color-scheme: dark;
     font-family: var(--font-sans);
     scroll-behavior: smooth;
   }
@@ -54,11 +55,16 @@
 }
 
 .archival-rule {
-  border-color: rgba(232, 219, 198, 0.12);
+  border-color: rgba(232, 219, 198, 0.13);
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.film-grain {
+  background-image: radial-gradient(rgba(240, 234, 224, 0.35) 0.5px, transparent 0.5px);
+  background-size: 3px 3px;
 }
 
 @keyframes fadeInGentle {
@@ -72,12 +78,131 @@
   }
 }
 
+@keyframes slowKenBurns {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.08) translate3d(-0.8%, -0.4%, 0);
+  }
+}
+
+@keyframes panLeftSlow {
+  0% {
+    transform: scale(1.06) translate3d(1.5%, 0, 0);
+  }
+  100% {
+    transform: scale(1.12) translate3d(-1.5%, -0.5%, 0);
+  }
+}
+
+@keyframes panRightSlow {
+  0% {
+    transform: scale(1.06) translate3d(-1.5%, -0.4%, 0);
+  }
+  100% {
+    transform: scale(1.12) translate3d(1.5%, 0.4%, 0);
+  }
+}
+
+@keyframes pushSlow {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.11) translate3d(0, -1%, 0);
+  }
+}
+
+@keyframes titleRise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+    letter-spacing: 0.06em;
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    letter-spacing: -0.01em;
+  }
+}
+
+@keyframes unlockPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(198, 165, 100, 0.32);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(198, 165, 100, 0);
+  }
+}
+
+@keyframes hotspotRing {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.75;
+  }
+  70% {
+    transform: scale(1.48);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.48);
+    opacity: 0;
+  }
+}
+
 .animate-fade-in {
-  animation: fadeInGentle 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: fadeInGentle 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-ken-burns {
+  animation: slowKenBurns 18s ease-out forwards;
+}
+
+.animate-pan-left {
+  animation: panLeftSlow 14s ease-out forwards;
+}
+
+.animate-pan-right {
+  animation: panRightSlow 14s ease-out forwards;
+}
+
+.animate-push-slow {
+  animation: pushSlow 14s ease-out forwards;
+}
+
+.animate-title-rise {
+  animation: titleRise 950ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-unlock-pulse {
+  animation: unlockPulse 2.4s ease-in-out 3;
+}
+
+.hotspot-pulse::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 9999px;
+  border: 1px solid rgba(198, 165, 100, 0.7);
+  animation: hotspotRing 2.4s ease-out infinite;
+  pointer-events: none;
+}
+
+.glass-panel {
+  background: rgba(18, 16, 14, 0.84);
+  backdrop-filter: blur(10px);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-fade-in {
+  .animate-fade-in,
+  .animate-ken-burns,
+  .animate-pan-left,
+  .animate-pan-right,
+  .animate-push-slow,
+  .animate-title-rise,
+  .animate-unlock-pulse,
+  .hotspot-pulse::after {
     animation: none;
   }
   button, a, input, textarea, select {

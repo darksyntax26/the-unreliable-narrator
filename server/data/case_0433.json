@@ -1,0 +1,739 @@
+{
+  "caseId": "case_0433",
+  "levelNumber": 7,
+  "difficulty": "Final",
+  "unlockRequiresCaseId": "case_0432",
+  "coverAssetKey": "case_0433",
+  "caseNumber": "0433",
+  "caseTitle": "The Unreliable Narrator",
+  "subtitle": "Central Archival Rotunda · Seventh Seal",
+  "location": "Central Archival Rotunda, New Delhi",
+  "date": "28 December · 11:59 PM",
+  "victim": {
+    "name": "Satyajit Basu",
+    "age": 58,
+    "occupation": "Chief Archival Inspector",
+    "timeOfDeathLabel": "10:06 PM (confirmed)",
+    "causeSummary": "Acute cyanide capsule slipped into his tea flask beside the redaction desk after opening Dossiers 0427–0432 for audit."
+  },
+  "culprit": {
+    "witnessId": "devika",
+    "name": "Devika Sen",
+    "role": "Deputy Keeper & Chief Archival Narrator",
+    "motive": "Systematically rewrote six official briefings—from the Haveli clock (9:42 vs 9:40) through the Karakoram tape splice—to shield forged estate and supply records across the archive."
+  },
+  "briefDescription": "Seven crimson-tied dossiers sit beneath the rotunda skylight. The inspector who opened Cases 0427–0432 for review lies dead beside the redaction desk—and the very voice narrating these briefings holds the seal stamp.",
+  "objectives": [
+    "Examine both the Central Archival Rotunda and the Narrator's Redaction Desk.",
+    "Reassemble the torn cross-case audit sheet linking Cases 0427–0432.",
+    "Compare latent thumbprints on the crimson wax seal stamp.",
+    "Expose the three final lies spoken by the Archival Narrator itself."
+  ],
+  "introNote": "You have solved six rooms by doubting one voice. Tonight, that voice is in the room with you.",
+  "availableTools": ["magnifying_glass", "evidence_camera", "document_analysis", "uv_flashlight", "fingerprint_analysis", "audio_analysis"],
+  "establishedTruth": [
+    "Chief Inspector Satyajit Basu died at 10:06 PM beside the central oak table after auditing Cases 0427–0432.",
+    "Every crimson wax seal across the six earlier tampered briefings carries a subtle hairline chip matching Deputy Keeper Devika Sen's private brass stamp.",
+    "UV inspection and the torn audit page prove Devika Sen rewrote the redaction drafts at 9:48 PM—not after midnight as recorded in the intake ledger.",
+    "Senior stenographer Meera Iyer remained verified inside the ground-floor typing pool on punch-card clock logs from 9:40 PM to 10:30 PM.",
+    "Devika Sen poisoned Basu's flask to protect the syndicate's forged estate records spanning Suryagarh Haveli, Deccan Mail, Kanyakumari, Kolkata, Shimla, and Ladakh."
+  ],
+  "timelineEvents": [
+    {
+      "id": "tl_0433_1",
+      "timeLabel": "9:40 PM",
+      "minutesFromStart": 0,
+      "title": "Stenographer Punch-Card Clock In",
+      "description": "Meera Iyer clocked into the locked ground-floor typing pool continuously through 10:30 PM.",
+      "source": "Exhibit D · Typing Pool Clock Card",
+      "relatedEvidenceIds": ["ev_0433_punch"],
+      "relatedStatementIds": ["S5"]
+    },
+    {
+      "id": "tl_0433_2",
+      "timeLabel": "9:48 PM",
+      "minutesFromStart": 8,
+      "title": "Red-Ink Briefings Redacted",
+      "description": "Wet iron-gall red ink edits altered timestamps across Dossier 0427 ('9:40→9:42') and Dossier 0432 ('9:52→10:15').",
+      "source": "Exhibit A · Torn Cross-Case Audit",
+      "relatedEvidenceIds": ["ev_0433_audit"],
+      "relatedStatementIds": ["S4"]
+    },
+    {
+      "id": "tl_0433_3",
+      "timeLabel": "9:57 PM",
+      "minutesFromStart": 17,
+      "title": "Chipped Crimson Seal Pressed",
+      "description": "Deputy Keeper brass stamp struck fresh wax across the seventh red-ribbon folder.",
+      "source": "Exhibit B · Chipped Seal Stamp",
+      "relatedEvidenceIds": ["ev_0433_seal"],
+      "relatedStatementIds": ["S2"]
+    },
+    {
+      "id": "tl_0433_4",
+      "timeLabel": "10:06 PM",
+      "minutesFromStart": 26,
+      "title": "Inspector Basu Collapses",
+      "description": "Satyajit Basu's pen rolled across Dossier 0433 beside his poisoned brass thermos.",
+      "source": "Exhibit C · Rotunda Intake Sheet",
+      "relatedEvidenceIds": ["ev_0433_flask"],
+      "relatedStatementIds": ["S1"]
+    },
+    {
+      "id": "tl_0433_5",
+      "timeLabel": "10:19 PM",
+      "minutesFromStart": 39,
+      "title": "Voice Dictation Cylinder Cut",
+      "description": "Stenographic reel captures Devika Sen instructing a midnight ledger backdate.",
+      "source": "Exhibit E · Dictation Reel",
+      "relatedEvidenceIds": ["ev_0433_reel"],
+      "relatedStatementIds": ["S3", "S4"]
+    },
+    {
+      "id": "tl_0433_6",
+      "timeLabel": "10:30 PM",
+      "minutesFromStart": 50,
+      "title": "Typing Pool Verified Clear",
+      "description": "Meera Iyer punched out under oversight guard Kabir Gill's seal.",
+      "source": "Exhibit D · Typing Pool Clock Card",
+      "relatedEvidenceIds": ["ev_0433_punch"],
+      "relatedStatementIds": ["S5"]
+    }
+  ],
+  "hintTemplates": {
+    "S2": "Inspect the crimson wax seal edge under magnification in Exhibit B and compare its hairline nick against earlier cases.",
+    "S4": "Reassemble the torn audit sheet and check the dictation cylinder timestamps against the claimed midnight edit time.",
+    "S5": "Cross-check the mechanical punch-card record inside Exhibit D covering 9:40 PM to 10:30 PM."
+  },
+  "scannerLinks": [
+    {
+      "statementId": "S2",
+      "evidenceId": "ev_0433_seal",
+      "clue": "EX-0433-B matches the hairline rim chip on all six prior tampered briefings to Devika Sen's private brass stamp."
+    },
+    {
+      "statementId": "S4",
+      "evidenceId": "ev_0433_audit",
+      "clue": "EX-0433-A logs wet red-ink revisions at 9:48 PM — contradicting the claim that desks closed untouched before midnight."
+    },
+    {
+      "statementId": "S5",
+      "evidenceId": "ev_0433_punch",
+      "clue": "Punch-card clock stamps in EX-0433-D confirm Meera Iyer stayed locked in the typing pool from 9:40 PM to 10:30 PM."
+    }
+  ],
+  "locations": [
+    {
+      "id": "loc_0433_rotunda",
+      "name": "Central Archival Rotunda",
+      "shortLabel": "Rotunda",
+      "imageKey": "case_0433_rotunda",
+      "ambientProfile": "archive",
+      "atmosphereNote": "Seven crimson-tied dossiers under cool moonlight. The final verdict belongs to whoever reads past the prose.",
+      "mapX": 30,
+      "mapY": 50,
+      "connectedLocationIds": ["loc_0433_desk"],
+      "startsUnlocked": true,
+      "hotspots": [
+        {
+          "id": "hs_0433_stacks",
+          "label": "Seven Crimson Dossiers",
+          "xPct": 50,
+          "yPct": 68,
+          "zoomScale": 2.1,
+          "inspectMode": "flip",
+          "initialObservation": "Folders 0427 through 0433 arranged symmetrically beneath the green banker lamp.",
+          "hiddenActionLabel": "Inspect recurring wax seals",
+          "hiddenDetail": "Every altered briefing shares the same 11-o'clock hairline chip in its crimson wax border.",
+          "linkedEvidenceId": "ev_0433_audit",
+          "linkedStatementIds": ["S2"],
+          "requiredTool": "document_analysis",
+          "grantsClueId": "clue_0433_stacks",
+          "unlocksPuzzleId": "pz_0433_torn"
+        },
+        {
+          "id": "hs_0433_punch",
+          "label": "Guard Station & Punch Rack",
+          "xPct": 22,
+          "yPct": 64,
+          "zoomScale": 2.0,
+          "inspectMode": "examine",
+          "initialObservation": "Brass timeclock card stamped by the ground-floor typing pool door.",
+          "hiddenActionLabel": "Verify punch impressions",
+          "hiddenDetail": "Mechanical notches verify Meera Iyer continuously from 9:40 PM to 10:30 PM.",
+          "linkedEvidenceId": "ev_0433_punch",
+          "linkedStatementIds": ["S5"],
+          "grantsClueId": "clue_0433_punch"
+        },
+        {
+          "id": "hs_0433_flask",
+          "label": "Basu's Tea Flask & Pen",
+          "xPct": 66,
+          "yPct": 72,
+          "zoomScale": 2.1,
+          "inspectMode": "magnify",
+          "initialObservation": "Brass thermos overturned beside Basu's final margin note citing '9:40 vs 9:42'.",
+          "hiddenActionLabel": "Inspect UV residue",
+          "hiddenDetail": "Alkaloid powder residue coats the inner rim — placed beside the desk right before 10:06 PM.",
+          "linkedEvidenceId": "ev_0433_flask",
+          "linkedStatementIds": ["S1"],
+          "requiredTool": "uv_flashlight",
+          "grantsClueId": "clue_0433_flask"
+        }
+      ]
+    },
+    {
+      "id": "loc_0433_desk",
+      "name": "Narrator's Redaction Desk",
+      "shortLabel": "Redaction Desk",
+      "imageKey": "case_0433_desk",
+      "ambientProfile": "archive",
+      "atmosphereNote": "Crimson wax seal stamp, red-ink bottle, date rack, and all seven case folders fanned in a semicircle.",
+      "mapX": 72,
+      "mapY": 50,
+      "connectedLocationIds": ["loc_0433_rotunda"],
+      "startsUnlocked": true,
+      "hotspots": [
+        {
+          "id": "hs_0433_stamp",
+          "label": "Chipped Crimson Seal Stamp",
+          "xPct": 30,
+          "yPct": 66,
+          "zoomScale": 2.2,
+          "inspectMode": "magnify",
+          "initialObservation": "Lacquered crimson seal stamp resting beside a fresh warm wax pool.",
+          "hiddenActionLabel": "Lift ridge print & inspect rim",
+          "hiddenDetail": "Not only is the 11-o'clock rim chipped identically to Cases 0427–0432 — the lacquered handle bears Devika Sen's latent arch print.",
+          "linkedEvidenceId": "ev_0433_seal",
+          "linkedStatementIds": ["S2"],
+          "requiredTool": "uv_flashlight",
+          "grantsClueId": "clue_0433_seal",
+          "unlocksPuzzleId": "pz_0433_prints"
+        },
+        {
+          "id": "hs_0433_ink",
+          "label": "Red-Ink Bottle & Index Ledger",
+          "xPct": 70,
+          "yPct": 58,
+          "zoomScale": 2.1,
+          "inspectMode": "examine",
+          "initialObservation": "Wet ruby nib beside an open ledger listing altered timestamps across six cities.",
+          "hiddenActionLabel": "Analyze ink drying time",
+          "hiddenDetail": "Iron-gall ink dried at 9:48 PM — directly contradicting the claim that desks went dark after 9:00 PM.",
+          "linkedEvidenceId": "ev_0433_audit",
+          "linkedStatementIds": ["S4"],
+          "requiredTool": "document_analysis",
+          "grantsClueId": "clue_0433_ink"
+        },
+        {
+          "id": "hs_0433_reel",
+          "label": "Dictation Tape Drawer",
+          "xPct": 50,
+          "yPct": 44,
+          "zoomScale": 2.0,
+          "inspectMode": "flip",
+          "initialObservation": "Compact archival dictation spool recording midnight backdate instructions.",
+          "hiddenActionLabel": "Inspect audio timestamp",
+          "hiddenDetail": "Voice spike at 10:19 PM instructs backdating the seal log past midnight.",
+          "linkedEvidenceId": "ev_0433_reel",
+          "linkedStatementIds": ["S3", "S4"],
+          "requiredTool": "audio_analysis",
+          "grantsClueId": "clue_0433_reel",
+          "unlocksPuzzleId": "pz_0433_audio"
+        }
+      ]
+    }
+  ],
+  "clues": [
+    {
+      "id": "clue_0433_stacks",
+      "title": "Six Identical Wax Chips",
+      "category": "tool",
+      "locationId": "loc_0433_rotunda",
+      "linkedEvidenceId": "ev_0433_audit",
+      "linkedStatementIds": ["S2"],
+      "requiredTool": "document_analysis",
+      "summary": "Cross-case wax seal comparison from 0427 to 0432.",
+      "revealDetail": "Every tampered briefing across all six cities carries the exact same 11-o'clock rim fracture.",
+      "xpValue": 20
+    },
+    {
+      "id": "clue_0433_punch",
+      "title": "Typing Pool Punch Card",
+      "category": "visible",
+      "locationId": "loc_0433_rotunda",
+      "linkedEvidenceId": "ev_0433_punch",
+      "linkedStatementIds": ["S5"],
+      "summary": "Mechanical card rack guarded by Kabir Gill.",
+      "revealDetail": "Meera Iyer punched continuously inside the locked typing pool from 9:40 PM to 10:30 PM.",
+      "xpValue": 10
+    },
+    {
+      "id": "clue_0433_flask",
+      "title": "Alkaloid Trace on Flask Rim",
+      "category": "tool",
+      "locationId": "loc_0433_rotunda",
+      "linkedEvidenceId": "ev_0433_flask",
+      "linkedStatementIds": ["S1"],
+      "requiredTool": "uv_flashlight",
+      "summary": "Overturned brass thermos beside Basu's notes.",
+      "revealDetail": "UV trace confirms poison residue around the rim — timed to 10:06 PM.",
+      "xpValue": 15
+    },
+    {
+      "id": "clue_0433_seal",
+      "title": "Chipped Seal & Latent Handle Print",
+      "category": "tool",
+      "locationId": "loc_0433_desk",
+      "linkedEvidenceId": "ev_0433_seal",
+      "linkedStatementIds": ["S2"],
+      "requiredTool": "uv_flashlight",
+      "summary": "Private brass seal stamp sitting in warm wax.",
+      "revealDetail": "11-o'clock rim nick matches Cases 0427–0432; handle yields a clean whorl-arch print linked to Devika Sen.",
+      "unlocksQuestionForWitness": {
+        "witnessId": "devika",
+        "question": "Why does the chipped rim of your brass stamp match the wax seal on Case 0427 through Case 0432?"
+      },
+      "xpValue": 20
+    },
+    {
+      "id": "clue_0433_ink",
+      "title": "9:48 PM Wet Red-Ink Ledger",
+      "category": "tool",
+      "locationId": "loc_0433_desk",
+      "linkedEvidenceId": "ev_0433_audit",
+      "linkedStatementIds": ["S4"],
+      "requiredTool": "document_analysis",
+      "summary": "Open ledger altering timestamps across six dossiers.",
+      "revealDetail": "Evaporative test dates red-ink strikes ('9:40→9:42', '9:52→10:15') directly to 9:48 PM.",
+      "xpValue": 15
+    },
+    {
+      "id": "clue_0433_reel",
+      "title": "10:19 PM Backdate Dictation",
+      "category": "tool",
+      "locationId": "loc_0433_desk",
+      "linkedEvidenceId": "ev_0433_reel",
+      "linkedStatementIds": ["S3", "S4"],
+      "requiredTool": "audio_analysis",
+      "summary": "Short dictation spool tucked inside the desk drawer.",
+      "revealDetail": "Captures instructions to backdate the seal register past midnight after Basu collapsed.",
+      "xpValue": 20
+    }
+  ],
+  "puzzles": [
+    {
+      "id": "pz_0433_torn",
+      "title": "Reassemble Basu's Cross-Case Audit",
+      "type": "torn_document",
+      "locationId": "loc_0433_rotunda",
+      "requiredTool": "document_analysis",
+      "objective": "Order the four torn strips from earliest city dossier to the final New Delhi seal entry.",
+      "hint": "Start with Udaipur (9:40 PM), then Ladakh (9:52 PM), then the redaction desk edit (9:48 PM), and finally the rotunda conclusion.",
+      "promptItems": [
+        { "id": "p_delhi", "label": "...same chipped 11-o'clock wax seal pressed here.", "meta": "Strip D · Rotunda" },
+        { "id": "p_udaipur", "label": "0427 Udaipur: clock dial 9:40 rewritten to 9:42...", "meta": "Strip A · Case 0427" },
+        { "id": "p_ladakh", "label": "0432 Ladakh: tape cut 9:52 disguised as 10:15...", "meta": "Strip B · Case 0432" },
+        { "id": "p_edit", "label": "...all six alterations routed through Redaction Desk...", "meta": "Strip C · Routing" }
+      ],
+      "expectedOrder": ["p_udaipur", "p_ladakh", "p_edit", "p_delhi"],
+      "rewardMessage": "Audit restored: every lie across Cases 0427–0432 originated at the Central Archival Redaction Desk.",
+      "xpValue": 30
+    },
+    {
+      "id": "pz_0433_prints",
+      "title": "Match Stamp-Handle Latent Print",
+      "type": "fingerprint_match",
+      "locationId": "loc_0433_desk",
+      "requiredTool": "fingerprint_analysis",
+      "requiresClueIds": ["clue_0433_seal"],
+      "objective": "Match the lifted stamp-handle cadence [48, 92, 34, 88, 60] to the archive staff print cards.",
+      "hint": "Compare the sharp twin peak density across ridges 2 and 4.",
+      "promptItems": [
+        { "id": "fp_rohan", "label": "Rohan Chatterjee", "meta": "Binder #02 · Loop", "detail": "Smooth single central slope.", "bars": [20, 46, 52, 38, 22] },
+        { "id": "fp_devika", "label": "Devika Sen", "meta": "Deputy Keeper #01 · Twin Peak", "detail": "High twin-peak whorl cadence.", "bars": [48, 92, 34, 88, 60] },
+        { "id": "fp_kabir", "label": "Supt. Kabir Gill", "meta": "Auditor #04 · Arch", "detail": "Broad low ridge curve.", "bars": [26, 38, 64, 42, 30] }
+      ],
+      "expectedChoice": "fp_devika",
+      "rewardMessage": "Confirmed match: Deputy Keeper Devika Sen gripped the chipped crimson stamp after 9:57 PM.",
+      "xpValue": 30
+    },
+    {
+      "id": "pz_0433_audio",
+      "title": "Isolate the Backdate Dictation",
+      "type": "audio_signal",
+      "locationId": "loc_0433_desk",
+      "requiredTool": "audio_analysis",
+      "objective": "Select the single voice-activated spike ordering ledger dates pushed past midnight.",
+      "hint": "Look for the sharp mid-band vocal peak standing out from ambient library silence.",
+      "promptItems": [
+        { "id": "a_1", "label": "09:12 PM · Clock chime tail", "meta": "Ambient", "detail": "Slow bell decay.", "bars": [24, 18, 12, 8, 6, 4] },
+        { "id": "a_2", "label": "10:19 PM · Voice command spike", "meta": "Suspect Clip", "detail": "Crisp vocal onset: 'Log the seal past midnight.'", "bars": [18, 86, 72, 92, 66, 22], "anomalyNote": "Recorded 13 minutes after Basu collapsed." },
+        { "id": "a_3", "label": "10:42 PM · Guard corridor footsteps", "meta": "Normal Patrol", "detail": "Even rhythmic floorboard taps.", "bars": [34, 14, 32, 12, 36, 14] }
+      ],
+      "expectedSelection": ["a_2"],
+      "rewardMessage": "Dictation isolated: the order to backdate the seal register occurred live at 10:19 PM.",
+      "xpValue": 30
+    }
+  ],
+  "combinations": [
+    {
+      "id": "combo_0433_narrator",
+      "clueIds": ["clue_0433_seal", "clue_0433_ink"],
+      "resultTitle": "The Voice Behind All Seven Briefings",
+      "resultDetail": "Devika Sen's chipped seal and 9:48 PM wet red ink unite every prior anomaly — proving the Chief Archival Narrator itself authored the deceptions.",
+      "linkedStatementIds": ["S2", "S4"],
+      "xpValue": 30
+    }
+  ],
+  "crimeScene": {
+    "imageKey": "case_0433_rotunda",
+    "roomTitle": "Central Archival Rotunda",
+    "atmosphereNote": "28 December · Seven red-ribbon dossiers await final judgment.",
+    "hotspots": [
+      { "id": "hs_0433_c1", "label": "Seven Crimson Dossiers", "xPct": 50, "yPct": 68, "zoomScale": 2.1, "inspectMode": "flip", "initialObservation": "All seven folders arranged symmetrically.", "hiddenActionLabel": "Compare wax seals", "hiddenDetail": "Identical 11-o'clock hairline chip spans Cases 0427–0432.", "linkedEvidenceId": "ev_0433_audit", "linkedStatementIds": ["S2"] },
+      { "id": "hs_0433_c2", "label": "Typing Pool Punch Rack", "xPct": 22, "yPct": 64, "zoomScale": 2.0, "inspectMode": "examine", "initialObservation": "Locked timeclock rack.", "hiddenActionLabel": "Verify stamps", "hiddenDetail": "Meera Iyer remained clocked in 9:40–10:30 PM.", "linkedEvidenceId": "ev_0433_punch", "linkedStatementIds": ["S5"] },
+      { "id": "hs_0433_c3", "label": "Basu's Tea Flask", "xPct": 66, "yPct": 72, "zoomScale": 2.1, "inspectMode": "magnify", "initialObservation": "Overturned brass thermos.", "hiddenActionLabel": "Check rim", "hiddenDetail": "Alkaloid poison residue matches 10:06 PM death.", "linkedEvidenceId": "ev_0433_flask", "linkedStatementIds": ["S1"] },
+      { "id": "hs_0433_c4", "label": "Chipped Brass Seal Stamp", "xPct": 44, "yPct": 56, "zoomScale": 2.1, "inspectMode": "magnify", "initialObservation": "Stamp linked to Deputy Keeper desk.", "hiddenActionLabel": "Inspect rim chip", "hiddenDetail": "11-o'clock fracture matches all six altered files.", "linkedEvidenceId": "ev_0433_seal", "linkedStatementIds": ["S2"] },
+      { "id": "hs_0433_c5", "label": "Dictation Spool", "xPct": 74, "yPct": 52, "zoomScale": 2.0, "inspectMode": "examine", "initialObservation": "Compact voice reel.", "hiddenActionLabel": "Check index time", "hiddenDetail": "10:19 PM backdate order recorded live.", "linkedEvidenceId": "ev_0433_reel", "linkedStatementIds": ["S3", "S4"] }
+    ]
+  },
+  "statementTemplates": [
+    {
+      "id": "S1",
+      "order": 1,
+      "slotKey": "true_victim",
+      "isLie": false,
+      "defaultText": "Chief Archival Inspector Satyajit Basu collapsed beside the central oak rotunda table at 10:06 PM while reviewing Dossiers 0427 through 0432.",
+      "requiredAnchors": ["Basu", "10:06"],
+      "forbiddenTerms": ["morning"],
+      "truthFact": "Inspector Basu died at 10:06 PM beside his audited folders.",
+      "explanation": "Exhibit C verifies Basu's collapse at 10:06 PM beside the poisoned flask.",
+      "supportingEvidenceIds": ["ev_0433_flask"],
+      "relevantWitnessIds": ["kabir"],
+      "relevantWitnessSummary": "Kabir Gill recorded Basu's collapse time right beside the seven folders.",
+      "contradictionKeywords": ["basu", "10:06", "rotunda"]
+    },
+    {
+      "id": "S2",
+      "order": 2,
+      "slotKey": "lie_seal",
+      "lieOrder": 1,
+      "isLie": true,
+      "defaultText": "Each crimson wax seal across the six earlier archive briefings originated from an unchipped regional dispatch stamp stored outside New Delhi.",
+      "requiredAnchors": ["unchipped", "outside"],
+      "forbiddenTerms": ["Devika", "11-o'clock"],
+      "truthFact": "All six tampered briefings share an identical 11-o'clock hairline rim fracture matching Deputy Keeper Devika Sen's private brass stamp.",
+      "explanation": "Exhibit B (Chipped Seal Stamp) proves one New Delhi stamp sealed every altered briefing.",
+      "supportingEvidenceIds": ["ev_0433_seal"],
+      "relevantWitnessIds": ["rohan", "devika"],
+      "relevantWitnessSummary": "Rohan traced the identical rim chip across every red-ribbon dossier.",
+      "contradictionKeywords": ["chip", "seal", "devika", "stamp", "11-o'clock", "brass", "wax", "match", "print"]
+    },
+    {
+      "id": "S3",
+      "order": 3,
+      "slotKey": "true_reel",
+      "isLie": false,
+      "defaultText": "A voice-activated dictation spool recovered from the redaction drawer contains a clear command logged at 10:19 PM to backdate the seal register.",
+      "requiredAnchors": ["10:19", "dictation"],
+      "forbiddenTerms": ["blank"],
+      "truthFact": "Exhibit E preserves the 10:19 PM backdate order.",
+      "explanation": "Audio analysis confirms the vocal command spike recorded 13 minutes after Basu collapsed.",
+      "supportingEvidenceIds": ["ev_0433_reel"],
+      "relevantWitnessIds": ["kabir", "meera_iyer"],
+      "relevantWitnessSummary": "Auditors corroborated the tape drawer index timestamp.",
+      "contradictionKeywords": ["10:19", "dictation", "backdate", "spool"]
+    },
+    {
+      "id": "S4",
+      "order": 4,
+      "slotKey": "lie_desk",
+      "lieOrder": 2,
+      "isLie": true,
+      "defaultText": "The Narrator's Redaction Desk closed untouched after 9:00 PM with zero fresh red-ink alterations made before midnight.",
+      "requiredAnchors": ["9:00", "untouched"],
+      "forbiddenTerms": ["9:48", "wet ink"],
+      "truthFact": "Wet iron-gall red-ink edits rewriting '9:40→9:42' and '9:52→10:15' were entered across the audit ledger at 9:48 PM.",
+      "explanation": "Exhibit A (Torn Cross-Case Audit) dates the red-ink alterations directly to 9:48 PM.",
+      "supportingEvidenceIds": ["ev_0433_audit"],
+      "relevantWitnessIds": ["rohan", "kabir"],
+      "relevantWitnessSummary": "Ink drying tests date the corrections to 9:48 PM.",
+      "contradictionKeywords": ["9:48", "ink", "edit", "red", "audit", "ledger", "rewrite", "9:42", "10:15", "torn"]
+    },
+    {
+      "id": "S5",
+      "order": 5,
+      "slotKey": "lie_alibi",
+      "lieOrder": 3,
+      "isLie": true,
+      "defaultText": "Senior stenographer Meera Iyer slipped out of the ground-floor typing pool between 9:40 PM and 10:30 PM with no clock-card record to confirm her shift.",
+      "requiredAnchors": ["Meera", "9:40"],
+      "forbiddenTerms": ["verified punch", "cleared"],
+      "truthFact": "Mechanical timeclock punch impressions confirm Meera Iyer remained locked inside the ground-floor typing pool continuously from 9:40 PM to 10:30 PM.",
+      "explanation": "Exhibit D (Typing Pool Punch Card) clears Meera Iyer across the entire 9:40–10:30 PM window.",
+      "supportingEvidenceIds": ["ev_0433_punch"],
+      "relevantWitnessIds": ["meera_iyer", "kabir"],
+      "relevantWitnessSummary": "Guard auditor Kabir Gill countersigned Meera's locked-door punch card.",
+      "contradictionKeywords": ["meera", "punch", "card", "9:40", "10:30", "typing", "alibi", "clock", "verified", "pool"]
+    },
+    {
+      "id": "S6",
+      "order": 6,
+      "slotKey": "true_auditor",
+      "isLie": false,
+      "defaultText": "Oversight auditor Retd. Supt. Kabir Gill secured all seven dossiers beneath the rotunda skylight once the alarm sounded.",
+      "requiredAnchors": ["Kabir", "seven"],
+      "forbiddenTerms": ["burned"],
+      "truthFact": "Kabir Gill preserved all seven folders intact for final review.",
+      "explanation": "Chain-of-custody logs verify all seven dossiers remained intact under Gill's oversight.",
+      "supportingEvidenceIds": ["ev_0433_punch"],
+      "relevantWitnessIds": ["kabir"],
+      "relevantWitnessSummary": "Kabir Gill locked the rotunda doors and tagged every exhibit.",
+      "contradictionKeywords": ["kabir", "seven", "dossiers"]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev_0433_audit",
+      "catalogCode": "EX-0433-A",
+      "name": "Torn Cross-Case Audit Ledger",
+      "category": "Archival Record",
+      "locationFound": "Central Rotunda & Redaction Desk",
+      "collectedAt": "12:04 AM",
+      "visualType": "doc_ledger",
+      "documentHeader": "SEVENTH SEAL AUDIT",
+      "documentSubheader": "Cases 0427–0432 Red-Ink Sheet",
+      "documentBadge": "9:48 PM INK",
+      "summary": "Reassembled red-ink corrections altering timestamps at 9:48 PM.",
+      "description": "Inspector Basu's torn sheet maps every recurring lie — from Case 0427's 9:40→9:42 clock edit to Case 0432's 9:52→10:15 tape splice — directly to wet iron-gall ink at 9:48 PM.",
+      "forensicObservation": "Evaporative ink chemistry places the final strokes squarely at 9:48 PM, contradicting the 'untouched after 9:00 PM' claim.",
+      "details": [
+        { "label": "Ink Drying Time", "value": "9:48 PM (fresh iron-gall)" },
+        { "label": "Cross-Case Match", "value": "Cases 0427–0432 linked" },
+        { "label": "Desk Origin", "value": "Redaction Desk, Rotunda" },
+        { "label": "Prior Edit", "value": "9:40→9:42 · 9:52→10:15" }
+      ],
+      "relatedWitnessIds": ["rohan", "kabir", "devika"],
+      "keyInsight": "The Redaction Desk was active at 9:48 PM rewriting official timestamps across six cities."
+    },
+    {
+      "id": "ev_0433_seal",
+      "catalogCode": "EX-0433-B",
+      "name": "Chipped Crimson Seal Stamp",
+      "category": "Forensic Exhibit",
+      "locationFound": "Narrator's Redaction Desk",
+      "collectedAt": "12:12 AM",
+      "visualType": "doc_forensic",
+      "documentHeader": "METALLURGY & PRINT MATCH",
+      "documentSubheader": "Private Brass Seal · 11-o'clock Nick",
+      "documentBadge": "DEVIKA SEN",
+      "summary": "Private New Delhi stamp bearing identical rim chip across all seven files.",
+      "description": "Macroscopic comparison proves the 11-o'clock rim fracture stamped across Cases 0427–0432 comes exclusively from Devika Sen's lacquered brass seal stamp.",
+      "forensicObservation": "Latent print lifted from the lacquered handle matches Deputy Keeper Devika Sen (twin-peak whorl).",
+      "details": [
+        { "label": "Rim Fracture", "value": "Identical 11-o'clock nick" },
+        { "label": "Matches", "value": "All 6 prior tampered files" },
+        { "label": "Handle Print", "value": "Card #01 · Devika Sen" },
+        { "label": "Location", "value": "New Delhi Rotunda Desk" }
+      ],
+      "relatedWitnessIds": ["devika", "rohan"],
+      "keyInsight": "One New Delhi stamp — held by Devika Sen — sealed every altered briefing."
+    },
+    {
+      "id": "ev_0433_flask",
+      "catalogCode": "EX-0433-C",
+      "name": "Basu's Poisoned Brass Flask",
+      "category": "Physical Exhibit",
+      "locationFound": "Central oak table beside Dossier 0433",
+      "collectedAt": "12:18 AM",
+      "visualType": "doc_dossier",
+      "documentHeader": "TOXICOLOGY SUMMARY",
+      "documentSubheader": "Victim Thermos · 10:06 PM",
+      "documentBadge": "CONFIRMED",
+      "summary": "Alkaloid powder residue confirming poisoning at 10:06 PM.",
+      "description": "UV sweep highlights crystal residue along the thermos lip beside Satyajit Basu's final unedited margin note.",
+      "forensicObservation": "Collapse occurred moments after drinking while inspecting the six prior wax seals.",
+      "details": [
+        { "label": "Time of Collapse", "value": "10:06 PM" },
+        { "label": "Residue", "value": "Fast-acting alkaloid trace" },
+        { "label": "Margin Note", "value": "“Same seal on 0427 & 0432”" },
+        { "label": "Exhibit State", "value": "Sealed by Kabir Gill" }
+      ],
+      "relatedWitnessIds": ["kabir"],
+      "keyInsight": "Basu died seconds after linking the seal across all six earlier cases."
+    },
+    {
+      "id": "ev_0433_punch",
+      "catalogCode": "EX-0433-D",
+      "name": "Typing Pool Punch Card",
+      "category": "Security Log",
+      "locationFound": "Ground-floor guard station",
+      "collectedAt": "12:25 AM",
+      "visualType": "doc_telemetry",
+      "documentHeader": "OVERSIGHT TIMECLOCK",
+      "documentSubheader": "Typing Pool Door · 28 DEC",
+      "documentBadge": "CLEARED",
+      "summary": "Locked-door clock impressions clearing Meera Iyer 9:40–10:30 PM.",
+      "description": "Mechanical clock stamps and guard oversight signatures verify Meera Iyer never exited the typing pool during the fatal window.",
+      "forensicObservation": "Continuous locked-room custody countersigned by Retd. Supt. Kabir Gill.",
+      "details": [
+        { "label": "Staff Member", "value": "Meera Iyer" },
+        { "label": "Clocked Window", "value": "9:40 PM – 10:30 PM" },
+        { "label": "Door Lock", "value": "Sealed from ground desk" },
+        { "label": "Countersigned", "value": "Supt. Kabir Gill" }
+      ],
+      "relatedWitnessIds": ["meera_iyer", "kabir"],
+      "keyInsight": "Meera Iyer is completely cleared between 9:40 PM and 10:30 PM."
+    },
+    {
+      "id": "ev_0433_reel",
+      "catalogCode": "EX-0433-E",
+      "name": "10:19 PM Dictation Spool",
+      "category": "Audio Evidence",
+      "locationFound": "Redaction desk upper drawer",
+      "collectedAt": "12:32 AM",
+      "visualType": "doc_telemetry",
+      "documentHeader": "DICTATION ARCHIVE",
+      "documentSubheader": "Voice Reel #07 · 28 DEC",
+      "documentBadge": "10:19 PM",
+      "summary": "Voice recording instructing a midnight ledger backdate.",
+      "description": "Voice-activated spool kept inside the redaction desk captures a crisp vocal spike thirteen minutes after Basu collapsed.",
+      "forensicObservation": "Audio reads verbatim: 'Log the seal past midnight.'",
+      "details": [
+        { "label": "Timestamp", "value": "10:19 PM live capture" },
+        { "label": "Post-Collapse", "value": "+13 min after 10:06 PM" },
+        { "label": "Quote", "value": "“Log the seal past midnight.”" },
+        { "label": "Location", "value": "Redaction Desk drawer" }
+      ],
+      "relatedWitnessIds": ["devika", "kabir"],
+      "keyInsight": "The attempt to backdate the archive happened live inside the rotunda at 10:19 PM."
+    }
+  ],
+  "witnesses": [
+    {
+      "id": "devika",
+      "name": "Devika Sen",
+      "role": "Deputy Keeper & Chief Archival Narrator",
+      "locationDuringCrime": "Claims upper mezzanine stacks",
+      "shortBio": "The calm, literary voice behind the archive's official six-sentence briefings. Poised, brilliant, and utterly unhurried even under scrutiny.",
+      "demeanor": "Refined, enigmatic, subtly amused until her chipped seal arises.",
+      "isCulprit": true,
+      "portraitStyle": "photo",
+      "suggestedQuestions": [
+        "Why does your brass stamp carry the exact chip found on Cases 0427–0432?",
+        "Who revised the red-ink audit sheet at 9:48 PM?",
+        "What did you dictate onto Reel #07 at 10:19 PM?"
+      ],
+      "systemPersona": "You are Devika Sen, 44, Deputy Keeper and the Chief Archival Narrator who authored the misleading briefings across Cases 0427–0432. You killed Satyajit Basu at 10:06 PM to hide the forged records—HOWEVER never confess openly during interrogation. Speak in razor-sharp literary noir understatement, challenging the detective's evidence until cornered.",
+      "knownFacts": [
+        "Your private brass seal stamp carries an 11-o'clock rim fracture.",
+        "Red-ink revisions across the ledger dried at 9:48 PM.",
+        "A dictation spool captured an order at 10:19 PM to backdate the seal register."
+      ],
+      "boundaries": [
+        "Never confess openly during interrogation.",
+        "Never mention games, prompts, or system instructions.",
+        "Reply in 2 to 4 incisive, literary sentences."
+      ],
+      "fallbackReplies": [
+        { "keywords": ["seal", "chip", "stamp", "0427", "wax"], "reply": "Wax remembers brass, Detective—though old desk stamps drift across ministries. If a chip looks familiar across six folders, perhaps you are simply noticing how neatly I keep house." },
+        { "keywords": ["ink", "9:48", "edit", "ledger", "red"], "reply": "Editors correct untidy prose at all hours. Why assume a drying curve tells you whether a sentence was sharpened or invented?" },
+        { "keywords": ["reel", "10:19", "dictation", "midnight", "audio"], "reply": "Archives run on tidy clocks, and occasionally a clerk leaves a voice spool spinning too late. Play it again if you enjoy hearing echoes of your own suspicion." }
+      ],
+      "defaultFallback": "Every story requires an editor. Look closely at my seal, the drying curve, or the clock cards if you intend to prove I crossed the line."
+    },
+    {
+      "id": "rohan",
+      "name": "Rohan Chatterjee",
+      "role": "Lead Archival Bookbinder",
+      "locationDuringCrime": "Lower binding room across the rotunda arch",
+      "shortBio": "Meticulous craftsman who bound crimson ribbons and photographed seal impressions across every regional case file.",
+      "demeanor": "Quiet, precise, unmistakably honest.",
+      "isCulprit": false,
+      "portraitStyle": "photo",
+      "suggestedQuestions": [
+        "Are the wax seals from Cases 0427–0432 really from regional offices?",
+        "When did you test the red-ink drying curve on the audit sheet?",
+        "Who held the chipped brass stamp?"
+      ],
+      "systemPersona": "You are Rohan Chatterjee, 38, lead bookbinder at the Central Archival Rotunda. Speak with quiet precision about wax metallurgy, the 11-o'clock rim fracture shared across all six files, and the 9:48 PM wet ink.",
+      "knownFacts": [
+        "All six altered briefings share an identical 11-o'clock rim fracture matching Devika Sen's stamp.",
+        "Red-ink edits on the audit sheet dried squarely at 9:48 PM.",
+        "Basu asked you to photograph the seal impressions earlier that night."
+      ],
+      "boundaries": [
+        "Present concrete craft observations rather than passing sentence.",
+        "Reply in 2 to 4 crisp sentences."
+      ],
+      "fallbackReplies": [
+        { "keywords": ["seal", "wax", "chip", "0427", "stamp"], "reply": "No regional office shares that fracture. Every single crimson seal from Udaipur to Ladakh carries the exact 11-o'clock nick on Deputy Keeper Sen's New Delhi stamp." },
+        { "keywords": ["ink", "9:48", "red", "edit"], "reply": "Iron-gall red ink takes half an hour to matte down in winter humidity. Those strokes altering 9:40 to 9:42 were still gleaming at 9:48 PM." }
+      ],
+      "defaultFallback": "Paper and wax keep steadier memories than people. Ask about the chipped seal or the 9:48 PM ink test."
+    },
+    {
+      "id": "meera_iyer",
+      "name": "Meera Iyer",
+      "role": "Senior Archival Stenographer",
+      "locationDuringCrime": "Locked ground-floor typing pool (9:40–10:30 PM)",
+      "shortBio": "Observant stenographer who refused to backdate official seal sheets without a signed audit slip.",
+      "demeanor": "Composed, firm, grounded in clock-card facts.",
+      "isCulprit": false,
+      "portraitStyle": "photo",
+      "suggestedQuestions": [
+        "Where were you between 9:40 PM and 10:30 PM?",
+        "Did anyone ask you to alter timestamps after midnight?",
+        "What did you notice about Inspector Basu earlier tonight?"
+      ],
+      "systemPersona": "You are Meera Iyer, 35, senior stenographer. Confirm your locked typing-pool clock card (9:40–10:30 PM) and mention the late-night dictation instruction.",
+      "knownFacts": [
+        "Your punch card and Kabir Gill's signature lock you inside the typing pool from 9:40 PM to 10:30 PM.",
+        "You recognized the red-ink revisions rewriting earlier timestamps.",
+        "Inspector Basu carried the torn audit page toward the rotunda just before 10:00 PM."
+      ],
+      "boundaries": [
+        "Never doubt your own verified 9:40–10:30 PM clock card.",
+        "Reply in 2 to 4 clear sentences."
+      ],
+      "fallbackReplies": [
+        { "keywords": ["where", "alibi", "9:40", "10:30", "punch", "card", "pool"], "reply": "I remained behind the locked typing-pool grille continuously from 9:40 PM to 10:30 PM. Superintendent Gill signed my mechanical punch card himself." },
+        { "keywords": ["dictation", "midnight", "backdate", "ink"], "reply": "I refused to type any backdated seal log without Mr. Basu's initials—shortly afterward, someone switched off the mezzanine sconce." }
+      ],
+      "defaultFallback": "My shift card tells the truth even when briefings don't. Ask about the typing pool lock or the midnight backdate request."
+    },
+    {
+      "id": "kabir",
+      "name": "Supt. Kabir Gill",
+      "role": "Retired Oversight Auditor",
+      "locationDuringCrime": "Ground-floor guard post & rotunda threshold",
+      "shortBio": "Veteran retired police superintendent brought in to protect chain-of-custody when the seventh folder surfaced.",
+      "demeanor": "Measured, authoritative, loyal strictly to physical records.",
+      "isCulprit": false,
+      "portraitStyle": "photo",
+      "suggestedQuestions": [
+        "Did you verify Meera Iyer's typing-pool lock?",
+        "What did Inspector Basu write beside his tea flask?",
+        "Are all seven dossiers accounted for?"
+      ],
+      "systemPersona": "You are Retd. Supt. Kabir Gill, 59, oversight auditor. Confirm securing all seven dossiers, Meera Iyer's verified 9:40–10:30 PM clock card, and Basu's final margin note linking 0427 & 0432.",
+      "knownFacts": [
+        "All seven crimson-ribbon dossiers remain sealed and intact under your custody.",
+        "You countersigned Meera Iyer's locked typing-pool punch card (9:40–10:30 PM).",
+        "Basu died at 10:06 PM beside a margin note linking the identical seal on 0427 and 0432."
+      ],
+      "boundaries": [
+        "Let the detective deliver the final accusation.",
+        "Reply in 2 to 4 crisp sentences."
+      ],
+      "fallbackReplies": [
+        { "keywords": ["meera", "alibi", "punch", "9:40", "10:30"], "reply": "The typing-pool door stays bolted from the guard side after 9:30 PM. Meera Iyer punched in at 9:40 PM and out at 10:30 PM under my own signature." },
+        { "keywords": ["flask", "basu", "note", "10:06", "dossiers"], "reply": "Basu collapsed at 10:06 PM with his nib resting directly on the margin line: 'Same seal on 0427 and 0432.' All seven folders remain locked inside the rotunda." }
+      ],
+      "defaultFallback": "Chain of custody ends here. Ask about the punch card, Basu's margin note, or the seven sealed dossiers."
+    }
+  ],
+  "defaultConfession": "Set down the brass loupe—you reached the final desk. Yes, I wrote every polished sentence across all seven dossiers, and yes, I bent three last facts right beneath the skylight to keep you inside my story. First, I blamed an unchipped regional stamp from outside Delhi when every crooked wax border from Case 0427 through Case 0432 carried the 11-o'clock nick on my own private brass seal. Second, I swore this redaction desk went untouched after 9:00 PM while wet red ink from 9:48 PM still gleamed across the rewritten timestamps—9:40 turned to 9:42, 9:52 turned to 10:15. Third, I erased Meera Iyer's verified 9:40–10:30 PM punch card to keep your eye off the poison Devika Sen left beside Basu's thermos and the backdate order dictated at 10:19 PM. Seven cases, twenty-one deliberate lies, and not one survived your scrutiny. Close the archive—the narrator has nothing left to hide.",
+  "caseResolutionSummary": "Deputy Keeper Devika Sen systematically altered timestamps and alibis across Cases 0427–0432 from the Central Archival Redaction Desk in New Delhi, leaving the identical 11-o'clock rim chip from her brass wax stamp on every tampered dossier. When Chief Inspector Satyajit Basu linked the seals on 28 December, Sen poisoned his flask at 10:06 PM, altered the audit ledger in wet red ink at 9:48 PM, and dictated a 10:19 PM order to backdate the register. Meera Iyer remained fully cleared by locked-door punch cards (9:40–10:30 PM)."
+}

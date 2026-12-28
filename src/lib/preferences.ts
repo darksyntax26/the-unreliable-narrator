@@ -7,6 +7,10 @@ export interface StoredPreferences {
   casesCompleted: number;
   history: CompletedCaseSummary[];
   notesDraft: string;
+  skipIntroOnReturn: boolean;
+  hasCompletedMainIntro: boolean;
+  voiceOverEnabled: boolean;
+  reducedMotionOverride: boolean;
 }
 
 const DEFAULT_PREFS: StoredPreferences = {
@@ -14,11 +18,16 @@ const DEFAULT_PREFS: StoredPreferences = {
   casesCompleted: 0,
   history: [],
   notesDraft: '',
+  skipIntroOnReturn: false,
+  hasCompletedMainIntro: false,
+  voiceOverEnabled: true,
+  reducedMotionOverride: false,
 };
 
 /**
- * localStorage is used strictly for non-sensitive UI preferences, scratchpad notes,
- * and completed case score summaries. Session tokens and secret ledgers are never stored here.
+ * localStorage is used strictly for non-sensitive UI preferences (skip intro, audio,
+ * voice-over, reduced-motion), scratchpad notes, and display score history. Progression
+ * tokens, unlocks, XP, achievements, and secret ledgers are strictly server-authoritative.
  */
 export function loadPreferences(): StoredPreferences {
   try {
@@ -30,10 +39,25 @@ export function loadPreferences(): StoredPreferences {
       casesCompleted: typeof parsed.casesCompleted === 'number' ? parsed.casesCompleted : 0,
       history: Array.isArray(parsed.history) ? parsed.history.slice(0, 10) : [],
       notesDraft: typeof parsed.notesDraft === 'string' ? parsed.notesDraft : '',
+      skipIntroOnReturn: Boolean(parsed.skipIntroOnReturn),
+      hasCompletedMainIntro: Boolean(parsed.hasCompletedMainIntro),
+      voiceOverEnabled: parsed.voiceOverEnabled !== false,
+      reducedMotionOverride: Boolean(parsed.reducedMotionOverride),
     };
   } catch {
     return { ...DEFAULT_PREFS };
   }
+}
+
+export function updatePreferences(patch: Partial<StoredPreferences>): StoredPreferences {
+  const current = loadPreferences();
+  const next: StoredPreferences = { ...current, ...patch };
+  try {
+    window.localStorage.setItem(PREFS_KEY, JSON.stringify(next));
+  } catch {
+    // ignore storage quota errors
+  }
+  return next;
 }
 
 export function saveNotesDraft(notesDraft: string): void {
@@ -49,6 +73,17 @@ export function saveNotesDraft(notesDraft: string): void {
   } catch {
     // ignore storage quota errors
   }
+}
+
+export function saveSkipIntroPreference(skipIntroOnReturn: boolean): StoredPreferences {
+  const current = loadPreferences();
+  const next: StoredPreferences = { ...current, skipIntroOnReturn };
+  try {
+    window.localStorage.setItem(PREFS_KEY, JSON.stringify(next));
+  } catch {
+    // ignore storage quota errors
+  }
+  return next;
 }
 
 export function recordCompletedCase(summary: CompletedCaseSummary): StoredPreferences {

@@ -1,0 +1,688 @@
+{
+  "caseId": "case_0432",
+  "levelNumber": 6,
+  "difficulty": "Master",
+  "unlockRequiresCaseId": "case_0431",
+  "coverAssetKey": "case_0432",
+  "caseNumber": "0432",
+  "caseTitle": "The Last Transmission",
+  "subtitle": "Karakoram Ridge Relay · Ladakh Dossier",
+  "location": "Karakoram Ridge Relay Station, Ladakh",
+  "date": "09 December · 11:55 PM",
+  "victim": {
+    "name": "Dr. Arvind Kaul",
+    "age": 54,
+    "occupation": "Chief Meteorologist & Relay Director",
+    "timeOfDeathLabel": "9:52 PM (confirmed)",
+    "causeSummary": "Blunt head trauma in the relay control shack while attempting to broadcast an unredacted supply-drop discrepancy report."
+  },
+  "culprit": {
+    "witnessId": "negi",
+    "name": "Major Harish Negi",
+    "role": "Communications Officer",
+    "motive": "Cut the main coax feed and spliced the magnetic tape reel to mask a diverted winter supply flight and silence Dr. Kaul's distress transmission."
+  },
+  "briefDescription": "A blizzard cuts off Karakoram Relay just after an odd radio broadcast claims calm silence on the ridge. Analyze the severed antenna cable, detect the spliced magnetic reel, and expose three buried lies.",
+  "objectives": [
+    "Examine both the radio control room and outer generator feed shed.",
+    "Run Signal Analyzer on the magnetic tape reel to flag spliced segments.",
+    "Spot the deliberate cable sabotage in the generator shed photo analysis.",
+    "Expose the exact three lies across six official briefing statements."
+  ],
+  "introNote": "Static hides cuts better than silence. When a tape sounds calm in a gale, listen for the splice.",
+  "availableTools": ["magnifying_glass", "evidence_camera", "document_analysis", "uv_flashlight", "fingerprint_analysis", "audio_analysis"],
+  "establishedTruth": [
+    "Dr. Arvind Kaul was struck fatally inside the radio room at 9:52 PM before finishing an unredacted emergency report.",
+    "The real final distress transmission cut off mid-word at 9:52 PM — never a calm sign-off at 10:15 PM.",
+    "The outer steel conduit coax cable was cleanly severed by rubber-insulated shears inside the generator shed, not snapped by ice wind.",
+    "Dr. Shalini Verma remained logged on the automated pressure barograph in the annex bunker continuously from 9:30 PM to 10:20 PM.",
+    "Major Harish Negi spliced pre-recorded calm weather chatter onto the master reel to manufacture a 10:15 PM sign-off and hide the missing supply flight."
+  ],
+  "timelineEvents": [
+    {
+      "id": "tl_0432_1",
+      "timeLabel": "9:30 PM",
+      "minutesFromStart": 0,
+      "title": "Barograph Run Begins",
+      "description": "Dr. Shalini Verma began continuous automated pressure calibration in the annex bunker.",
+      "source": "Exhibit D · Barograph Ribbon",
+      "relatedEvidenceIds": ["ev_0432_baro"],
+      "relatedStatementIds": ["S5"]
+    },
+    {
+      "id": "tl_0432_2",
+      "timeLabel": "9:46 PM",
+      "minutesFromStart": 16,
+      "title": "Generator Shed Door Unlatched",
+      "description": "Cold air spike logged on the feed-shed thermostat as someone accessed the coax conduit box.",
+      "source": "Exhibit B · Conduit Shears Report",
+      "relatedEvidenceIds": ["ev_0432_cable"],
+      "relatedStatementIds": ["S3"]
+    },
+    {
+      "id": "tl_0432_3",
+      "timeLabel": "9:52 PM",
+      "minutesFromStart": 22,
+      "title": "Distress Carrier Cuts Mid-Sentence",
+      "description": "Shortwave beacon dropped off-air cleanly during Dr. Kaul's coded dispatch; quartz crystal cracked.",
+      "source": "Exhibit A · Open-Reel Tape",
+      "relatedEvidenceIds": ["ev_0432_tape"],
+      "relatedStatementIds": ["S1", "S2"]
+    },
+    {
+      "id": "tl_0432_4",
+      "timeLabel": "10:04 PM",
+      "minutesFromStart": 34,
+      "title": "Magnetic Splice Added",
+      "description": "Fresh diagonal splicing tape rejoined a recycled 6:00 PM weather loop onto the 9:52 PM master reel.",
+      "source": "Exhibit A · Tape Splice Audit",
+      "relatedEvidenceIds": ["ev_0432_tape"],
+      "relatedStatementIds": ["S2"]
+    },
+    {
+      "id": "tl_0432_5",
+      "timeLabel": "10:15 PM",
+      "minutesFromStart": 45,
+      "title": "Claimed Calm Sign-Off Window",
+      "description": "The briefing asserts a routine calm sign-off aired at 10:15 PM despite the cut coax feed.",
+      "source": "Exhibit E · Officer Shift Log",
+      "relatedEvidenceIds": ["ev_0432_shift"],
+      "relatedStatementIds": ["S2", "S6"]
+    },
+    {
+      "id": "tl_0432_6",
+      "timeLabel": "10:20 PM",
+      "minutesFromStart": 50,
+      "title": "Annex Calibration Completes",
+      "description": "Barograph thermal ink confirms uninterrupted operator presence by Shalini Verma.",
+      "source": "Exhibit D · Barograph Ribbon",
+      "relatedEvidenceIds": ["ev_0432_baro"],
+      "relatedStatementIds": ["S5"]
+    }
+  ],
+  "hintTemplates": {
+    "S2": "Run Signal Analyzer on the open-reel magnetic tape in Exhibit A and compare its splice timestamps against 10:15 PM.",
+    "S3": "Inspect the severed braid ends of the coax cable inside Exhibit B — ice snaps leave frayed strands, not clean bevels.",
+    "S5": "Check the uninterrupted thermal ink marks inside Dr. Verma's barograph ribbon (Exhibit D)."
+  },
+  "scannerLinks": [
+    {
+      "statementId": "S2",
+      "evidenceId": "ev_0432_tape",
+      "clue": "Compare the 10:15 PM sign-off claim against the spliced magnetic segments logged in EX-0432-A."
+    },
+    {
+      "statementId": "S3",
+      "evidenceId": "ev_0432_cable",
+      "clue": "EX-0432-B photographs clean beveled copper cuts beside rubber-handled shears in the feed shed."
+    },
+    {
+      "statementId": "S5",
+      "evidenceId": "ev_0432_baro",
+      "clue": "Thermal barograph ribbon EX-0432-D records Shalini Verma continuously from 9:30 PM to 10:20 PM."
+    }
+  ],
+  "locations": [
+    {
+      "id": "loc_0432_radio",
+      "name": "Shortwave Radio Control Room",
+      "shortLabel": "Radio Room",
+      "imageKey": "case_0432_radio",
+      "ambientProfile": "radio",
+      "atmosphereNote": "Spilled magnetic tape, warm VU meters, and cracked quartz crystal beside the frost-rimmed window.",
+      "mapX": 30,
+      "mapY": 48,
+      "connectedLocationIds": ["loc_0432_generator"],
+      "startsUnlocked": true,
+      "hotspots": [
+        {
+          "id": "hs_0432_reel",
+          "label": "Open-Reel Magnetic Recorder",
+          "xPct": 58,
+          "yPct": 52,
+          "zoomScale": 2.2,
+          "inspectMode": "examine",
+          "initialObservation": "Dark oxide tape spilled from the take-up reel carrying a faint diagonal gloss line.",
+          "hiddenActionLabel": "Scan tape with Audio Lab",
+          "hiddenDetail": "Diagonal splice tape links 6:00 PM calm chatter over the severed 9:52 PM carrier drop.",
+          "linkedEvidenceId": "ev_0432_tape",
+          "linkedStatementIds": ["S2"],
+          "requiredTool": "audio_analysis",
+          "grantsClueId": "clue_0432_splice",
+          "unlocksPuzzleId": "pz_0432_audio"
+        },
+        {
+          "id": "hs_0432_crystal",
+          "label": "Cracked Quartz Crystal",
+          "xPct": 76,
+          "yPct": 74,
+          "zoomScale": 2.1,
+          "inspectMode": "magnify",
+          "initialObservation": "Primary transmit crystal fractured cleanly near the metal coffee tin.",
+          "hiddenActionLabel": "Magnify housing strike",
+          "hiddenDetail": "Fresh impact dent dates to the 9:52 PM struggle inside the shack.",
+          "linkedEvidenceId": "ev_0432_manifest",
+          "linkedStatementIds": ["S1"],
+          "requiredTool": "magnifying_glass",
+          "grantsClueId": "clue_0432_crystal"
+        },
+        {
+          "id": "hs_0432_baro",
+          "label": "Annex Barograph Relay Strip",
+          "xPct": 22,
+          "yPct": 68,
+          "zoomScale": 2.0,
+          "inspectMode": "flip",
+          "initialObservation": "Automated ink ribbon piped from Dr. Shalini Verma's bunker desk.",
+          "hiddenActionLabel": "Inspect 9:30–10:20 PM trace",
+          "hiddenDetail": "Manual calibration ticks appear every five minutes from 9:30 PM to 10:20 PM without gap.",
+          "linkedEvidenceId": "ev_0432_baro",
+          "linkedStatementIds": ["S5"],
+          "grantsClueId": "clue_0432_baro"
+        }
+      ]
+    },
+    {
+      "id": "loc_0432_generator",
+      "name": "Generator & Antenna Feed Shed",
+      "shortLabel": "Feed Shed",
+      "imageKey": "case_0432_generator",
+      "ambientProfile": "radio",
+      "atmosphereNote": "Open conduit box, severed braided copper coax, and rubber-handled shears under an amber work bulb.",
+      "mapX": 74,
+      "mapY": 52,
+      "connectedLocationIds": ["loc_0432_radio"],
+      "startsUnlocked": true,
+      "hotspots": [
+        {
+          "id": "hs_0432_coax",
+          "label": "Severed Braided Coax Cable",
+          "xPct": 44,
+          "yPct": 58,
+          "zoomScale": 2.2,
+          "inspectMode": "magnify",
+          "initialObservation": "Main transmitter coax hanging cleanly parted inside the hinged steel box.",
+          "hiddenActionLabel": "Inspect copper bevel",
+          "hiddenDetail": "Flat 45-degree shear bevels match forged cutter blades — impossible from wind or ice tension.",
+          "linkedEvidenceId": "ev_0432_cable",
+          "linkedStatementIds": ["S3"],
+          "requiredTool": "magnifying_glass",
+          "grantsClueId": "clue_0432_coax",
+          "unlocksPuzzleId": "pz_0432_sabotage"
+        },
+        {
+          "id": "hs_0432_shears",
+          "label": "Rubber-Handled Insulation Shears",
+          "xPct": 58,
+          "yPct": 74,
+          "zoomScale": 2.1,
+          "inspectMode": "examine",
+          "initialObservation": "Heavy insulated wire shears resting beside the frost-dusted workbench.",
+          "hiddenActionLabel": "Inspect jaw copper flecks",
+          "hiddenDetail": "Fresh copper specks cling to the jaw edge — identical gauge to the severed antenna feed.",
+          "linkedEvidenceId": "ev_0432_cable",
+          "linkedStatementIds": ["S3"],
+          "grantsClueId": "clue_0432_shears"
+        },
+        {
+          "id": "hs_0432_manifest",
+          "label": "Air-Drop Diversion Log",
+          "xPct": 26,
+          "yPct": 62,
+          "zoomScale": 2.0,
+          "inspectMode": "flip",
+          "initialObservation": "Damp carbon-copy flight voucher tucked behind the jerrycan.",
+          "hiddenActionLabel": "Read diverted coordinates",
+          "hiddenDetail": "Drop #14 signed by Major Harish Negi redirected diesel and radio spares off-manifest.",
+          "linkedEvidenceId": "ev_0432_manifest",
+          "linkedStatementIds": ["S4"],
+          "requiredTool": "document_analysis",
+          "grantsClueId": "clue_0432_manifest"
+        }
+      ]
+    }
+  ],
+  "clues": [
+    {
+      "id": "clue_0432_splice",
+      "title": "Magnetic Tape Splice Seam",
+      "category": "tool",
+      "locationId": "loc_0432_radio",
+      "linkedEvidenceId": "ev_0432_tape",
+      "linkedStatementIds": ["S2"],
+      "requiredTool": "audio_analysis",
+      "summary": "Glossy seam crossing the spilled magnetic oxide reel.",
+      "revealDetail": "Signal stops abruptly at 9:52 PM; spliced calm chatter from 6:00 PM masquerades as a 10:15 PM sign-off.",
+      "unlocksQuestionForWitness": {
+        "witnessId": "negi",
+        "question": "Why does fresh diagonal splice tape join a 6:00 PM weather loop onto the 9:52 PM master reel?"
+      },
+      "xpValue": 15
+    },
+    {
+      "id": "clue_0432_crystal",
+      "title": "Cracked Quartz Oscillator",
+      "category": "tool",
+      "locationId": "loc_0432_radio",
+      "linkedEvidenceId": "ev_0432_manifest",
+      "linkedStatementIds": ["S1"],
+      "requiredTool": "magnifying_glass",
+      "summary": "Damaged transmit crystal beside the desk console.",
+      "revealDetail": "Mechanical impact cracked the quartz oscillator during the 9:52 PM struggle.",
+      "xpValue": 10
+    },
+    {
+      "id": "clue_0432_baro",
+      "title": "Unbroken Barograph Ink Strip",
+      "category": "visible",
+      "locationId": "loc_0432_radio",
+      "linkedEvidenceId": "ev_0432_baro",
+      "linkedStatementIds": ["S5"],
+      "summary": "Remote pressure chart from the annex bunker.",
+      "revealDetail": "Dr. Shalini Verma logged manual barograph calibration marks continuously from 9:30 PM to 10:20 PM.",
+      "xpValue": 10
+    },
+    {
+      "id": "clue_0432_coax",
+      "title": "Beveled Coax Cut",
+      "category": "tool",
+      "locationId": "loc_0432_generator",
+      "linkedEvidenceId": "ev_0432_cable",
+      "linkedStatementIds": ["S3"],
+      "requiredTool": "magnifying_glass",
+      "summary": "Cleanly severed antenna lead inside steel conduit.",
+      "revealDetail": "A crisp 45-degree tool bevel proves deliberate cutting rather than storm-ice snapping.",
+      "xpValue": 15
+    },
+    {
+      "id": "clue_0432_shears",
+      "title": "Copper Flecks on Shears",
+      "category": "visible",
+      "locationId": "loc_0432_generator",
+      "linkedEvidenceId": "ev_0432_cable",
+      "linkedStatementIds": ["S3"],
+      "summary": "Insulated wire shears left on the generator bench.",
+      "revealDetail": "Fresh copper residue matches the exact braided diameter of the cut relay feed.",
+      "xpValue": 10
+    },
+    {
+      "id": "clue_0432_manifest",
+      "title": "Diverted Drop #14 Carbon Copy",
+      "category": "tool",
+      "locationId": "loc_0432_generator",
+      "linkedEvidenceId": "ev_0432_manifest",
+      "linkedStatementIds": ["S4"],
+      "requiredTool": "document_analysis",
+      "summary": "Hidden flight manifest behind the fuel jerrycan.",
+      "revealDetail": "Signed diversion order by Major Harish Negi redirecting winter supply cargo.",
+      "xpValue": 15
+    }
+  ],
+  "puzzles": [
+    {
+      "id": "pz_0432_audio",
+      "title": "Detect Spliced Tape Segments",
+      "type": "audio_signal",
+      "locationId": "loc_0432_radio",
+      "requiredTool": "audio_analysis",
+      "objective": "Flag the two waveform segments showing an artificial dead-silence drop and recycled calm tone splice.",
+      "hint": "Look for a sudden near-zero cliff drop followed by an unnaturally flat low-wind background hum.",
+      "promptItems": [
+        { "id": "seg_1", "label": "09:49 PM · Gale Carrier", "meta": "Natural storm floor", "detail": "High wind noise, dynamic voice carrier.", "bars": [58, 72, 64, 82, 70, 62, 76, 68] },
+        { "id": "seg_2", "label": "09:52 PM · Carrier Cliff Drop", "meta": "Suspect Cut", "detail": "Instantaneous hard drop to 0 dB then click.", "bars": [80, 74, 12, 8, 9, 10, 7, 11], "anomalyNote": "Hard scissor cut interrupting mid-word transmission." },
+        { "id": "seg_3", "label": "10:15 PM · Recycled Calm Loop", "meta": "Suspect Splice", "detail": "Flat low hum matching 6:00 PM pre-storm room tone.", "bars": [28, 30, 29, 30, 28, 31, 29, 30], "anomalyNote": "Flat indoor room tone spliced after storm peaked." },
+        { "id": "seg_4", "label": "10:17 PM · Automatic Squelch", "meta": "Normal shutdown", "detail": "Expected carrier decay sweep.", "bars": [46, 38, 30, 24, 18, 12, 10, 8] }
+      ],
+      "expectedSelection": ["seg_2", "seg_3"],
+      "rewardMessage": "Tape splice confirmed: 9:52 PM hard cut followed by recycled 6:00 PM calm audio.",
+      "xpValue": 25
+    },
+    {
+      "id": "pz_0432_sabotage",
+      "title": "Compare Shed Alterations",
+      "type": "photo_diff",
+      "locationId": "loc_0432_generator",
+      "objective": "Flag the two discrepancies proving intentional sabotage inside the antenna feed shed.",
+      "hint": "Check both the severed copper edge and the tool left lying on the frost-covered bench.",
+      "promptItems": [
+        { "id": "diff_box", "label": "Conduit hinges unlatched from inside", "meta": "Conduit Panel", "detail": "Dry screw threads — never wrenched by storm gusts." },
+        { "id": "diff_cut", "label": "Clean 45-degree beveled coax cut", "meta": "Copper Lead", "detail": "Matches insulated wire shears, zero ice-stretch fray." },
+        { "id": "diff_can", "label": "Iron jerrycan resting upright", "meta": "Floor Corner", "detail": "Half full of untouched winter diesel." },
+        { "id": "diff_bulb", "label": "Caged amber work bulb lit normally", "meta": "Overhead", "detail": "Local DC battery line remained live." }
+      ],
+      "expectedSelection": ["diff_box", "diff_cut"],
+      "rewardMessage": "Sabotage verified: the conduit panel was opened calmly and the coax cleanly sheared.",
+      "xpValue": 20
+    }
+  ],
+  "combinations": [
+    {
+      "id": "combo_0432_coverup",
+      "clueIds": ["clue_0432_splice", "clue_0432_coax"],
+      "resultTitle": "Dual-Layer Broadcast Cover-Up",
+      "resultDetail": "The cut coax prevented Dr. Kaul's real 9:52 PM distress alert from leaving the ridge while the spliced tape forged a calm 10:15 PM sign-off.",
+      "linkedStatementIds": ["S2", "S3"],
+      "xpValue": 20
+    }
+  ],
+  "crimeScene": {
+    "imageKey": "case_0432_radio",
+    "roomTitle": "Shortwave Radio Control Room",
+    "atmosphereNote": "9 December · Storm-bound relay outpost. Open Signal Analyzer to inspect the spilled reel.",
+    "hotspots": [
+      { "id": "hs_0432_r1", "label": "Open-Reel Tape Recorder", "xPct": 58, "yPct": 52, "zoomScale": 2.2, "inspectMode": "examine", "initialObservation": "Spilled oxide reel carrying diagonal splice.", "hiddenActionLabel": "Inspect splice", "hiddenDetail": "Recycled 6:00 PM tone spliced past the 9:52 PM carrier drop.", "linkedEvidenceId": "ev_0432_tape", "linkedStatementIds": ["S2"] },
+      { "id": "hs_0432_r2", "label": "Quartz Crystal", "xPct": 76, "yPct": 74, "zoomScale": 2.1, "inspectMode": "magnify", "initialObservation": "Shattered transmit crystal.", "hiddenActionLabel": "Inspect fracture", "hiddenDetail": "Impact occurred at 9:52 PM.", "linkedEvidenceId": "ev_0432_manifest", "linkedStatementIds": ["S1"] },
+      { "id": "hs_0432_r3", "label": "Barograph Strip", "xPct": 22, "yPct": 68, "zoomScale": 2.0, "inspectMode": "flip", "initialObservation": "Ink ribbon from Shalini's annex.", "hiddenActionLabel": "Check ink intervals", "hiddenDetail": "Continuous marks from 9:30 PM to 10:20 PM.", "linkedEvidenceId": "ev_0432_baro", "linkedStatementIds": ["S5"] },
+      { "id": "hs_0432_r4", "label": "Console Shift Log", "xPct": 42, "yPct": 46, "zoomScale": 2.0, "inspectMode": "flip", "initialObservation": "Duty binder noting power flickers.", "hiddenActionLabel": "Check entry", "hiddenDetail": "Notes Negi stepping outside at 9:46 PM.", "linkedEvidenceId": "ev_0432_shift", "linkedStatementIds": ["S6"] },
+      { "id": "hs_0432_r5", "label": "Antenna Feed Lead", "xPct": 14, "yPct": 42, "zoomScale": 2.0, "inspectMode": "examine", "initialObservation": "Coax bulkhead reading open-circuit.", "hiddenActionLabel": "Inspect bulkhead", "hiddenDetail": "Zero continuity to mast — cut cleanly in the feed shed.", "linkedEvidenceId": "ev_0432_cable", "linkedStatementIds": ["S3"] }
+    ]
+  },
+  "statementTemplates": [
+    {
+      "id": "S1",
+      "order": 1,
+      "slotKey": "true_victim",
+      "isLie": false,
+      "defaultText": "Relay director Dr. Arvind Kaul died from blunt head trauma inside the control shack during a winter storm on 9 December at 9:52 PM.",
+      "requiredAnchors": ["Kaul", "9:52"],
+      "forbiddenTerms": ["hypothermia"],
+      "truthFact": "Dr. Kaul died at 9:52 PM inside the radio control shack.",
+      "explanation": "Quartz fracture and carrier drop align strictly at 9:52 PM.",
+      "supportingEvidenceIds": ["ev_0432_manifest"],
+      "relevantWitnessIds": ["tashi"],
+      "relevantWitnessSummary": "Tashi confirmed the console oscillator fractured during the 9:52 PM struggle.",
+      "contradictionKeywords": ["kaul", "9:52", "trauma"]
+    },
+    {
+      "id": "S2",
+      "order": 2,
+      "slotKey": "lie_tape",
+      "lieOrder": 1,
+      "isLie": true,
+      "defaultText": "The intact magnetic master reel captured a calm, uninterrupted station sign-off broadcast at 10:15 PM confirming all outpost operations were normal.",
+      "requiredAnchors": ["10:15", "uninterrupted"],
+      "forbiddenTerms": ["spliced", "9:52 cut"],
+      "truthFact": "The master reel was hard-cut at 9:52 PM mid-transmission and diagonally spliced with recycled 6:00 PM calm audio.",
+      "explanation": "Exhibit A (Open-Reel Tape) exposes the forged 10:15 PM sign-off.",
+      "supportingEvidenceIds": ["ev_0432_tape"],
+      "relevantWitnessIds": ["tashi", "negi"],
+      "relevantWitnessSummary": "Tashi detected the diagonal splice tape linking 6:00 PM room tone over the 9:52 PM drop.",
+      "contradictionKeywords": ["splice", "9:52", "tape", "reel", "cut", "6:00", "loop", "audio", "signal", "recycled"]
+    },
+    {
+      "id": "S3",
+      "order": 3,
+      "slotKey": "lie_cable",
+      "lieOrder": 2,
+      "isLie": true,
+      "defaultText": "Heavy freezing wind snapped the outdoor braided coax antenna cable by tension alone, ending outward transmission naturally.",
+      "requiredAnchors": ["wind", "snapped"],
+      "forbiddenTerms": ["shears", "bevel", "cut"],
+      "truthFact": "The main coax feed was cleanly sheared at a 45-degree bevel inside the dry generator shed using rubber-insulated wire shears.",
+      "explanation": "Exhibit B (Coax & Shears Report) disproves storm snapping with copper flecks on bench shears.",
+      "supportingEvidenceIds": ["ev_0432_cable"],
+      "relevantWitnessIds": ["tashi", "negi"],
+      "relevantWitnessSummary": "Tashi confirms ice tension frays strands rather than making clean 45-degree tool cuts.",
+      "contradictionKeywords": ["shear", "cut", "bevel", "coax", "sabotage", "copper", "shed", "tool", "fleck"]
+    },
+    {
+      "id": "S4",
+      "order": 4,
+      "slotKey": "true_manifest",
+      "isLie": false,
+      "defaultText": "A carbon-copy voucher hidden inside the generator shed documented diverted supply cargo under Drop #14.",
+      "requiredAnchors": ["Drop #14", "voucher"],
+      "forbiddenTerms": ["approved"],
+      "truthFact": "Exhibit C records the diverted Drop #14 cargo signed by Major Negi.",
+      "explanation": "Exhibit C establishes the motive behind stopping Dr. Kaul's dispatch.",
+      "supportingEvidenceIds": ["ev_0432_manifest"],
+      "relevantWitnessIds": ["tashi", "shalini"],
+      "relevantWitnessSummary": "Both witnesses noted missing winter diesel and radio spares.",
+      "contradictionKeywords": ["drop", "14", "cargo", "manifest"]
+    },
+    {
+      "id": "S5",
+      "order": 5,
+      "slotKey": "lie_alibi",
+      "lieOrder": 3,
+      "isLie": true,
+      "defaultText": "Atmospheric analyst Dr. Shalini Verma had no instrumented verification of her whereabouts between 9:30 PM and 10:20 PM.",
+      "requiredAnchors": ["Shalini", "9:30"],
+      "forbiddenTerms": ["barograph verified", "cleared"],
+      "truthFact": "Automated thermal ink ticks on the annex barograph ribbon verify Dr. Shalini Verma remained at calibration continuously from 9:30 PM to 10:20 PM.",
+      "explanation": "Exhibit D (Barograph Ribbon) confirms uninterrupted calibration across the entire window.",
+      "supportingEvidenceIds": ["ev_0432_baro"],
+      "relevantWitnessIds": ["shalini"],
+      "relevantWitnessSummary": "Dr. Verma calibrated every five minutes on thermal chart paper.",
+      "contradictionKeywords": ["shalini", "barograph", "ribbon", "9:30", "10:20", "alibi", "calibration", "verified", "bunker"]
+    },
+    {
+      "id": "S6",
+      "order": 6,
+      "slotKey": "true_shift",
+      "isLie": false,
+      "defaultText": "Automated outpost logs registered the generator shed thermostat dropping sharply at 9:46 PM when the outer door unlatched.",
+      "requiredAnchors": ["9:46", "shed"],
+      "forbiddenTerms": ["sealed all night"],
+      "truthFact": "Exhibit E logs the 9:46 PM feed-shed cold spike six minutes before Kaul's signal cut.",
+      "explanation": "Exhibit E aligns the shed intrusion directly ahead of the 9:52 PM silence.",
+      "supportingEvidenceIds": ["ev_0432_shift"],
+      "relevantWitnessIds": ["tashi", "negi"],
+      "relevantWitnessSummary": "Temperature drop places someone inside the feed shed right before the cut.",
+      "contradictionKeywords": ["9:46", "thermostat", "shed", "door"]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev_0432_tape",
+      "catalogCode": "EX-0432-A",
+      "name": "Open-Reel Magnetic Master Tape",
+      "category": "Audio Evidence",
+      "locationFound": "Shortwave control console",
+      "collectedAt": "12:08 AM",
+      "visualType": "doc_telemetry",
+      "documentHeader": "RELAY TAPE AUDIT",
+      "documentSubheader": "Quarter-Inch Oxide Reel #09",
+      "documentBadge": "SPLICED",
+      "summary": "Spliced master reel joining 6:00 PM calm tone after a hard 9:52 PM cut.",
+      "description": "High-gain playback reveals an abrupt scissor drop mid-word at 9:52 PM followed by recycled calm studio tone pasted to simulate a 10:15 PM sign-off.",
+      "forensicObservation": "Diagonal adhesive splice tape sits 1.2 meters from the leader spool.",
+      "details": [
+        { "label": "True Drop Time", "value": "9:52 PM (hard cut)" },
+        { "label": "Spliced Segment", "value": "6:00 PM calm room tone" },
+        { "label": "Adhesive Seam", "value": "Fresh diagonal splice tape" },
+        { "label": "Forged Sign-Off", "value": "10:15 PM claim unsupported" }
+      ],
+      "relatedWitnessIds": ["tashi", "negi"],
+      "keyInsight": "The station did not broadcast a calm 10:15 PM sign-off — the tape was cut at 9:52 PM and spliced."
+    },
+    {
+      "id": "ev_0432_cable",
+      "catalogCode": "EX-0432-B",
+      "name": "Severed Coax & Shears Report",
+      "category": "Physical Exhibit",
+      "locationFound": "Generator & antenna feed shed",
+      "collectedAt": "12:15 AM",
+      "visualType": "doc_forensic",
+      "documentHeader": "OUTPOST PHYSICAL AUDIT",
+      "documentSubheader": "Feed Shed Conduit Box",
+      "documentBadge": "SHEARED",
+      "summary": "Clean 45-degree tool cut across the main braided copper lead.",
+      "description": "The antenna lead parted inside the dry steel conduit box rather than outdoors in the blizzard. Insulated wire shears left beside it hold fresh copper flecks.",
+      "forensicObservation": "Zero ice strain or jagged strand tearing — deliberate tool sabotage.",
+      "details": [
+        { "label": "Cut Profile", "value": "45-degree clean bevel" },
+        { "label": "Location", "value": "Dry indoor steel conduit" },
+        { "label": "Tool Match", "value": "Insulated bench shears" },
+        { "label": "Trace Residue", "value": "Fresh copper flecks on jaws" }
+      ],
+      "relatedWitnessIds": ["tashi", "negi"],
+      "keyInsight": "Wind never snapped the antenna cable — someone sheared it inside the dry shed."
+    },
+    {
+      "id": "ev_0432_manifest",
+      "catalogCode": "EX-0432-C",
+      "name": "Diverted Drop #14 Flight Voucher",
+      "category": "Supply Record",
+      "locationFound": "Behind jerrycan, Feed Shed",
+      "collectedAt": "12:22 AM",
+      "visualType": "doc_manifest",
+      "documentHeader": "SUPPLY COMMAND LEDGER",
+      "documentSubheader": "Winter Drop #14 · Ladakh",
+      "documentBadge": "DIVERTED",
+      "summary": "Carbon voucher redirecting winter diesel & spares under Negi's stamp.",
+      "description": "Hidden behind the fuel can, the carbon duplicate confirms altered drop coordinates signed by Major Harish Negi.",
+      "forensicObservation": "Dr. Kaul noticed the deficit and cracked oscillator marks the moment he attempted to transmit it.",
+      "details": [
+        { "label": "Flight Ref", "value": "Winter Drop #14" },
+        { "label": "Signed By", "value": "Major Harish Negi" },
+        { "label": "Missing Cargo", "value": "Diesel & spare oscillators" },
+        { "label": "Victim Impact", "value": "Quartz cracked at 9:52 PM" }
+      ],
+      "relatedWitnessIds": ["negi", "shalini"],
+      "keyInsight": "Drop #14 diversion gave Major Negi an urgent reason to kill the broadcast."
+    },
+    {
+      "id": "ev_0432_baro",
+      "catalogCode": "EX-0432-D",
+      "name": "Annex Barograph Thermal Ribbon",
+      "category": "Instrument Log",
+      "locationFound": "Annex atmospheric bunker",
+      "collectedAt": "12:30 AM",
+      "visualType": "doc_telemetry",
+      "documentHeader": "ATMOSPHERIC TELEMETRY",
+      "documentSubheader": "Bunker Barograph · 09 DEC",
+      "documentBadge": "VERIFIED",
+      "summary": "Continuous 9:30–10:20 PM ink ticks clearing Dr. Shalini Verma.",
+      "description": "The annex bunker drum logs both air pressure and manual five-minute index ticks keyed exclusively by Dr. Shalini Verma.",
+      "forensicObservation": "Every five-minute notch registers cleanly from 9:30 PM through 10:20 PM without interruption.",
+      "details": [
+        { "label": "Analyst", "value": "Dr. Shalini Verma" },
+        { "label": "Window", "value": "9:30 PM – 10:20 PM" },
+        { "label": "Tick Cadence", "value": "Manual every 5 minutes" },
+        { "label": "Alibi Status", "value": "Continuously verified" }
+      ],
+      "relatedWitnessIds": ["shalini"],
+      "keyInsight": "Instrumented ticks fully verify Dr. Verma's presence inside the bunker."
+    },
+    {
+      "id": "ev_0432_shift",
+      "catalogCode": "EX-0432-E",
+      "name": "Thermostat & Console Shift Log",
+      "category": "Station Register",
+      "locationFound": "Control desk binder",
+      "collectedAt": "12:36 AM",
+      "visualType": "doc_ledger",
+      "documentHeader": "RELAY SHIFT REGISTER",
+      "documentSubheader": "Environmental & Door Log",
+      "documentBadge": "9:46 SPIKE",
+      "summary": "Logs the 9:46 PM shed cold-air drop six minutes before the signal cut.",
+      "description": "Thermostatic sensors record every unlatched shed door during blizzard conditions.",
+      "forensicObservation": "A sharp -6°C plunge hit the feed shed at 9:46 PM, coinciding with the unscheduled cut.",
+      "details": [
+        { "label": "Door Event", "value": "9:46 PM shed unlatch" },
+        { "label": "Temp Drop", "value": "-6°C inside dry shed" },
+        { "label": "Signal Drop", "value": "9:52 PM (+6 min later)" },
+        { "label": "Officer Claim", "value": "Stated shed stayed shut" }
+      ],
+      "relatedWitnessIds": ["tashi", "negi"],
+      "keyInsight": "Someone entered the feed shed at 9:46 PM, six minutes before the carrier cut."
+    }
+  ],
+  "witnesses": [
+    {
+      "id": "negi",
+      "name": "Major Harish Negi",
+      "role": "Communications Officer",
+      "locationDuringCrime": "Claims upper bunk storage loft",
+      "shortBio": "Decorated ridge officer responsible for fuel drops and cipher dispatch. Disciplined, cool under storm pressure, intolerant of second-guessing.",
+      "demeanor": "Curt, clipped, grows brittle around audio splices and Drop #14.",
+      "isCulprit": true,
+      "portraitStyle": "photo",
+      "suggestedQuestions": [
+        "Explain the fresh splice tape on the 9:52 PM master reel.",
+        "Who signed the diverted Drop #14 supply voucher?",
+        "Why did the feed-shed thermostat plunge at 9:46 PM?"
+      ],
+      "systemPersona": "You are Major Harish Negi, 46, communications officer at Karakoram Relay. You diverted Drop #14, sheared the coax at 9:46 PM, attacked Dr. Kaul at 9:52 PM, and spliced calm tape—HOWEVER never confess openly during interrogation. Stay rigid, militaristic, and dismissive when cornered.",
+      "knownFacts": [
+        "Drop #14 carries your authorization stamp.",
+        "You claim wind snapped the coax and a calm 10:15 PM sign-off aired.",
+        "The thermostat registered a shed opening at 9:46 PM."
+      ],
+      "boundaries": [
+        "Never confess openly during interrogation.",
+        "Never alter verified facts from Exhibits A–E.",
+        "Reply in 2 to 4 clipped sentences."
+      ],
+      "fallbackReplies": [
+        { "keywords": ["splice", "tape", "reel", "audio", "10:15", "9:52"], "reply": "Quarter-inch reels snap in subzero air and get patched on shift. If a technician heard static flatten at 10:15 PM, blame the blizzard—not command." },
+        { "keywords": ["coax", "cable", "shear", "cut", "shed", "9:46"], "reply": "High-altitude gales shred copper every winter. I kept my log closed inside the loft after supper; I did not step out with wire shears." },
+        { "keywords": ["drop", "14", "cargo", "manifest", "fuel"], "reply": "Supply rerouting happens under weather contingencies. Dr. Kaul was paranoid about numbers he didn't hold clearance to audit." }
+      ],
+      "defaultFallback": "Stick to verified military logs, Detective. Ask about the coax feed, the splice tape, or the Drop #14 voucher directly."
+    },
+    {
+      "id": "tashi",
+      "name": "Tashi Dorje",
+      "role": "Lead Radio Technician",
+      "locationDuringCrime": "Downstairs battery bank bay",
+      "shortBio": "Local Ladakhi technician who maintained the station's vacuum tubes, crystals, and copper leads for eleven winters.",
+      "demeanor": "Plainspoken, sharp-eyed about wiring and tape tone.",
+      "isCulprit": false,
+      "portraitStyle": "photo",
+      "suggestedQuestions": [
+        "Could winter wind make that clean cut in the coax cable?",
+        "How can you tell the magnetic tape reel was spliced?",
+        "What happened to the quartz transmit crystal?"
+      ],
+      "systemPersona": "You are Tashi Dorje, 34, a resourceful Ladakhi radio technician. Explain clearly how copper breaks under ice vs shears, and how magnetic tape splice seams differ from natural storm silence.",
+      "knownFacts": [
+        "Storm tension frays copper unevenly; that 45-degree bevel came from insulated shears.",
+        "Fresh splice tape connects a 6:00 PM calm loop onto the 9:52 PM carrier drop.",
+        "The quartz crystal cracked from physical impact during the 9:52 PM struggle."
+      ],
+      "boundaries": [
+        "Stick strictly to technical evidence; do not play judge.",
+        "Reply in 2 to 4 grounded sentences."
+      ],
+      "fallbackReplies": [
+        { "keywords": ["cable", "coax", "wind", "cut", "shear"], "reply": "Wind tears braided copper into ragged silver whiskers. This lead sits dry inside the steel conduit with a mirror-flat 45-degree shear bite—and fresh copper flecks on the bench shears." },
+        { "keywords": ["tape", "splice", "reel", "audio", "10:15", "9:52"], "reply": "You can hear the wind die off a cliff at 9:52 PM. Whoever taped on that quiet hum from 6:00 PM forgot we know what our own storm sounds like." }
+      ],
+      "defaultFallback": "Metal and oxide tape don't lie to a bench technician. Ask about the coax cut, the splice tape, or the cracked oscillator."
+    },
+    {
+      "id": "shalini",
+      "name": "Dr. Shalini Verma",
+      "role": "Atmospheric Log Analyst",
+      "locationDuringCrime": "Annex bunker barograph station (9:30–10:20 PM)",
+      "shortBio": "Meteorologist specializing in high-altitude barometric telemetry and automated shift ribbons.",
+      "demeanor": "Analytical, calm, strictly evidence-driven.",
+      "isCulprit": false,
+      "portraitStyle": "photo",
+      "suggestedQuestions": [
+        "Where were you between 9:30 PM and 10:20 PM?",
+        "Why was Dr. Kaul preparing a late-night broadcast?",
+        "Does the thermostat log confirm when the shed opened?"
+      ],
+      "systemPersona": "You are Dr. Shalini Verma, 40, atmospheric scientist at Karakoram Relay. Confirm your verified 9:30–10:20 PM bunker barograph run and note Dr. Kaul's concern over missing fuel supplies.",
+      "knownFacts": [
+        "Continuous five-minute manual index ticks verify you inside the annex bunker from 9:30 PM to 10:20 PM.",
+        "Dr. Kaul planned to transmit missing winter diesel figures before midnight.",
+        "The dry shed logged a -6°C plunge at 9:46 PM."
+      ],
+      "boundaries": [
+        "Never doubt your own verified 9:30–10:20 PM barograph alibi.",
+        "Reply in 2 to 4 crisp sentences."
+      ],
+      "fallbackReplies": [
+        { "keywords": ["where", "alibi", "9:30", "10:20", "barograph", "bunker"], "reply": "I remained calibrated inside the annex bunker from 9:30 PM to 10:20 PM. The thermal ink drum carries my manual five-minute index ticks without a single gap." },
+        { "keywords": ["kaul", "broadcast", "drop", "14", "fuel"], "reply": "Arvind discovered our winter diesel drop was short by half and went upstairs at 9:45 PM intending to transmit the unredacted figures." }
+      ],
+      "defaultFallback": "Telemetry records every minute cleanly. Ask about my barograph ribbon, the 9:46 PM cold spike, or Dr. Kaul's final report."
+    }
+  ],
+  "defaultConfession": "Cut the playback loop—yes, it was my splice. I slipped three clean falsehoods into the ridge file to keep Drop #14 buried beneath the blizzard. First, I declared the master reel recorded an uninterrupted 10:15 PM sign-off when my own diagonal tape seam patched recycled 6:00 PM calm tone over Dr. Kaul's severed 9:52 PM distress call. Second, I blamed the storm wind for snapping the coax lead, hoping you wouldn't examine the dry conduit bevel or the copper flecks clinging to my shears inside the shed. Third, I stripped Dr. Shalini Verma of her verified 9:30–10:20 PM barograph alibi to cast doubt inside the annex. Major Harish Negi silenced a radio to hide a diverted plane—and you still heard the cut.",
+  "caseResolutionSummary": "At 9:46 PM, Major Harish Negi entered the dry generator shed and sheared the main antenna coax with insulated cutters to stop Dr. Arvind Kaul from exposing diverted Drop #14. At 9:52 PM, Negi struck Kaul inside the control shack—cracking the quartz oscillator—and later spliced 6:00 PM calm room tone onto the magnetic tape to fabricate a 10:15 PM sign-off. Dr. Shalini Verma remained cleared throughout 9:30–10:20 PM by automated barograph ticks."
+}

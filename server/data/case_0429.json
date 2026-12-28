@@ -1,0 +1,1227 @@
+{
+  "caseId": "case_0429",
+  "levelNumber": 3,
+  "difficulty": "Hard",
+  "unlockRequiresCaseId": "case_0428",
+  "coverAssetKey": "case_0429",
+  "caseNumber": "0429",
+  "caseTitle": "The Vanishing Witness",
+  "subtitle": "Kanyakumari Observatory · Cyclone Archive",
+  "location": "Cape Maritime Observatory & Cliff Archive, Kanyakumari",
+  "date": "3 December · 11:40 PM",
+  "victim": {
+    "name": "Dr. Meenakshi Iyer",
+    "age": 58,
+    "occupation": "Chief Maritime Cartographer",
+    "timeOfDeathLabel": "10:50 PM (vanished · recovered safely post-audit)",
+    "causeSummary": "Deliberately lured and locked inside the north cistern room during a staged beacon blackout to suppress her forged-salvage dossier."
+  },
+  "culprit": {
+    "witnessId": "raghav",
+    "name": "Raghavendra Varma",
+    "role": "Deputy Curator",
+    "motive": "Sought to destroy Meenakshi's audited salvage ledger proving forged ship-manifest dates before morning harbor inspection."
+  },
+  "briefDescription": "When a December cyclone sheared across the southern cliff observatory, whistleblower Dr. Meenakshi Iyer vanished from the upper Lantern Gallery along with her salvage dossier. The official narrative paints a voluntary flight into the raging tide—yet three carefully engineered falsehoods conceal how darkness, a missing key, and a phantom radio voice hid her inside the headland itself.",
+  "objectives": [
+    "Examine all five maritime, electrical, and radio exhibits.",
+    "Cross-examine Captain Thomas Nair, Raghavendra Varma, and Ananya Bose.",
+    "Identify the exact three lies buried inside the narrator's storm briefing.",
+    "Back each lie with its matching physical or triangulation exhibit."
+  ],
+  "introNote": "A storm hides footprints in wet granite, never in breaker fuses or radio bearings.",
+  "establishedTruth": [
+    "The main cliff observatory beacon stayed dark from 10:44 PM to 11:02 PM during the cyclone.",
+    "Backup generator breaker G-2 was tripped manually offline at 10:43 PM and restored only at 11:02 PM.",
+    "Captain Nair's dry wall safe wax seal stayed intact; the missing copper vault key from the chartroom pegboard left grease inside the north cistern hatch lock.",
+    "No motorized boat or ferry departed the rocky jetty after 9:55 PM due to gale warnings.",
+    "The 10:52 PM Channel 16 radio broadcast originated from inland Relay #02 in the Curator's Office via a spliced cassette loop, staged by Deputy Curator Raghavendra Varma."
+  ],
+  "timelineEvents": [
+    {
+      "id": "tl_0429_1",
+      "timeLabel": "9:55 PM",
+      "minutesFromStart": 0,
+      "title": "Harbor Jetty Closed",
+      "description": "Coast Guard suspended all boat and dinghy departures under red cyclone warnings.",
+      "source": "Exhibit E · Harbor & Audit Log",
+      "relatedEvidenceIds": [
+        "ev_salvage_ledger"
+      ],
+      "relatedStatementIds": [
+        "S4"
+      ]
+    },
+    {
+      "id": "tl_0429_2",
+      "timeLabel": "10:43 PM",
+      "minutesFromStart": 48,
+      "title": "Backup Breaker G-2 Tripped",
+      "description": "Electrical strip records manual shutoff of the auxiliary generator switch.",
+      "source": "Exhibit A · Breaker Strip",
+      "relatedEvidenceIds": [
+        "ev_breaker_strip"
+      ],
+      "relatedStatementIds": [
+        "S2"
+      ]
+    },
+    {
+      "id": "tl_0429_3",
+      "timeLabel": "10:44 PM",
+      "minutesFromStart": 49,
+      "title": "Cliff Beacon Goes Dark",
+      "description": "Primary lighthouse beam failed, plunging the courtyard and north path into darkness.",
+      "source": "Exhibit A · Breaker Strip",
+      "relatedEvidenceIds": [
+        "ev_breaker_strip"
+      ],
+      "relatedStatementIds": [
+        "S1"
+      ]
+    },
+    {
+      "id": "tl_0429_4",
+      "timeLabel": "10:45 PM",
+      "minutesFromStart": 50,
+      "title": "Cistern Corridor Door Opened",
+      "description": "Chartroom latch counter logged passage toward the north cistern locker room.",
+      "source": "Exhibit D · Cistern Latch Log",
+      "relatedEvidenceIds": [
+        "ev_cistern_log"
+      ],
+      "relatedStatementIds": [
+        "S3"
+      ]
+    },
+    {
+      "id": "tl_0429_5",
+      "timeLabel": "10:50 PM",
+      "minutesFromStart": 55,
+      "title": "Witness Last Seen Above Stairs",
+      "description": "Meenakshi's oilskin coat remained hung dry inside; her ledger satchel vanished.",
+      "source": "Exhibit B · Key & Seal Report",
+      "relatedEvidenceIds": [
+        "ev_key_wax"
+      ],
+      "relatedStatementIds": [
+        "S5"
+      ]
+    },
+    {
+      "id": "tl_0429_6",
+      "timeLabel": "10:52 PM",
+      "minutesFromStart": 57,
+      "title": "Channel 16 Transmission Logged",
+      "description": "A calm departure voice broadcast was captured and direction-found to inland Relay #02.",
+      "source": "Exhibit C · VHF Triangulation",
+      "relatedEvidenceIds": [
+        "ev_vhf_log"
+      ],
+      "relatedStatementIds": [
+        "S6"
+      ]
+    },
+    {
+      "id": "tl_0429_7",
+      "timeLabel": "11:00 PM",
+      "minutesFromStart": 65,
+      "title": "Cistern Corridor Door Closed",
+      "description": "Fifteen minutes after opening, the north latch clicked shut back toward the chartroom.",
+      "source": "Exhibit D · Cistern Latch Log",
+      "relatedEvidenceIds": [
+        "ev_cistern_log"
+      ],
+      "relatedStatementIds": [
+        "S3"
+      ]
+    },
+    {
+      "id": "tl_0429_8",
+      "timeLabel": "11:02 PM",
+      "minutesFromStart": 67,
+      "title": "Generator & Beacon Restored",
+      "description": "Auxiliary power and the primary cliff lantern returned together after 19 dark minutes.",
+      "source": "Exhibit A · Breaker Strip",
+      "relatedEvidenceIds": [
+        "ev_breaker_strip"
+      ],
+      "relatedStatementIds": [
+        "S1",
+        "S2"
+      ]
+    }
+  ],
+  "hintTemplates": {
+    "S2": "Inspect the auxiliary generator breaker strip in Exhibit A — verify whether the backup kicked on automatically or stayed offline.",
+    "S3": "Exhibit B compares two keys and a wax seal: check whether Captain Nair's safe was ever opened or if another metal key moved.",
+    "S6": "Examine the VHF direction-finding bearing in Exhibit C to see whether the 10:52 PM radio signal truly came from the rocky jetty."
+  },
+  "crimeScene": {
+    "imageKey": "case_0429",
+    "roomTitle": "Cape Observatory Chartroom & Gallery",
+    "atmosphereNote": "3 December · Cyclone night outage. Examine switchgear, seals, and signal gear before accepting the vanishing theory.",
+    "hotspots": [
+      {
+        "id": "hs_0429_breaker",
+        "label": "Switchgear Cabinet & Drum",
+        "xPct": 10,
+        "yPct": 50,
+        "zoomScale": 2.1,
+        "inspectMode": "magnify",
+        "initialObservation": "Iron electrical cabinet housing auxiliary diesel breaker G-2 beside its thermal ink recording drum.",
+        "hiddenActionLabel": "Unroll thermal outage chart",
+        "hiddenDetail": "Zero lightning surge tripped the circuit. Manual toggle grease marks a deliberate shutoff at 10:43 PM, staying flat at 0.0 kW until 11:02 PM.",
+        "linkedEvidenceId": "ev_breaker_strip",
+        "linkedStatementIds": [
+          "S1",
+          "S2"
+        ]
+      },
+      {
+        "id": "hs_0429_safe",
+        "label": "Wax-Sealed Safe & Pegboard",
+        "xPct": 36,
+        "yPct": 48,
+        "zoomScale": 2.1,
+        "inspectMode": "examine",
+        "initialObservation": "Captain Nair's steel wall safe hangs beside the chartroom key pegboard. One hook stands starkly empty.",
+        "hiddenActionLabel": "Inspect crimson wax seal",
+        "hiddenDetail": "The brittle crimson wax seal is completely unbroken — the iron ring key never left the safe. Only the copper vault key is missing from the pegboard.",
+        "linkedEvidenceId": "ev_key_wax",
+        "linkedStatementIds": [
+          "S3"
+        ]
+      },
+      {
+        "id": "hs_0429_coat",
+        "label": "Yellow Oilskin Raincoat",
+        "xPct": 59,
+        "yPct": 48,
+        "zoomScale": 1.9,
+        "inspectMode": "examine",
+        "initialObservation": "Dr. Meenakshi Iyer's heavy cyclone raincoat hangs vertically behind the chart table.",
+        "hiddenActionLabel": "Check fabric moisture",
+        "hiddenDetail": "Bone dry along hem and shoulders. No one stepped into twelve-foot surf and gale rain without taking this coat.",
+        "linkedEvidenceId": "ev_key_wax",
+        "linkedStatementIds": [
+          "S5"
+        ]
+      },
+      {
+        "id": "hs_0429_ledger",
+        "label": "Salvage Ledgers & Charts",
+        "xPct": 57,
+        "yPct": 78,
+        "zoomScale": 2,
+        "inspectMode": "flip",
+        "initialObservation": "Stacked leather salvage ledgers and unrolled coastal maps rest under the warm brass lamp.",
+        "hiddenActionLabel": "Compare red-ink audit pages",
+        "hiddenDetail": "Three backdated salvage permits bear Deputy Curator R. Varma's counter-stamp, alongside harbor records proving zero boats departed after 9:55 PM.",
+        "linkedEvidenceId": "ev_salvage_ledger",
+        "linkedStatementIds": [
+          "S4"
+        ]
+      },
+      {
+        "id": "hs_0429_radio",
+        "label": "VHF Radio & Cassette Deck",
+        "xPct": 72,
+        "yPct": 62,
+        "zoomScale": 2.2,
+        "inspectMode": "examine",
+        "initialObservation": "An amber-dial marine radio console sits right next to an open magnetic cassette tape deck.",
+        "hiddenActionLabel": "Review VHF direction bearing",
+        "hiddenDetail": "Both headland antennas traced the 10:52 PM Channel 16 call to inland Relay #02 in the Curator's Office — complete with a 0.4s tape splice pop.",
+        "linkedEvidenceId": "ev_vhf_log",
+        "linkedStatementIds": [
+          "S6"
+        ]
+      },
+      {
+        "id": "hs_0429_cistern",
+        "label": "Iron-Latched Cistern Door",
+        "xPct": 89,
+        "yPct": 52,
+        "zoomScale": 2,
+        "inspectMode": "examine",
+        "initialObservation": "A heavy timber storm door leads down into the damp arched north cistern corridor.",
+        "hiddenActionLabel": "Inspect lock & latch tally",
+        "hiddenDetail": "Copper grease coats the hatch tumblers, and the brass counter logged opening at 10:45 PM and closing at 11:00 PM — squarely inside the blackout.",
+        "linkedEvidenceId": "ev_cistern_log",
+        "linkedStatementIds": [
+          "S3"
+        ]
+      }
+    ]
+  },
+  "scannerLinks": [
+    {
+      "statementId": "S2",
+      "evidenceId": "ev_breaker_strip",
+      "clue": "EX-0429-A tracks the exact minute auxiliary breaker G-2 cut out and returned."
+    },
+    {
+      "statementId": "S3",
+      "evidenceId": "ev_key_wax",
+      "clue": "EX-0429-B tests the safe's wax seal against the missing pegboard key's grease mark."
+    },
+    {
+      "statementId": "S6",
+      "evidenceId": "ev_vhf_log",
+      "clue": "EX-0429-C plots the geographic origin of the 10:52 PM Channel 16 broadcast."
+    },
+    {
+      "statementId": "S4",
+      "evidenceId": "ev_salvage_ledger",
+      "clue": "EX-0429-E logs closed jetty traffic alongside the forged salvage dates motivating foul play."
+    }
+  ],
+  "statementTemplates": [
+    {
+      "id": "S1",
+      "order": 1,
+      "slotKey": "true_beacon_dark",
+      "isLie": false,
+      "defaultText": "The primary cliff observatory beacon remained completely dark between 10:44 PM and 11:02 PM during the height of the cyclone.",
+      "requiredAnchors": [
+        "10:44",
+        "11:02"
+      ],
+      "forbiddenTerms": [
+        "10:46 restored"
+      ],
+      "truthFact": "The main cliff beacon stayed extinguished from 10:44 PM until 11:02 PM.",
+      "explanation": "Confirmed by the harbor watch log and Exhibit A's master outage chart.",
+      "supportingEvidenceIds": [
+        "ev_breaker_strip"
+      ],
+      "relevantWitnessIds": [
+        "thomas"
+      ],
+      "relevantWitnessSummary": "Captain Thomas Nair recorded the 18-minute beam outage from the pier watchbox.",
+      "contradictionKeywords": [
+        "10:44",
+        "11:02",
+        "beacon",
+        "dark"
+      ]
+    },
+    {
+      "id": "S2",
+      "order": 2,
+      "slotKey": "lie_generator",
+      "lieOrder": 1,
+      "isLie": true,
+      "defaultText": "The auxiliary backup generator engaged automatically at 10:46 PM, flooding the stone courtyard in amber light within two minutes.",
+      "requiredAnchors": [
+        "10:46",
+        "generator"
+      ],
+      "forbiddenTerms": [
+        "10:43",
+        "19 minutes"
+      ],
+      "truthFact": "Backup breaker G-2 was manually tripped offline at 10:43 PM and stayed dead until 11:02 PM, creating 19 minutes of blackout.",
+      "explanation": "Exhibit A (Generator Breaker Strip) shows a deliberate manual shutoff at 10:43 PM and restoration only at 11:02 PM—never an automatic 10:46 PM restart.",
+      "supportingEvidenceIds": [
+        "ev_breaker_strip"
+      ],
+      "relevantWitnessIds": [
+        "thomas",
+        "ananya"
+      ],
+      "relevantWitnessSummary": "Ananya logged zero auxiliary load on the switchboard until 11:02 PM.",
+      "contradictionKeywords": [
+        "10:43",
+        "11:02",
+        "manual",
+        "g-2",
+        "breaker",
+        "offline",
+        "19",
+        "blackout",
+        "dead"
+      ],
+      "writtenContradictionAnchors": [
+        "10:43",
+        "g-2",
+        "manual",
+        "19 minutes",
+        "breaker"
+      ],
+      "writtenRejectTerms": [
+        "10:46"
+      ]
+    },
+    {
+      "id": "S3",
+      "order": 3,
+      "slotKey": "lie_vault_key",
+      "lieOrder": 2,
+      "isLie": true,
+      "defaultText": "The archive vault's iron ring key was forced out of Captain Nair's dry wall safe and later found abandoned beside the jetty rail.",
+      "requiredAnchors": [
+        "iron ring key",
+        "safe"
+      ],
+      "forbiddenTerms": [
+        "copper",
+        "intact"
+      ],
+      "truthFact": "Captain Nair's safe seal remained unbroken; the missing copper vault key from the chartroom pegboard left fresh grease inside the north cistern hatch lock.",
+      "explanation": "Exhibit B (Wax Seal & Key Impression) confirms the wall safe's red wax seal was intact, while the pegboard's copper key was used inside the cistern hatch.",
+      "supportingEvidenceIds": [
+        "ev_key_wax"
+      ],
+      "relevantWitnessIds": [
+        "thomas",
+        "raghav"
+      ],
+      "relevantWitnessSummary": "Captain Nair verified his safe's unbroken seal before the harbor patrol arrived.",
+      "contradictionKeywords": [
+        "copper",
+        "intact",
+        "wax",
+        "seal",
+        "pegboard",
+        "cistern",
+        "grease",
+        "unbroken",
+        "hatch"
+      ],
+      "writtenContradictionAnchors": [
+        "copper",
+        "wax seal",
+        "intact",
+        "pegboard",
+        "cistern hatch"
+      ],
+      "writtenRejectTerms": [
+        "forced out of captain nair"
+      ]
+    },
+    {
+      "id": "S4",
+      "order": 4,
+      "slotKey": "true_boats",
+      "isLie": false,
+      "defaultText": "Harbor Coast Guard logs recorded zero ferry departures or motorized dinghies leaving the rocky jetty after 9:55 PM.",
+      "requiredAnchors": [
+        "9:55",
+        "jetty"
+      ],
+      "forbiddenTerms": [
+        "10:55 departure"
+      ],
+      "truthFact": "All jetty sea traffic halted at 9:55 PM under gale warnings.",
+      "explanation": "Confirmed by Exhibit E (Harbor & Audit Log) and Captain Nair's pier watch register.",
+      "supportingEvidenceIds": [
+        "ev_salvage_ledger"
+      ],
+      "relevantWitnessIds": [
+        "thomas"
+      ],
+      "relevantWitnessSummary": "Captain Nair logged the harbor bar closure at 9:55 PM sharp.",
+      "contradictionKeywords": [
+        "9:55",
+        "jetty",
+        "ferry",
+        "coast guard"
+      ]
+    },
+    {
+      "id": "S5",
+      "order": 5,
+      "slotKey": "true_coat",
+      "isLie": false,
+      "defaultText": "Meenakshi's heavy oilskin raincoat hung completely dry on its hallway hook, while her sealed ledger satchel vanished from the locked desk.",
+      "requiredAnchors": [
+        "oilskin",
+        "satchel"
+      ],
+      "forbiddenTerms": [
+        "drenched on the jetty"
+      ],
+      "truthFact": "Her dry raincoat stayed inside the observatory while the whistleblower satchel disappeared.",
+      "explanation": "Recorded during the initial room sweep before the cistern search opened.",
+      "supportingEvidenceIds": [
+        "ev_key_wax",
+        "ev_salvage_ledger"
+      ],
+      "relevantWitnessIds": [
+        "ananya"
+      ],
+      "relevantWitnessSummary": "Ananya noted the bone-dry coat hanging untouched beside the gallery stair.",
+      "contradictionKeywords": [
+        "oilskin",
+        "dry",
+        "satchel",
+        "hook"
+      ]
+    },
+    {
+      "id": "S6",
+      "order": 6,
+      "slotKey": "lie_radio",
+      "lieOrder": 3,
+      "isLie": true,
+      "defaultText": "Dr. Meenakshi Iyer calmly broadcast a farewell radio message on Marine Channel 16 from the exposed jetty at 10:52 PM.",
+      "requiredAnchors": [
+        "10:52",
+        "Channel 16"
+      ],
+      "forbiddenTerms": [
+        "Relay #02",
+        "cassette"
+      ],
+      "truthFact": "The 10:52 PM Channel 16 signal originated from inland Curator's Office Relay #02, played off a spliced cassette loop rather than the jetty.",
+      "explanation": "Exhibit C (VHF Triangulation Log) plots the 10:52 PM bearing directly onto the inland Curator's Office relay box, with magnetic tape splice pops captured on harbor recording.",
+      "supportingEvidenceIds": [
+        "ev_vhf_log"
+      ],
+      "relevantWitnessIds": [
+        "ananya",
+        "raghav"
+      ],
+      "relevantWitnessSummary": "Junior hydrographer Ananya Bose confirmed the inland Relay #02 bearing and tape splice artifact.",
+      "contradictionKeywords": [
+        "relay",
+        "#02",
+        "cassette",
+        "loop",
+        "spliced",
+        "inland",
+        "office",
+        "triangulation",
+        "recorded",
+        "bearing"
+      ],
+      "writtenContradictionAnchors": [
+        "relay",
+        "cassette",
+        "spliced",
+        "inland",
+        "curator's office"
+      ],
+      "writtenRejectTerms": [
+        "from the exposed jetty"
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev_breaker_strip",
+      "catalogCode": "EX-0429-A",
+      "name": "Generator Breaker Strip",
+      "category": "Telemetry Chart",
+      "locationFound": "Basement switchgear cabinet, panel G-2",
+      "collectedAt": "11:18 PM",
+      "visualType": "doc_telemetry",
+      "documentHeader": "CAPE OBSERVATORY · SWITCHGEAR",
+      "documentSubheader": "Auxiliary Generator Circuit G-2",
+      "documentBadge": "RECORDED",
+      "summary": "Chart paper confirming manual shutoff of backup breaker G-2 at 10:43 PM and restoration only at 11:02 PM.",
+      "description": "Thermal ink drums chart both the main cliff lamp relay and auxiliary diesel circuit G-2 continuously. No lightning surge preceded the G-2 drop.",
+      "forensicObservation": "A flat zero-load trace spans 10:43 PM to 11:02 PM—19 continuous minutes of courtyard darkness. The trip lever bore manual toggle grease, refuting any claim that backup lighting returned at 10:46 PM.",
+      "details": [
+        {
+          "label": "Circuit Trip",
+          "value": "10:43 PM · Manual lever"
+        },
+        {
+          "label": "10:46 PM Output",
+          "value": "0.0 kW (dead offline)"
+        },
+        {
+          "label": "Power Restored",
+          "value": "11:02 PM exact"
+        },
+        {
+          "label": "Outage Duration",
+          "value": "19 min deliberate blackout"
+        }
+      ],
+      "relatedWitnessIds": [
+        "thomas",
+        "ananya"
+      ],
+      "keyInsight": "Backup breaker G-2 was switched off manually at 10:43 PM and stayed dead until 11:02 PM."
+    },
+    {
+      "id": "ev_key_wax",
+      "catalogCode": "EX-0429-B",
+      "name": "Wax Seal & Key Impression",
+      "category": "Forensic Exhibit",
+      "locationFound": "Captain's wall safe & north cistern hatch",
+      "collectedAt": "11:24 PM",
+      "visualType": "doc_forensic",
+      "documentHeader": "HARBOR FORENSICS · LOCK AUDIT",
+      "documentSubheader": "Safe Seal & Pegboard Key Check",
+      "documentBadge": "VERIFIED",
+      "summary": "Captain Nair's red wax safe seal remained intact while the chartroom's missing copper key left grease inside the cistern hatch.",
+      "description": "Patrol officers inspected both the sealed iron ring key box inside the harbor pilot's safe and the open chartroom pegboard holding auxiliary brass and copper maintenance keys.",
+      "forensicObservation": "The safe's brittle crimson wax seal was wholly unbroken with zero pry marks. Meanwhile, the missing copper vault key left fresh green-gold grease marks matching the tumblers of the north cistern locker hatch.",
+      "details": [
+        {
+          "label": "Captain's Safe Seal",
+          "value": "Intact crimson wax · unopened"
+        },
+        {
+          "label": "Iron Ring Key",
+          "value": "Confirmed still inside safe"
+        },
+        {
+          "label": "Missing Key",
+          "value": "Copper vault key (pegboard)"
+        },
+        {
+          "label": "Hatch Residue",
+          "value": "Copper grease in cistern lock"
+        }
+      ],
+      "relatedWitnessIds": [
+        "thomas",
+        "raghav"
+      ],
+      "keyInsight": "No iron key was stolen from the safe — the missing copper key unlocked the north cistern hatch."
+    },
+    {
+      "id": "ev_vhf_log",
+      "catalogCode": "EX-0429-C",
+      "name": "VHF Triangulation Log",
+      "category": "Radio Telemetry",
+      "locationFound": "Coastal radio desk, Tower Station B",
+      "collectedAt": "11:29 PM",
+      "visualType": "doc_telemetry",
+      "documentHeader": "MARITIME VHF · DIRECTION FINDER",
+      "documentSubheader": "Channel 16 Bearing · 10:52 PM",
+      "documentBadge": "TRACED",
+      "summary": "Triangulates the 10:52 PM departure broadcast to inland Curator's Office Relay #02 with cassette splice pops.",
+      "description": "Two headland directional antennas automatically plot bearing vectors whenever a transmission hits Marine Channel 16 during storm alerts.",
+      "forensicObservation": "Instead of pointing seaward to the rocky jetty, both vectors intersect directly over inland Relay #02 wired inside the Deputy Curator's office console. Audio replay revealed a 0.4-second magnetic cassette splice click right before the farewell sentence.",
+      "details": [
+        {
+          "label": "Transmission Time",
+          "value": "10:52 PM · Channel 16"
+        },
+        {
+          "label": "Jetty Bearing",
+          "value": "No signal detected"
+        },
+        {
+          "label": "Triangulated Origin",
+          "value": "Inland Relay #02 (Curator Office)"
+        },
+        {
+          "label": "Audio Artifact",
+          "value": "Magnetic cassette splice loop"
+        }
+      ],
+      "relatedWitnessIds": [
+        "ananya",
+        "raghav"
+      ],
+      "keyInsight": "The 10:52 PM radio call was a pre-recorded cassette relayed from the Deputy Curator's inland office."
+    },
+    {
+      "id": "ev_cistern_log",
+      "catalogCode": "EX-0429-D",
+      "name": "Chartroom & Cistern Latch Log",
+      "category": "Access Register",
+      "locationFound": "Lower north gallery brass counter",
+      "collectedAt": "11:33 PM",
+      "visualType": "doc_kitchen_log",
+      "documentHeader": "NORTH GALLERY · LATCH COUNTER",
+      "documentSubheader": "Cistern Corridor Door Activity",
+      "documentBadge": "LOGGED",
+      "summary": "Records movement from the chartroom into the north cistern corridor at 10:45 PM and back at 11:00 PM.",
+      "description": "The damp storm door joining the Deputy Curator's chartroom corridor to the north cistern locker clicks a numbered brass tally whenever cleared past the latch plate.",
+      "forensicObservation": "The door opened toward the cistern at 10:45 PM—two minutes after manual breaker shutoff—and clicked shut back toward the chartroom at 11:00 PM, two minutes before power returned. Raghavendra Varma's wet galoshes matched the limestone threshold.",
+      "details": [
+        {
+          "label": "10:45 PM",
+          "value": "Opened → North cistern hall"
+        },
+        {
+          "label": "11:00 PM",
+          "value": "Closed ← North cistern hall"
+        },
+        {
+          "label": "Duration",
+          "value": "15 min inside blackout window"
+        },
+        {
+          "label": "Boot Trace",
+          "value": "Limestone grit on Curator stairs"
+        }
+      ],
+      "relatedWitnessIds": [
+        "raghav",
+        "ananya"
+      ],
+      "keyInsight": "The cistern door was entered and exited squarely inside the 10:43–11:02 PM blackout."
+    },
+    {
+      "id": "ev_salvage_ledger",
+      "catalogCode": "EX-0429-E",
+      "name": "Harbor & Salvage Audit Ledger",
+      "category": "Case Dossier",
+      "locationFound": "Harbor Master desk & Deputy Curator drawer",
+      "collectedAt": "11:37 PM",
+      "visualType": "doc_dossier",
+      "documentHeader": "CAPE ARCHIVE · AUDIT EXTRACT",
+      "documentSubheader": "Jetty Closure & Salvage Discrepancies",
+      "documentBadge": "FILED",
+      "summary": "Confirms zero boat departures after 9:55 PM and flags altered cargo dates signed by Deputy Curator Varma.",
+      "description": "Duplicates of Meenakshi's whistleblower spreadsheet matched against the Coast Guard pier logbook.",
+      "forensicObservation": "All boats were lashed down at 9:55 PM under red cyclone warning. Meanwhile, red-ink annotations expose three backdated salvage permits bearing Deputy Curator Raghavendra Varma's counter-stamp—due for tribunal review at 8:00 AM.",
+      "details": [
+        {
+          "label": "Jetty Closure",
+          "value": "9:55 PM · zero boats departed"
+        },
+        {
+          "label": "Audited Permits",
+          "value": "3 backdated salvage manifests"
+        },
+        {
+          "label": "Counter-Stamp",
+          "value": "R. Varma · Deputy Curator"
+        },
+        {
+          "label": "Audit Hearing",
+          "value": "Scheduled 8:00 AM next morning"
+        }
+      ],
+      "relatedWitnessIds": [
+        "raghav",
+        "thomas"
+      ],
+      "keyInsight": "No boats left after 9:55 PM, and forged salvage stamps gave Varma urgent motive to silence Meenakshi."
+    }
+  ],
+  "witnesses": [
+    {
+      "id": "thomas",
+      "name": "Captain Thomas Nair",
+      "role": "Retired Harbor Pilot · Pier Watch",
+      "locationDuringCrime": "South pier watchbox (logged 9:55 PM closure)",
+      "shortBio": "A blunt salt-weathered navigator entrusted with the safe seal holding backup archive keys. Checks gauges before listening to rumors.",
+      "demeanor": "Direct, booming precision, unimpressed by dramatic stories.",
+      "portraitStyle": "photo",
+      "initials": "TN",
+      "accentHue": "#5f7a85",
+      "isCulprit": false,
+      "suggestedQuestions": [
+        "Did any boat leave the jetty after 9:55 PM?",
+        "Was your safe wax seal broken?",
+        "When did the courtyard lights actually return?"
+      ],
+      "systemPersona": "You are Captain Thomas Nair, a retired harbor pilot monitoring the south pier during the December cyclone. Speak plainly, referencing exact watch times, red wax seals, and breaker lights without listing all three lies together.",
+      "knownFacts": [
+        "No boats or dinghies left the jetty after 9:55 PM under red cyclone warning.",
+        "Your dry wall safe's crimson wax seal remained completely intact with the iron ring key still inside.",
+        "The cliff beacon and courtyard stayed completely dark from 10:44 PM until 11:02 PM—never relighting at 10:46 PM."
+      ],
+      "boundaries": [
+        "Do NOT list all three lies neatly or tell the player which statement IDs to mark.",
+        "Never break character or mention a game or ledger.",
+        "Keep responses 2–4 concise sentences."
+      ],
+      "fallbackReplies": [
+        {
+          "keywords": [
+            "safe",
+            "wax",
+            "seal",
+            "iron",
+            "key",
+            "copper"
+          ],
+          "reply": "My crimson wax seal on the wall safe never even cracked—that iron ring key is still sitting dry inside. If somebody unbolted the north cistern hatch, look at the empty hook on the chartroom pegboard where the copper key hangs."
+        },
+        {
+          "keywords": [
+            "generator",
+            "light",
+            "beacon",
+            "10:46",
+            "10:43",
+            "11:02",
+            "blackout"
+          ],
+          "reply": "Whoever claims the courtyard lit up at 10:46 PM wasn't staring through my rain gauge. The cliff went pitch black at 10:44 PM and stayed dead until 11:02 PM—panel G-2 didn't carry a spark for nineteen minutes."
+        },
+        {
+          "keywords": [
+            "boat",
+            "jetty",
+            "ferry",
+            "9:55",
+            "escape"
+          ],
+          "reply": "Every dinghy stayed lashed at 9:55 PM under red flag. Nobody put a hull across those rocks in twelve-foot surf."
+        }
+      ],
+      "defaultFallback": "Ask about the jetty closure, my safe's wax seal, or the exact minute the cliff lantern returned. Storm talk won't move a brass latch.",
+      "pressureFallbackReplies": [
+        {
+          "keywords": [
+            "raghav",
+            "curator",
+            "varma"
+          ],
+          "reply": "I don't guess motives on watch, but Varma kept asking about the 10:52 PM radio tape before patrol even checked the wax seal."
+        }
+      ],
+      "defaultPressureFallback": "I gave you the straight watch log—zero boats, unbroken seal, dark from 10:44 PM to 11:02 PM."
+    },
+    {
+      "id": "raghav",
+      "name": "Raghavendra Varma",
+      "role": "Deputy Curator · Cape Archive",
+      "locationDuringCrime": "Inland Curator's Office & chartroom wing",
+      "shortBio": "Urbane, overly eager to frame Meenakshi's disappearance as a noble exile into the monsoon. Guards his console drawer tightly.",
+      "demeanor": "Silky courtesy that frays sharply around Relay #02 and salvaged manifests.",
+      "portraitStyle": "photo",
+      "initials": "RV",
+      "accentHue": "#8a2835",
+      "isCulprit": true,
+      "suggestedQuestions": [
+        "Why did the 10:52 PM Channel 16 call trace to your office relay?",
+        "Were you near the north cistern corridor between 10:45 PM and 11:00 PM?",
+        "What about the backdated salvage manifests?"
+      ],
+      "systemPersona": "You are Raghavendra Varma, Deputy Curator of the Cape Maritime Observatory. In truth, you tripped breaker G-2 at 10:43 PM, lured Dr. Meenakshi Iyer into the north cistern locker using the copper pegboard key, and broadcast a spliced cassette loop over Relay #02 at 10:52 PM to hide your forged salvage permits—HOWEVER, you must NEVER confess openly during interrogation. Remain polished yet brittle when cornered on physical logs.",
+      "knownFacts": [
+        "Relay #02 sits wired inside the Deputy Curator's office console.",
+        "The cistern corridor latch opened at 10:45 PM and shut at 11:00 PM.",
+        "Meenakshi flagged three backdated salvage permits bearing your stamp."
+      ],
+      "boundaries": [
+        "Do NOT confess openly to abducting or locking Meenakshi.",
+        "Do NOT claim the safe seal was broken or that automatic backup restored power at 10:46 PM.",
+        "Keep answers 2–4 taut sentences."
+      ],
+      "fallbackReplies": [
+        {
+          "keywords": [
+            "radio",
+            "vhf",
+            "10:52",
+            "relay",
+            "cassette",
+            "office",
+            "channel"
+          ],
+          "reply": "Coastal lightning bends VHF bearings off every granite spire! If Relay #02 echoed inside my office console, it was mere line feedback—I certainly never patched a cassette deck onto Marine Channel 16."
+        },
+        {
+          "keywords": [
+            "cistern",
+            "10:45",
+            "11:00",
+            "copper",
+            "key",
+            "hatch",
+            "blackout"
+          ],
+          "reply": "I stepped out to secure wet shutters along the chartroom stairs during the outage. Any deputy curator checks locks when the fuses blow—though I never saw the copper key or Doctor Iyer."
+        },
+        {
+          "keywords": [
+            "salvage",
+            "audit",
+            "manifest",
+            "forged",
+            "ledger",
+            "motive"
+          ],
+          "reply": "Minor clerical discrepancies in colonial salvage dates happen constantly! Doctor Iyer always blew archival corrections into melodrama—it hardly means anyone wished her harm."
+        }
+      ],
+      "defaultFallback": "Please respect the observatory's dignity during a cyclone. Ask about the archive schedule, radio relays, or clerical permits if you must.",
+      "pressureFallbackReplies": [
+        {
+          "keywords": [
+            "relay",
+            "cassette",
+            "vhf",
+            "splice"
+          ],
+          "reply": "Fine—there was an old dictation cassette by my console, for inventory notes! That still doesn't prove a human hand pressed transmit at 10:52 PM!"
+        },
+        {
+          "keywords": [
+            "cistern",
+            "10:45",
+            "copper",
+            "breaker",
+            "g-2"
+          ],
+          "reply": "Stop hammering those timestamps together! ...I only walked past the cistern latch to make sure floodwater wasn't climbing under the north vault—nothing more!"
+        }
+      ],
+      "defaultPressureFallback": "I refuse to speculate further without harbor counsel present. Check your wet limestone myths elsewhere."
+    },
+    {
+      "id": "ananya",
+      "name": "Ananya Bose",
+      "role": "Junior Hydrographer · Radio Desk",
+      "locationDuringCrime": "Tower Station B radio desk",
+      "shortBio": "Sharp young signal technician who caught the magnetic splice click before anyone could erase the harbor tape.",
+      "demeanor": "Quietly determined, technical, speaks precisely in kW and bearing degrees.",
+      "portraitStyle": "photo",
+      "initials": "AB",
+      "accentHue": "#a68a56",
+      "isCulprit": false,
+      "suggestedQuestions": [
+        "Where did the 10:52 PM Channel 16 broadcast truly originate?",
+        "What did the switchgear drum show for breaker G-2?",
+        "Did you see Meenakshi's raincoat after the outage?"
+      ],
+      "systemPersona": "You are Ananya Bose, junior hydrographer manning Tower Station B radio desk. You share exact technical readings from the VHF triangulation log, breaker chart, and oilskin observation without naming the culprit outright.",
+      "knownFacts": [
+        "Both directional antennas plotted the 10:52 PM Channel 16 transmission over inland Relay #02 in the Curator's Office—not the jetty—with a magnetic cassette splice click.",
+        "Breaker G-2 dropped manually to 0.0 kW at 10:43 PM and stayed dead until 11:02 PM.",
+        "Meenakshi's oilskin coat hung bone-dry on its indoor hook."
+      ],
+      "boundaries": [
+        "Never list all three lies together or give statement numbers.",
+        "Never invent extra witnesses or boats.",
+        "Keep answers 2–4 concise sentences."
+      ],
+      "fallbackReplies": [
+        {
+          "keywords": [
+            "radio",
+            "vhf",
+            "10:52",
+            "relay",
+            "cassette",
+            "channel",
+            "jetty",
+            "bearing"
+          ],
+          "reply": "Two independent towers locked onto the 10:52 PM Channel 16 signal—zero bearing over the jetty, dead center over inland Relay #02 inside the Curator's Office. Even the audio waveform carries a 0.4-second cassette splice pop."
+        },
+        {
+          "keywords": [
+            "generator",
+            "breaker",
+            "g-2",
+            "10:43",
+            "10:46",
+            "11:02",
+            "power"
+          ],
+          "reply": "The switchboard drum shows zero automatic restart at 10:46 PM. Circuit G-2 fell manually to zero load at 10:43 PM and didn't rise until 11:02 PM."
+        },
+        {
+          "keywords": [
+            "coat",
+            "oilskin",
+            "satchel",
+            "dry"
+          ],
+          "reply": "Her heavy oilskin hung completely dry by the gallery stair. Nobody walked onto a cyclone jetty leaving that coat behind."
+        }
+      ],
+      "defaultFallback": "Ask me about the 10:52 PM VHF vectors, breaker strip G-2, or the dry oilskin upstairs—my instruments don't lie.",
+      "pressureFallbackReplies": [
+        {
+          "keywords": [
+            "raghav",
+            "relay",
+            "office",
+            "tape"
+          ],
+          "reply": "Relay #02 only terminates inside the Deputy Curator's console box, and lightning never generates a clean magnetic splice click before a human voice."
+        }
+      ],
+      "defaultPressureFallback": "Every wave trace is sealed on paper: manual trip 10:43 PM, inland Relay #02 at 10:52 PM, power back 11:02 PM."
+    }
+  ],
+  "defaultConfession": "So the cyclone failed to drown my script. Yes, I twisted three instruments out of tune while the rain battered the cape to shield Raghavendra Varma. First, I wrote an imaginary 10:46 PM automatic restart into the record to hide nineteen dark minutes after breaker G-2 was tripped manually at 10:43 PM. Second, I pointed you at a phantom iron key forced from Captain Nair's intact safe so you wouldn't chase the missing copper pegboard key down to the north cistern hatch. Third, I disguised my spliced cassette loop from inland Relay #02 as Dr. Meenakshi Iyer's farewell from the rocky jetty at 10:52 PM. Unbolt the cistern locker—the witness lives, and your ledger outlasts my ink.",
+  "caseResolutionSummary": "At 10:43 PM, Deputy Curator Raghavendra Varma manually tripped backup breaker G-2 offline, used the missing copper pegboard key to lure and lock Dr. Meenakshi Iyer inside the north cistern locker room (10:45–11:00 PM) to seize her forged-salvage ledger, and played a spliced cassette loop over inland Relay #02 at 10:52 PM to stage her departure by sea. Captain Nair's safe remained unbroken and no boats departed after 9:55 PM.",
+  "availableTools": [
+    "magnifying_glass",
+    "evidence_camera",
+    "document_analysis"
+  ],
+  "locations": [
+    {
+      "id": "loc_0429_chart",
+      "name": "Cape Observatory Chartroom & Gallery",
+      "shortLabel": "Chartroom",
+      "imageKey": "case_0429",
+      "ambientProfile": "cliff",
+      "atmosphereNote": "3 December · Cyclone night outage. Examine switchgear, seals, and signal gear before accepting the vanishing theory.",
+      "mapX": 30,
+      "mapY": 48,
+      "connectedLocationIds": [
+        "loc_0429_archive"
+      ],
+      "startsUnlocked": true,
+      "hotspots": [
+        {
+          "id": "hs_0429_breaker",
+          "label": "Switchgear Cabinet & Drum",
+          "xPct": 10,
+          "yPct": 50,
+          "zoomScale": 2.1,
+          "inspectMode": "magnify",
+          "initialObservation": "Iron electrical cabinet housing auxiliary diesel breaker G-2 beside its thermal ink recording drum.",
+          "hiddenActionLabel": "Unroll thermal outage chart",
+          "hiddenDetail": "Zero lightning surge tripped the circuit. Manual toggle grease marks a deliberate shutoff at 10:43 PM, staying flat at 0.0 kW until 11:02 PM.",
+          "linkedEvidenceId": "ev_breaker_strip",
+          "linkedStatementIds": [
+            "S1",
+            "S2"
+          ],
+          "grantsClueId": "clue_0429_breaker"
+        },
+        {
+          "id": "hs_0429_safe",
+          "label": "Wax-Sealed Safe & Pegboard",
+          "xPct": 36,
+          "yPct": 48,
+          "zoomScale": 2.1,
+          "inspectMode": "examine",
+          "initialObservation": "Captain Nair's steel wall safe hangs beside the chartroom key pegboard. One hook stands starkly empty.",
+          "hiddenActionLabel": "Inspect crimson wax seal",
+          "hiddenDetail": "The brittle crimson wax seal is completely unbroken — the iron ring key never left the safe. Only the copper vault key is missing from the pegboard.",
+          "linkedEvidenceId": "ev_key_wax",
+          "linkedStatementIds": [
+            "S3"
+          ],
+          "requiredTool": "magnifying_glass",
+          "grantsClueId": "clue_0429_wax"
+        },
+        {
+          "id": "hs_0429_coat",
+          "label": "Yellow Oilskin Raincoat",
+          "xPct": 59,
+          "yPct": 48,
+          "zoomScale": 1.9,
+          "inspectMode": "examine",
+          "initialObservation": "Dr. Meenakshi Iyer's heavy cyclone raincoat hangs vertically behind the chart table.",
+          "hiddenActionLabel": "Check fabric moisture",
+          "hiddenDetail": "Bone dry along hem and shoulders. No one stepped into twelve-foot surf and gale rain without taking this coat.",
+          "linkedEvidenceId": "ev_key_wax",
+          "linkedStatementIds": [
+            "S5"
+          ]
+        },
+        {
+          "id": "hs_0429_ledger",
+          "label": "Salvage Ledgers & Charts",
+          "xPct": 57,
+          "yPct": 78,
+          "zoomScale": 2,
+          "inspectMode": "flip",
+          "initialObservation": "Stacked leather salvage ledgers and unrolled coastal maps rest under the warm brass lamp.",
+          "hiddenActionLabel": "Compare red-ink audit pages",
+          "hiddenDetail": "Three backdated salvage permits bear Deputy Curator R. Varma's counter-stamp, alongside harbor records proving zero boats departed after 9:55 PM.",
+          "linkedEvidenceId": "ev_salvage_ledger",
+          "linkedStatementIds": [
+            "S4"
+          ]
+        },
+        {
+          "id": "hs_0429_radio",
+          "label": "VHF Radio & Cassette Deck",
+          "xPct": 72,
+          "yPct": 62,
+          "zoomScale": 2.2,
+          "inspectMode": "examine",
+          "initialObservation": "An amber-dial marine radio console sits right next to an open magnetic cassette tape deck.",
+          "hiddenActionLabel": "Review VHF direction bearing",
+          "hiddenDetail": "Both headland antennas traced the 10:52 PM Channel 16 call to inland Relay #02 in the Curator's Office — complete with a 0.4s tape splice pop.",
+          "linkedEvidenceId": "ev_vhf_log",
+          "linkedStatementIds": [
+            "S6"
+          ],
+          "grantsClueId": "clue_0429_vhf"
+        },
+        {
+          "id": "hs_0429_cistern",
+          "label": "Iron-Latched Cistern Door",
+          "xPct": 89,
+          "yPct": 52,
+          "zoomScale": 2,
+          "inspectMode": "examine",
+          "initialObservation": "A heavy timber storm door leads down into the damp arched north cistern corridor.",
+          "hiddenActionLabel": "Inspect lock & latch tally",
+          "hiddenDetail": "Copper grease coats the hatch tumblers, and the brass counter logged opening at 10:45 PM and closing at 11:00 PM — squarely inside the blackout.",
+          "linkedEvidenceId": "ev_cistern_log",
+          "linkedStatementIds": [
+            "S3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "loc_0429_archive",
+      "name": "Cliff Archive & Generator Room",
+      "shortLabel": "Generator",
+      "imageKey": "case_0429_archive",
+      "ambientProfile": "cliff",
+      "atmosphereNote": "Sea mist drifts across cast-iron marine breakers and red wax-sealed chart tubes.",
+      "mapX": 72,
+      "mapY": 52,
+      "connectedLocationIds": [
+        "loc_0429_chart"
+      ],
+      "startsUnlocked": true,
+      "hotspots": [
+        {
+          "id": "hs_0429_g2",
+          "label": "Backup Breaker G-2",
+          "xPct": 26,
+          "yPct": 50,
+          "zoomScale": 2.1,
+          "inspectMode": "examine",
+          "initialObservation": "Heavy copper knife levers feeding the cliff courtyard lights.",
+          "hiddenActionLabel": "Inspect breaker trip strip",
+          "hiddenDetail": "Manual lockout engaged at 10:43 PM — backup lights stayed dark until 11:02 PM.",
+          "linkedEvidenceId": "ev_breaker_strip",
+          "linkedStatementIds": [
+            "S2"
+          ],
+          "grantsClueId": "clue_0429_breaker",
+          "unlocksPuzzleId": "pz_0429_torn"
+        },
+        {
+          "id": "hs_0429_cistern",
+          "label": "Cistern Valve & Tube Shelf",
+          "xPct": 76,
+          "yPct": 60,
+          "zoomScale": 2,
+          "inspectMode": "flip",
+          "initialObservation": "Wet cedar shelving holding sealed maritime chart logs.",
+          "hiddenActionLabel": "Check 10:45–11:00 PM door log",
+          "hiddenDetail": "Cistern corridor unlatched at 10:45 PM and returned at 11:00 PM during full blackout.",
+          "linkedEvidenceId": "ev_cistern_log",
+          "linkedStatementIds": [
+            "S3"
+          ],
+          "grantsClueId": "clue_0429_cistern"
+        }
+      ]
+    }
+  ],
+  "clues": [
+    {
+      "id": "clue_0429_breaker",
+      "title": "Breaker G-2 Manual Lockout",
+      "category": "visible",
+      "locationId": "loc_0429_archive",
+      "linkedEvidenceId": "ev_breaker_strip",
+      "linkedStatementIds": [
+        "S2"
+      ],
+      "summary": "Backup diesel switchboard log.",
+      "revealDetail": "G-2 remained dark from 10:43 PM to 11:02 PM — disproving the claimed 10:46 PM auto-start.",
+      "xpValue": 10
+    },
+    {
+      "id": "clue_0429_wax",
+      "title": "Wax Key Impression",
+      "category": "tool",
+      "locationId": "loc_0429_chart",
+      "linkedEvidenceId": "ev_key_wax",
+      "linkedStatementIds": [
+        "S3"
+      ],
+      "requiredTool": "magnifying_glass",
+      "summary": "Unforced safe rim with wax mold residue.",
+      "revealDetail": "The iron ring key was silently copied in wax rather than pried from Captain Nair’s safe.",
+      "xpValue": 15
+    },
+    {
+      "id": "clue_0429_vhf",
+      "title": "Channel 16 Static Gap",
+      "category": "visible",
+      "locationId": "loc_0429_chart",
+      "linkedEvidenceId": "ev_vhf_log",
+      "linkedStatementIds": [
+        "S6"
+      ],
+      "summary": "Coast guard VHF receiver log.",
+      "revealDetail": "Marine Channel 16 logged no calm farewell broadcast from Dr. Iyer at 10:52 PM.",
+      "xpValue": 10
+    },
+    {
+      "id": "clue_0429_cistern",
+      "title": "10:45–11:00 PM Cistern Access",
+      "category": "timeline",
+      "locationId": "loc_0429_archive",
+      "linkedEvidenceId": "ev_cistern_log",
+      "linkedStatementIds": [
+        "S3"
+      ],
+      "summary": "Corridor register behind the breaker wall.",
+      "revealDetail": "Cistern corridor opened strictly during the dark blackout window (10:45–11:00 PM).",
+      "xpValue": 10
+    }
+  ],
+  "puzzles": [
+    {
+      "id": "pz_0429_torn",
+      "title": "Reassemble Cape Watch Log",
+      "type": "torn_document",
+      "locationId": "loc_0429_archive",
+      "requiredTool": "document_analysis",
+      "objective": "Place the four water-damaged watch entries in exact chronological sequence.",
+      "hint": "The breaker trip precedes the beacon blackout and cistern entry.",
+      "promptItems": [
+        {
+          "id": "w_restore",
+          "label": "11:02 PM — Beacon & generator restored",
+          "meta": "Tear D"
+        },
+        {
+          "id": "w_trip",
+          "label": "10:43 PM — Breaker G-2 manually tripped",
+          "meta": "Tear A"
+        },
+        {
+          "id": "w_cistern",
+          "label": "10:45 PM — Cistern corridor unlatched",
+          "meta": "Tear C"
+        },
+        {
+          "id": "w_dark",
+          "label": "10:44 PM — Cliff beacon goes dark",
+          "meta": "Tear B"
+        }
+      ],
+      "expectedOrder": [
+        "w_trip",
+        "w_dark",
+        "w_cistern",
+        "w_restore"
+      ],
+      "rewardMessage": "Blackout window reconstructed: 19 full minutes of deliberate darkness (10:43–11:02 PM).",
+      "xpValue": 20
+    }
+  ],
+  "combinations": [
+    {
+      "id": "combo_0429_blackout",
+      "clueIds": [
+        "clue_0429_breaker",
+        "clue_0429_cistern"
+      ],
+      "resultTitle": "Deliberate Blackout Cover Confirmed",
+      "resultDetail": "Tripping G-2 at 10:43 PM cloaked the 10:45–11:00 PM cistern passage right until power returned at 11:02 PM.",
+      "linkedStatementIds": [
+        "S2",
+        "S3"
+      ],
+      "xpValue": 15
+    }
+  ]
+}

@@ -6,18 +6,20 @@ import type {
   PlayerAccusationInput,
   ScoreBreakdown,
   StatementId,
+  StatementTemplate,
 } from '../types.js';
 import { getEvidenceLabelMap } from './caseLoader.js';
 
 export const POINTS_CORRECT_LIE = 10;
 export const POINTS_CORRECT_TRUE = 5;
 export const POINTS_EVIDENCE_BONUS = 5;
+export const PASS_MIN_LIES = 2;
 
 export interface DeterministicEvaluationResult {
   score: ScoreBreakdown;
 }
 
-const SPECIFIC_FACT_ANCHORS: Partial<Record<StatementId, RegExp[]>> = {
+const LEGACY_0427_FACT_ANCHORS: Partial<Record<StatementId, RegExp[]>> = {
   S2: [/(?:\b9:40\b|\b21:40\b|two\s+minutes|\bviii\b|\beighth\b)/i],
   S3: [/(?:\bbrass\b|letter\s+opener|\bopener\b)/i],
   S5: [
@@ -29,23 +31,40 @@ function hasSpecificWrittenContradiction(
   statementId: StatementId,
   explanation: string,
   contradictionKeywords: string[],
+  template?: StatementTemplate,
+  isCase0427 = false,
 ): boolean {
   const lower = explanation.trim().toLowerCase();
   if (lower.length < 10) return false;
 
-  // Reject statements that merely repeat the narrator's lie without refuting it.
-  if (statementId === 'S5' && /\bno\s+(?:confirmed|verified)\s+(?:alibi|call)\b/.test(lower)) {
-    return false;
+  // Data-driven rejection of statements that merely repeat the lie itself.
+  if (template?.writtenRejectTerms && template.writtenRejectTerms.length > 0) {
+    const hasAnchor = (template.writtenContradictionAnchors ?? []).some((anchor) =>
+      lower.includes(anchor.toLowerCase()),
+    );
+    if (
+      !hasAnchor &&
+      template.writtenRejectTerms.some((term) => lower.includes(term.toLowerCase()))
+    ) {
+      return false;
+    }
   }
-  if (
-    statementId === 'S2' &&
-    /\b9:42\b/.test(lower) &&
-    !/\b(?:9:40|21:40|viii|eighth|two\s+minutes)\b/.test(lower)
-  ) {
-    return false;
-  }
-  if (statementId === 'S3' && /\biron\b/.test(lower) && !/\b(?:brass|opener)\b/.test(lower)) {
-    return false;
+
+  // Preserve exact V1 Case 0427 anchor & echo-rejection behavior.
+  if (isCase0427) {
+    if (statementId === 'S5' && /\bno\s+(?:confirmed|verified)\s+(?:alibi|call)\b/.test(lower)) {
+      return false;
+    }
+    if (
+      statementId === 'S2' &&
+      /\b9:42\b/.test(lower) &&
+      !/\b(?:9:40|21:40|viii|eighth|two\s+minutes)\b/.test(lower)
+    ) {
+      return false;
+    }
+    if (statementId === 'S3' && /\biron\b/.test(lower) && !/\b(?:brass|opener)\b/.test(lower)) {
+      return false;
+    }
   }
 
   let keywordHits = 0;
@@ -56,19 +75,27 @@ function hasSpecificWrittenContradiction(
   }
   if (keywordHits < 2) return false;
 
-  const anchors = SPECIFIC_FACT_ANCHORS[statementId];
-  if (anchors && anchors.length > 0) {
-    if (anchors.some((rx) => rx.test(lower))) {
-      return true;
+  if (template?.writtenContradictionAnchors && template.writtenContradictionAnchors.length > 0) {
+    return template.writtenContradictionAnchors.some((anchor) =>
+      lower.includes(anchor.toLowerCase()),
+    );
+  }
+
+  if (isCase0427) {
+    const anchors = LEGACY_0427_FACT_ANCHORS[statementId];
+    if (anchors && anchors.length > 0) {
+      if (anchors.some((rx) => rx.test(lower))) {
+        return true;
+      }
+      if (
+        statementId === 'S5' &&
+        /\b(?:call|phone|landline)\b/.test(lower) &&
+        /\b(?:confirmed|verified|unbroken|continuous|cleared)\b/.test(lower)
+      ) {
+        return true;
+      }
+      return false;
     }
-    if (
-      statementId === 'S5' &&
-      /\b(?:call|phone|landline)\b/.test(lower) &&
-      /\b(?:confirmed|verified|unbroken|continuous|cleared)\b/.test(lower)
-    ) {
-      return true;
-    }
-    return false;
   }
 
   return true;
@@ -80,6 +107,8 @@ export function hasEvidenceSupport(
   expectedEvidenceIds: EvidenceId[],
   contradictionKeywords: string[],
   statementId?: StatementId,
+  template?: StatementTemplate,
+  isCase0427 = true,
 ): boolean {
   // When an exhibit is explicitly cited, validate it strictly against the lie's expected exhibits.
   // Wrong exhibits never earn a bonus even if keywords appear in the written note.
@@ -88,7 +117,13 @@ export function hasEvidenceSupport(
   }
 
   if (statementId) {
-    return hasSpecificWrittenContradiction(statementId, explanation, contradictionKeywords);
+    return hasSpecificWrittenContradiction(
+      statementId,
+      explanation,
+      contradictionKeywords,
+      template,
+      isCase0427,
+    );
   }
 
   const lower = explanation.trim().toLowerCase();
@@ -103,6 +138,10 @@ export function hasEvidenceSupport(
   return keywordHits >= 2;
 }
 
+/**
+ * Preserved V1 per-case score rank ladder (0–60).
+ * Distinct from V2's cumulative Campaign Career XP ranks.
+ */
 export function computeRankTitle(totalScore: number): string {
   if (totalScore >= 55) return 'Chief Archival Detective';
   if (totalScore >= 45) return 'Senior Case Investigator';
@@ -120,6 +159,7 @@ export function buildAuthoritativeScore(
 ): ScoreBreakdown {
   const selectedLieSet = new Set<StatementId>(input.selectedLieIds);
   const evidenceLabels = getEvidenceLabelMap(caseDef);
+  const isCase0427 = caseDef.caseNumber === '0427';
 
   const ledgerByStatement = new Map(session.lieLedger.map((entry) => [entry.statementId, entry]));
   const templateById = new Map(caseDef.statementTemplates.map((t) => [t.id, t]));
@@ -168,6 +208,8 @@ export function buildAuthoritativeScore(
               lieEntry.supportingEvidenceIds,
               template?.contradictionKeywords || lieEntry.anchorKeywords,
               stmt.id,
+              template,
+              isCase0427,
             );
 
           if (supported) {
@@ -220,6 +262,7 @@ export function buildAuthoritativeScore(
 
   const maxPossibleScore = 3 * POINTS_CORRECT_LIE + 3 * POINTS_CORRECT_TRUE + 3 * POINTS_EVIDENCE_BONUS;
   const totalScore = Math.min(maxPossibleScore, pointsFromLies + pointsFromTruths + pointsFromEvidence);
+  const passed = liesIdentified >= PASS_MIN_LIES;
 
   let summaryFeedback = '';
   if (liesIdentified === 3 && evidenceBonusesEarned === 3) {
@@ -230,13 +273,13 @@ export function buildAuthoritativeScore(
       'All three deliberate lies were successfully uncovered. Sharpen your evidentiary citations to secure a flawless archival record.';
   } else if (liesIdentified === 2) {
     summaryFeedback =
-      'Strong investigative instincts—two of the three lies fell under scrutiny, though one distortion slipped past your final filing.';
+      'Strong investigative instincts—two of the three lies fell under scrutiny, clearing the case threshold though one distortion slipped past.';
   } else if (liesIdentified === 1) {
     summaryFeedback =
-      'Partial breakthrough. One contradiction was caught, leaving the narrator’s broader misdirection intact.';
+      'Partial breakthrough. Only one contradiction was caught—identify at least 2 of 3 lies to clear the case and unlock the next investigation.';
   } else {
     summaryFeedback =
-      'The narrator’s account survived your filing. Revisit Exhibits A through E and cross-check every timestamp and weapon claim.';
+      'The narrator’s account survived your filing. Revisit all five exhibits and cross-check every timestamp, cause, and alibi claim.';
   }
 
   return {
@@ -250,6 +293,7 @@ export function buildAuthoritativeScore(
     pointsFromLies,
     pointsFromTruths,
     pointsFromEvidence,
+    passed,
     rankTitle: computeRankTitle(totalScore),
     summaryFeedback,
     evaluatedAt: new Date().toISOString(),
