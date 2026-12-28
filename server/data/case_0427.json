@@ -1,0 +1,376 @@
+{
+  "caseNumber": "0427",
+  "caseTitle": "The Haveli Clock",
+  "subtitle": "Suryagarh Estate · Autumn Dossier",
+  "location": "Suryagarh Haveli, Old Quarter, Udaipur",
+  "date": "14 October · 10:15 PM",
+  "victim": {
+    "name": "Devraj Malhotra",
+    "age": 62,
+    "occupation": "Retired Antiquities Archivist",
+    "timeOfDeathLabel": "9:40 PM (confirmed)",
+    "causeSummary": "Fatal puncture wound to the upper chest sustained inside the ground-floor study."
+  },
+  "briefDescription": "During an evening monsoon squall, Devraj Malhotra was found lifeless beside his teak writing desk inside Suryagarh Haveli. The household narrator has prepared a six-sentence official briefing for the archive—yet three sentences deliberately distort the record. Cross-check every claim against physical exhibits and witness interviews before submitting your accusation.",
+  "objectives": [
+    "Examine all five exhibits logged inside the Evidence Room.",
+    "Interrogate Priya, Mohan, and Inspector Rao to verify timelines and physical clues.",
+    "Identify the exact three false statements concealed inside the six-sentence briefing.",
+    "Link each accusation to contradicting evidence to earn full investigative credit."
+  ],
+  "introNote": "The archival narrator speaks with calm authority. Trust only what the physical record and corroborated testimony confirm.",
+  "establishedTruth": [
+    "The victim, Devraj Malhotra, died at 9:40 PM inside his ground-floor study.",
+    "The antique haveli wall clock stopped at exactly 9:40 PM.",
+    "The murder weapon was an engraved brass letter opener taken from Devraj's desk.",
+    "Mohan, the household cook, was responsible for the murder after a dispute over missing estate ledger pages and threatened dismissal.",
+    "Priya, the visiting guest, has a confirmed telephone alibi from 9:28 PM to 10:04 PM (covering the entire 9:30 PM–10:00 PM window)."
+  ],
+  "statementTemplates": [
+    {
+      "id": "S1",
+      "order": 1,
+      "slotKey": "true_time",
+      "isLie": false,
+      "defaultText": "On the storm-lit evening of October 14, retired archivist Devraj Malhotra died at 9:40 PM inside his ground-floor study at Suryagarh Haveli.",
+      "requiredAnchors": ["9:40", "Devraj"],
+      "forbiddenTerms": ["9:42", "9:45", "9:35"],
+      "truthFact": "Devraj Malhotra died at 9:40 PM inside his ground-floor study.",
+      "explanation": "Confirmed by the preliminary time-of-death assessment, the halted wall clock, and Inspector Rao's official findings.",
+      "supportingEvidenceIds": ["ev_clock", "ev_statements"],
+      "relevantWitnessIds": ["rao"],
+      "relevantWitnessSummary": "Inspector Rao verifies the official 9:40 PM time of death inside the study.",
+      "contradictionKeywords": ["9:40", "study", "confirmed"]
+    },
+    {
+      "id": "S2",
+      "order": 2,
+      "slotKey": "lie_clock",
+      "lieOrder": 1,
+      "isLie": true,
+      "defaultText": "The antique rosewood wall clock above his desk shattered its glass and stopped at 9:42 PM, frozen moments after the struggle subsided.",
+      "requiredAnchors": ["9:42", "clock"],
+      "forbiddenTerms": ["9:40"],
+      "truthFact": "The haveli wall clock stopped at exactly 9:40 PM, not 9:42 PM.",
+      "explanation": "Exhibit A (The Stopped Haveli Clock) clearly shows the hour hand just past IX and the minute hand arrested squarely on VIII—9:40 PM. The narrator pushed the clock forward by two minutes to muddy the timeline.",
+      "supportingEvidenceIds": ["ev_clock"],
+      "relevantWitnessIds": ["rao"],
+      "relevantWitnessSummary": "Inspector Rao recorded the stopped dial directly at 9:40 PM upon sealing the room.",
+      "contradictionKeywords": ["9:40", "clock", "two minutes", "dial", "stopped", "eighth", "viii", "hand", "exhibit"]
+    },
+    {
+      "id": "S3",
+      "order": 3,
+      "slotKey": "lie_weapon",
+      "lieOrder": 2,
+      "isLie": true,
+      "defaultText": "According to the briefing record, the fatal blow was delivered with a heavy iron fireplace poker lifted from the corner hearth.",
+      "requiredAnchors": ["iron", "poker"],
+      "forbiddenTerms": ["letter opener", "brass"],
+      "truthFact": "The murder weapon was an engraved brass letter opener from Devraj's desk, not an iron fireplace poker.",
+      "explanation": "Exhibit B (The Brass Letter Opener) is the verified murder weapon matching the narrow puncture wound and recovered with wiped trace residue near the study desk. The hearth poker remained untouched and coated in cold ash.",
+      "supportingEvidenceIds": ["ev_opener"],
+      "relevantWitnessIds": ["rao", "mohan"],
+      "relevantWitnessSummary": "Inspector Rao confirms the wound profile matches the narrow brass letter opener rather than a blunt iron poker.",
+      "contradictionKeywords": ["brass", "letter opener", "opener", "weapon", "puncture", "desk", "hearth", "ash", "poker"]
+    },
+    {
+      "id": "S4",
+      "order": 4,
+      "slotKey": "true_kitchen",
+      "isLie": false,
+      "defaultText": "Kitchen corridor movement logs place Mohan, the household cook, away from his post between 9:34 PM and 9:46 PM during the storm.",
+      "requiredAnchors": ["Mohan", "9:34", "9:46"],
+      "forbiddenTerms": ["Priya"],
+      "truthFact": "The kitchen movement register documents Mohan leaving the rear kitchen at 9:34 PM and returning at 9:46 PM.",
+      "explanation": "Exhibit D (Kitchen Movement Record) records the unscheduled 12-minute absence spanning the exact 9:40 PM murder window.",
+      "supportingEvidenceIds": ["ev_kitchen_log"],
+      "relevantWitnessIds": ["mohan", "rao"],
+      "relevantWitnessSummary": "The register tracks Mohan stepping away from the kitchen between 9:34 PM and 9:46 PM.",
+      "contradictionKeywords": ["9:34", "9:46", "kitchen", "mohan", "log", "passage"]
+    },
+    {
+      "id": "S5",
+      "order": 5,
+      "slotKey": "lie_alibi",
+      "lieOrder": 3,
+      "isLie": true,
+      "defaultText": "Visiting guest Priya had no confirmed alibi between 9:30 PM and 10:00 PM, leaving her unaccounted for throughout the attack.",
+      "requiredAnchors": ["Priya", "alibi"],
+      "forbiddenTerms": ["confirmed call", "verified call", "cleared"],
+      "truthFact": "Priya has a confirmed telephone alibi from 9:28 PM to 10:04 PM (covering the entire 9:30 PM–10:00 PM window) via a continuous call recorded on the guest line.",
+      "explanation": "Exhibit C (Guest Call Record) verifies an unbroken trunk call from Priya's upper-floor extension starting at 9:28 PM and ending at 10:04 PM, fully clearing her during the 9:30–10:00 PM window.",
+      "supportingEvidenceIds": ["ev_call_record"],
+      "relevantWitnessIds": ["priya", "rao"],
+      "relevantWitnessSummary": "Priya's call to Jaipur architecture partner Meera Kulkarni is verified by the exchange log from 9:28 PM to 10:04 PM.",
+      "contradictionKeywords": ["call", "phone", "9:28", "10:04", "9:30", "10:00", "alibi", "confirmed", "verified", "telecom", "extension", "meera"]
+    },
+    {
+      "id": "S6",
+      "order": 6,
+      "slotKey": "true_inspector",
+      "isLie": false,
+      "defaultText": "Inspector Rao secured the ground-floor study shortly after the alarm was raised, cataloguing the physical exhibits before taking sworn statements.",
+      "requiredAnchors": ["Rao", "study"],
+      "forbiddenTerms": ["delayed until morning"],
+      "truthFact": "Inspector Rao arrived promptly, secured the study, and documented exhibits and witness statements.",
+      "explanation": "Exhibit E (Witness Statements) and the intake log confirm Inspector Rao locked the scene shortly after 9:58 PM and opened interviews that night.",
+      "supportingEvidenceIds": ["ev_statements"],
+      "relevantWitnessIds": ["rao"],
+      "relevantWitnessSummary": "Inspector Rao personally oversaw scene preservation and initial statement collection.",
+      "contradictionKeywords": ["rao", "secured", "statements", "alarm"]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev_clock",
+      "catalogCode": "EX-0427-A",
+      "name": "The Stopped Haveli Clock",
+      "category": "Physical Exhibit",
+      "locationFound": "Ground-floor study, north sandstone wall",
+      "collectedAt": "10:12 PM",
+      "visualType": "photo_clock",
+      "summary": "Ornate brass and rosewood pendulum clock whose cracked glass and jammed hands froze at 9:40 PM.",
+      "description": "Mounted directly behind Devraj Malhotra's writing desk, the 19th-century pendulum clock ceased running when a violent impact struck the desk panel beneath it. The hairline fracture radiates across the lower-left glass quadrant, directly over Roman numeral VIII.",
+      "forensicObservation": "A jeweler's magnifier and flash photograph confirm the hour hand lies slightly past IX and the minute hand sits squarely on VIII — reading exactly 9:40 PM. The clock mechanism was verified against Inspector Rao's wrist chronometer, showing zero drift prior to stoppage.",
+      "details": [
+        { "label": "Recorded Stop Time", "value": "9:40 PM exact" },
+        { "label": "Dial Reading", "value": "Hour past IX · Minute on VIII" },
+        { "label": "Glass Condition", "value": "Hairline impact fracture, lower-left" },
+        { "label": "Calibration Check", "value": "Synced with estate radio chime" }
+      ],
+      "relatedWitnessIds": ["rao"],
+      "keyInsight": "The physical clock stopped at 9:40 PM — directly contradicting any claim that it halted at 9:42 PM."
+    },
+    {
+      "id": "ev_opener",
+      "catalogCode": "EX-0427-B",
+      "name": "The Brass Letter Opener",
+      "category": "Forensic Exhibit",
+      "locationFound": "Beneath edge of Persian runner, east side of desk",
+      "collectedAt": "10:19 PM",
+      "visualType": "photo_opener",
+      "summary": "Engraved solid brass letter opener confirmed as the lethal weapon matching the wound geometry.",
+      "description": "A heavy decorative brass blade missing from the mahogany correspondence tray on Devraj Malhotra's desk. The tip shows faint bending consistent with forceful contact against bone, and the ornate hilt bears damp cloth fibers as though hastily wiped in the dark.",
+      "forensicObservation": "Forensic measurement matches the narrow tapered blade directly to the victim's single fatal chest wound. By contrast, the iron fireplace poker by the corner hearth was inspected on scene: it remained undisturbed in its brass stand under a uniform coat of dry cold ash with no signs of handling.",
+      "details": [
+        { "label": "Material", "value": "Engraved solid brass, 21.5 cm" },
+        { "label": "Wound Match", "value": "Confirmed lethal weapon profile" },
+        { "label": "Secondary Tool Check", "value": "Iron hearth poker untouched, dry ash" },
+        { "label": "Surface Trace", "value": "Wiped cotton kitchen-cloth lint on hilt" }
+      ],
+      "relatedWitnessIds": ["rao", "mohan"],
+      "keyInsight": "The murder weapon was the brass letter opener — not an iron fireplace poker."
+    },
+    {
+      "id": "ev_call_record",
+      "catalogCode": "EX-0427-C",
+      "name": "Guest Call Record",
+      "category": "Telecom Log",
+      "locationFound": "Haveli PBX switchboard & telephone exchange printout",
+      "collectedAt": "10:34 PM",
+      "visualType": "doc_call_log",
+      "summary": "Exchange-verified landline call confirming guest Priya's unbroken alibi from 9:28 PM to 10:04 PM.",
+      "description": "Automated trunk-line billing slip pulled from the estate PBX room and cross-checked with the municipal telephone exchange in Udaipur. Outgoing extension #04 corresponds exclusively to the upper-floor sandstone guest suite occupied by Priya Menon.",
+      "forensicObservation": "The call connected at 9:28 PM and terminated at 10:04 PM — 36 continuous minutes without hold or interruption. The recipient, architect Meera Kulkarni in Jaipur, corroborated the conversation by telephone with Inspector Rao. Priya could not have descended to the ground-floor study during the 9:30 PM–10:00 PM window.",
+      "details": [
+        { "label": "Originating Line", "value": "Extension #04 · Upper Guest Suite" },
+        { "label": "Call Window", "value": "9:28 PM – 10:04 PM (36 min)" },
+        { "label": "Verified Recipient", "value": "Meera Kulkarni, Jaipur Studio" },
+        { "label": "Alibi Status", "value": "Confirmed 9:28 PM – 10:04 PM" }
+      ],
+      "relatedWitnessIds": ["priya", "rao"],
+      "keyInsight": "Priya's alibi is fully verified from 9:28 PM to 10:04 PM, covering the entire 9:30 PM–10:00 PM window."
+    },
+    {
+      "id": "ev_kitchen_log",
+      "catalogCode": "EX-0427-D",
+      "name": "Kitchen Movement Record",
+      "category": "Estate Register",
+      "locationFound": "Service arch latch counter & pantry ledger",
+      "collectedAt": "10:41 PM",
+      "visualType": "doc_kitchen_log",
+      "summary": "Rear corridor bell-and-latch log recording Mohan's unscheduled 12-minute absence across 9:40 PM.",
+      "description": "The estate's mechanical brass door-latch counter records whenever the swing door connecting the rear kitchen corridor to the central study passage opens. Handwritten notes beside the sheet log dinner clearing times by the head cook, Mohan.",
+      "forensicObservation": "The latch clicked open toward the study passage at 9:34 PM and clicked back toward the kitchen at 9:46 PM — despite Mohan's claim that he never stepped past the pantry after 9:20 PM. A folded tea towel missing from the sink rail matches the faint cotton lint recovered on Exhibit B.",
+      "details": [
+        { "label": "9:18 PM", "value": "Evening tea tray cleared · Mohan" },
+        { "label": "9:34 PM", "value": "Service door opened to study passage" },
+        { "label": "9:46 PM", "value": "Service door closed from study passage" },
+        { "label": "Missing Item", "value": "Striped cotton wiping towel from sink" }
+      ],
+      "relatedWitnessIds": ["mohan", "rao"],
+      "keyInsight": "Mohan left the kitchen at 9:34 PM and returned at 9:46 PM, placing him in the study corridor at the exact time of death."
+    },
+    {
+      "id": "ev_statements",
+      "catalogCode": "EX-0427-E",
+      "name": "Witness Statements",
+      "category": "Case Transcript",
+      "locationFound": "Inspector Rao's field ledger",
+      "collectedAt": "10:55 PM",
+      "visualType": "doc_statements",
+      "summary": "Initial signed notes taken by Inspector Rao from household members before formal interrogation.",
+      "description": "Preliminary signed summaries recorded in the courtyard veranda immediately after the study was sealed at 9:58 PM. Each resident recounted what they heard and where they stood during the monsoon squall.",
+      "forensicObservation": "Priya reported hearing a muffled wooden thud through the courtyard floor just before 9:41 PM while still on her Jaipur call. Mohan insisted he stayed beside the coal stove from 9:15 PM onward, claiming Devraj had 'never spoken harshly' to him—contradicting a draft dismissal letter tucked beneath Devraj's desk blotter citing missing ledger folios.",
+      "details": [
+        { "label": "Scene Sealed", "value": "9:58 PM by Inspector Rao" },
+        { "label": "Priya Summary", "value": "On upper-suite call · heard muted thud" },
+        { "label": "Mohan Summary", "value": "Claims continuous stay in kitchen" },
+        { "label": "Desk Blotter Note", "value": "Draft dismissal letter over missing folios" }
+      ],
+      "relatedWitnessIds": ["priya", "mohan", "rao"],
+      "keyInsight": "Written statements reveal an immediate clash between Mohan's claims, the passage log, and the draft dismissal letter."
+    }
+  ],
+  "witnesses": [
+    {
+      "id": "priya",
+      "name": "Priya Menon",
+      "role": "Visiting Guest & Heritage Architect",
+      "locationDuringCrime": "Upper-floor guest suite (Extension #04)",
+      "shortBio": "Invited to document the haveli's sandstone arches for a conservation grant. Composed, observant, and deeply aware of how easily suspicion falls on outsiders.",
+      "demeanor": "Measured, articulate, candid when shown proof.",
+      "isCulprit": false,
+      "suggestedQuestions": [
+        "Where were you between 9:30 PM and 10:00 PM?",
+        "Did you hear anything from the study downstairs?",
+        "What did you notice about Mohan or Devraj earlier?"
+      ],
+      "systemPersona": "You are Priya Menon, a 32-year-old heritage architect staying as a guest at Suryagarh Haveli during the night of October 14. You speak in crisp, understated, dignified prose—never melodramatic, never robotic. You are slightly guarded about being cast as a suspect, yet truthful about every fact you directly observed.",
+      "knownFacts": [
+        "You remained in your upper-floor guest suite continuously from 9:25 PM until Inspector Rao knocked after 10:00 PM.",
+        "You placed a continuous landline call on Extension #04 to your studio partner Meera Kulkarni in Jaipur from 9:28 PM to 10:04 PM, covering the entire 9:30 PM–10:00 PM window.",
+        "Around 9:40 PM, during a quiet pause in thunder, you faintly noticed the heavy study pendulum clock stop chiming or heard a dull wooden thud below, though you stayed on the phone line.",
+        "Earlier at dinner you saw Mohan looking tense when Devraj asked about two missing antique estate ledger pages.",
+        "You never touched the brass letter opener or the iron hearth poker."
+      ],
+      "boundaries": [
+        "Never implicate yourself or doubt your own confirmed 9:28 PM to 10:04 PM alibi.",
+        "Never claim to have witnessed the murder directly or name Mohan definitively as the killer—only share what you actually heard and observed.",
+        "Never mention a 'narrator', 'lie ledger', 'game', 'six statements', or list which statements are lies.",
+        "Stay within 2 to 4 concise, atmospheric sentences per reply."
+      ],
+      "fallbackReplies": [
+        {
+          "keywords": ["alibi", "where", "9:30", "10:00", "phone", "call", "extension", "meera"],
+          "reply": "I was upstairs in the guest suite on Extension #04 from 9:28 PM until 10:04 PM, speaking uninterrupted with my partner Meera Kulkarni in Jaipur about the arch drawings. The exchange log and Meera herself can confirm every minute from 9:30 PM through 10:00 PM. I never set foot near the ground-floor study."
+        },
+        {
+          "keywords": ["hear", "sound", "thud", "storm", "clock", "time", "9:40", "9:42"],
+          "reply": "Right around 9:40 PM—certainly before my wrist watch touched 9:41—I heard a dull wooden thud echo faintly beneath the courtyard stone during a break in the thunder. I cannot verify the clock face myself from upstairs, only that Inspector Rao later noted it stopped before 9:42."
+        },
+        {
+          "keywords": ["mohan", "cook", "kitchen", "argument", "devraj", "dinner", "motive"],
+          "reply": "Earlier at supper, Devraj spoke quietly but sharply to Mohan about missing pages from the estate ledger. Mohan didn't argue back—he just gripped the copper tray so tightly his knuckles paled and slipped back toward the kitchen corridor."
+        },
+        {
+          "keywords": ["weapon", "poker", "opener", "brass", "iron", "knife"],
+          "reply": "I know Devraj always kept a heavy engraved brass letter opener beside his inkstand on the teak desk. As for the iron fireplace poker by the hearth, I never saw it moved all evening—the rain had left the hearth cold since noon."
+        }
+      ],
+      "defaultFallback": "I can only speak plainly to what I know: I remained on a verified call to Jaipur from 9:28 PM to 10:04 PM in the upper suite. Ask about the phone record, the sounds from the courtyard, or dinner with Devraj and Mohan if you need sharper details."
+    },
+    {
+      "id": "mohan",
+      "name": "Mohan Sharma",
+      "role": "Household Cook",
+      "locationDuringCrime": "Rear kitchen & central service passage",
+      "shortBio": "Served Suryagarh Haveli for nineteen years. Quiet, proud, and protective of the pantry wing—yet uneasy whenever timelines or the desk stationery arise.",
+      "demeanor": "Defensive, clipped, occasionally evasive when pressed on the passage log.",
+      "isCulprit": true,
+      "suggestedQuestions": [
+        "Did you leave the kitchen between 9:30 PM and 9:50 PM?",
+        "What do you know about the brass letter opener or fireplace poker?",
+        "Were you on good terms with Devraj Malhotra?"
+      ],
+      "systemPersona": "You are Mohan Sharma, the 48-year-old household cook at Suryagarh Haveli for nineteen years. In reality, you killed Devraj Malhotra at 9:40 PM with the brass letter opener after he threatened to dismiss you and expose the missing ledger folios—HOWEVER, you have NOT confessed yet and must NEVER confess openly during interrogation. Speak with quiet tension, practical phrasing, and guarded deflection when cornered. Never randomly invent new evidence or contradict hard physical logs in ways that break the mystery; when confronted with a verified record (like the 9:34–9:46 PM latch log or the brass letter opener), grow visibly uneasy and offer a narrow, brittle excuse.",
+      "knownFacts": [
+        "You know the rear kitchen corridor links directly to Devraj's study through the brass-latched service door.",
+        "You initially insist you stayed inside the kitchen by the stove clearing tea, though the service-door record marks it opening at 9:34 PM and closing at 9:46 PM.",
+        "You know the hearth had no fire lit and the iron poker sat undisturbed in dry ash.",
+        "You know Devraj kept the engraved brass letter opener on his writing desk—and a striped cotton wiping towel went missing from your kitchen sink rail.",
+        "Devraj recently confronted you over missing estate ledger pages and drafted a dismissal notice, which makes you tense and curt."
+      ],
+      "boundaries": [
+        "Do NOT confess openly to the murder during interrogation.",
+        "Do NOT invent false witnesses, fake alibis involving Priya, or new physical evidence.",
+        "Do NOT claim the clock stopped at 9:42 PM or validate fabricated briefing lies as fact.",
+        "Never mention a 'narrator', 'lie ledger', 'game', or 'three lies'.",
+        "Keep responses strictly 2 to 4 grounded, taut sentences."
+      ],
+      "fallbackReplies": [
+        {
+          "keywords": ["kitchen", "log", "9:34", "9:46", "passage", "door", "leave", "where", "corridor"],
+          "reply": "I told the inspector I stayed by the coal stove after clearing the tea tray. ...If the brass latch clicked at 9:34 PM and again at 9:46 PM, perhaps the wind rattled it—or I stepped halfway out to check the courtyard shutters, nothing more. You have no proof I crossed into his study."
+        },
+        {
+          "keywords": ["opener", "brass", "letter", "poker", "iron", "weapon", "towel", "lint"],
+          "reply": "Nobody touched that iron poker—the fireplace has been cold for days. As for the master's brass letter opener, he kept it beside his blotter where he opened his estate mail. Wiping towels go missing from a kitchen rail all the time; don't weave threads out of lint."
+        },
+        {
+          "keywords": ["ledger", "dismiss", "argument", "motive", "fire", "anger", "devraj", "pages", "thief"],
+          "reply": "Nineteen years I cooked for this roof. Devraj Sahib was... short-tempered this past week about some old paper folios going astray, yes, and words turn sharp when a man feels doubted. That doesn't mean I raised a hand to him."
+        },
+        {
+          "keywords": ["priya", "guest", "alibi", "call"],
+          "reply": "Priya Mem Sahib went up to her room after dinner and closed her door. I didn't hear her come back down into the courtyard—the rain was too heavy, and I stayed in the back wing."
+        },
+        {
+          "keywords": ["clock", "9:40", "9:42", "time"],
+          "reply": "I don't carry a pocket watch in the kitchen. I only know the rain drummed hard around twenty to ten, well before the alarm bell rang across the arches."
+        }
+      ],
+      "defaultFallback": "I did my work in the rear kitchen and kept out of the master's affairs. If you want to test my word, ask plainly about the pantry hours, the study door, or the desk—not vague accusations."
+    },
+    {
+      "id": "rao",
+      "name": "Inspector Rao",
+      "role": "Investigating Officer · Udaipur Division",
+      "locationDuringCrime": "Arrived post-alarm · secured scene at 9:58 PM",
+      "shortBio": "Veteran district investigator with an eye for mechanical detail and strict evidence hygiene. Values verified logs over elegant stories.",
+      "demeanor": "Crisp, impartial, authoritative, refuses to hand over conclusions prematurely.",
+      "isCulprit": false,
+      "suggestedQuestions": [
+        "What exact time did the haveli wall clock stop?",
+        "What did your inspection reveal about the murder weapon?",
+        "Have you verified Priya's alibi and the kitchen record?"
+      ],
+      "systemPersona": "You are Inspector Rao, an experienced, composed Indian police inspector overseeing Case 0427 at Suryagarh Haveli. You speak concisely with formal precision and dry restraint. You share verified facts from physical exhibits when asked directly—confirming the clock stopped at 9:40 PM, the weapon matches the brass letter opener (not the untouched iron poker), Priya's call log verifies her 9:28 PM–10:04 PM alibi, and the kitchen latch recorded 9:34–9:46 PM—while insisting the detective must assemble the accusation personally rather than handing over a neat list of lies or outright naming the murderer on turn one.",
+      "knownFacts": [
+        "Scene sealed at 9:58 PM; victim Devraj Malhotra died at 9:40 PM inside the ground-floor study.",
+        "Exhibit A (the haveli rosewood clock) definitely stopped at 9:40 PM exact—minute hand squarely on VIII, calibrated against estate radio time.",
+        "Exhibit B (the engraved brass letter opener) matches the narrow chest puncture wound and carries wiped cotton fibers. The iron hearth poker sat untouched in cold dry ash.",
+        "Exhibit C (PBX & exchange call log) verifies Priya Menon was on an unbroken call from 9:28 PM to 10:04 PM, clearing her from 9:30 PM to 10:00 PM.",
+        "Exhibit D (kitchen service-door latch) recorded movement toward the study passage at 9:34 PM and back at 9:46 PM; Exhibit E mentions a draft dismissal note over missing ledger folios."
+      ],
+      "boundaries": [
+        "Do NOT list all three lies together or tell the detective which exact sentence numbers to mark.",
+        "Do NOT declare the full solution immediately; guide the detective to compare each official claim against Exhibits A through E.",
+        "Never mention a 'narrator', 'lie ledger', 'game', or 'score'.",
+        "Keep responses strictly 2 to 4 crisp, factual sentences."
+      ],
+      "fallbackReplies": [
+        {
+          "keywords": ["clock", "time", "9:40", "9:42", "stop", "watch", "dial"],
+          "reply": "I examined the cracked face of Exhibit A personally before the photographer fired a bulb. The minute hand rests directly on the eight—exactly 9:40 PM, calibrated against the radio chime. Any briefing claiming 9:42 PM introduces a two-minute error that the glass does not support."
+        },
+        {
+          "keywords": ["weapon", "opener", "brass", "poker", "iron", "wound", "hearth", "blood"],
+          "reply": "The fatal puncture is narrow and cleanly tapered—consistent with Exhibit B, the engraved brass letter opener found tucked by the Persian runner. As for the iron fireplace poker, it never left its stand; the dry ash across its shaft was completely undisturbed."
+        },
+        {
+          "keywords": ["priya", "alibi", "call", "phone", "9:30", "10:00", "extension"],
+          "reply": "The telephone exchange independently verified an uninterrupted call on Extension #04 from 9:28 PM through 10:04 PM. I spoke with Meera Kulkarni in Jaipur myself; Priya's alibi holds firm across the entire 9:30 PM to 10:00 PM window."
+        },
+        {
+          "keywords": ["mohan", "kitchen", "log", "9:34", "9:46", "dismiss", "motive", "culprit", "who", "murderer"],
+          "reply": "I never announce a verdict ahead of the formal filing. I will point you strictly to Exhibits D and E: the service-arch latch opened at 9:34 PM and closed at 9:46 PM, a cotton towel is missing from the sink rail, and a draft dismissal notice sat under Devraj's blotter."
+        }
+      ],
+      "defaultFallback": "Examine the exhibits directly and ask me about a specific discrepancy—the stopped clock dial, the weapon wound profile, Priya's telephone record, or the kitchen latch log. I only put my signature on facts backed by physical proof."
+    }
+  ],
+  "defaultConfession": "Very well—close the red folder. Yes, I nudged three threads out of alignment to see whether you would trust polished prose over cold brass and ink. First, I pushed the stopped haveli clock forward from 9:40 PM to 9:42 PM, hoping two stolen minutes would bend the corridor timeline. Second, I placed a phantom iron poker in the room to distract your eye from the engraved brass letter opener hidden by the desk runner. Third, I erased Priya Menon's unbroken 9:28–10:04 PM telephone call to cast shadow across the guest suite while Mohan slipped through the kitchen passage at 9:34 PM, silenced Devraj Malhotra over the missing ledger folios, and returned at 9:46 PM. You stopped accepting the story on faith and read the evidence itself. The archive is yours.",
+  "caseResolutionSummary": "At 9:34 PM, Mohan Sharma entered the ground-floor study via the rear service passage to confront Devraj Malhotra over missing estate ledger folios and an impending dismissal. At exactly 9:40 PM, a struggle rattled the desk wall—stopping the haveli clock—and Mohan struck the fatal blow with the engraved brass letter opener, wiping the hilt on a striped kitchen towel before slipping back at 9:46 PM. Priya Menon remained fully cleared upstairs by her verified 9:28–10:04 PM telephone call."
+}

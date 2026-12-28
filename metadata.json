@@ -1,0 +1,6 @@
+{
+  "name": "The Unreliable Narrator",
+  "description": "An AI-powered detective mystery investigation where you interrogate witnesses, examine forensic evidence, and expose three deliberate lies hidden inside a six-sentence case summary.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
