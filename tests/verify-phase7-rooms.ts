@@ -54,7 +54,8 @@ async function runPhase7RoomTests() {
       google: { enabled: boolean; configured: boolean; reason: string | null };
     };
     assert.equal(providersBody.local.enabled, true);
-    assert.equal(providersBody.google.enabled, false);
+    assert.equal(providersBody.google.enabled, Boolean(config.googleClientId));
+    assert.equal(providersBody.google.configured, Boolean(config.googleClientId));
 
     // 2. Host starts a real case and creates a private co-op room
     const tokHost = crypto.randomBytes(32).toString('hex');

@@ -687,8 +687,14 @@ export function AuthPage({
                     </span>
                   </button>
                   <p id="google-signin-note" className="mt-1.5 text-center text-[11px] text-[#7a7164]">
-                    Google Sign-In activates automatically once{' '}
-                    <code className="font-mono text-[#9d9281]">GOOGLE_CLIENT_ID</code> is configured server-side.
+                    {googleProvider.reason === 'script_load_failed' ? (
+                      'Google Sign-In could not load right now. Check your network or content blocker and refresh.'
+                    ) : (
+                      <>
+                        Google Sign-In activates automatically once{' '}
+                        <code className="font-mono text-[#9d9281]">GOOGLE_CLIENT_ID</code> is configured server-side.
+                      </>
+                    )}
                   </p>
                 </>
               )}

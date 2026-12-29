@@ -63,7 +63,6 @@ export function loadGoogleIdentityScript(): Promise<void> {
     script.src = GIS_SCRIPT_SRC;
     script.async = true;
     script.defer = true;
-    script.crossOrigin = 'anonymous';
     script.onload = () => resolve();
     script.onerror = () => {
       gisLoadPromise = null;

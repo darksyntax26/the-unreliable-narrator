@@ -679,6 +679,19 @@ export default function App() {
         setInspectedEvidenceIds(evRes.inspectedEvidenceIds);
         setActiveEvidenceId(evRes.evidence[0]?.id ?? '');
 
+        // Sync routeStateRef before mutating window.location.hash so hashchange cannot
+        // evaluate stale session/caseInfo state and bounce back to #/hq.
+        routeStateRef.current = {
+          ...routeStateRef.current,
+          sessionId: started.sessionId,
+          activeCaseId: started.caseId,
+          caseInfo: started.caseInfo,
+          evidence: evRes.evidence,
+          score: null,
+          reveal: null,
+          activeWitnessId: started.caseInfo.witnesses[0]?.id ?? '',
+          activeEvidenceId: evRes.evidence[0]?.id ?? '',
+        };
         syncScreenAndHash('intro', { caseId: started.caseId });
       } catch (err) {
         const msg =
@@ -1088,6 +1101,13 @@ export default function App() {
         completedAt: new Date().toISOString(),
       });
       setPreferences(updatedPrefs);
+      // Sync routeStateRef before mutating window.location.hash so hashchange sees
+      // reveal/score immediately instead of redirecting back to #/case/:id/accusation.
+      routeStateRef.current = {
+        ...routeStateRef.current,
+        reveal: payload,
+        score: payload.score,
+      };
       syncScreenAndHash('results', { caseId: activeCaseId });
     } catch (err) {
       const msg =
@@ -1168,6 +1188,10 @@ export default function App() {
           ? pendingAuthRedirectRef.current
           : 'account';
       pendingAuthRedirectRef.current = null;
+      routeStateRef.current = {
+        ...routeStateRef.current,
+        authStatus: 'authenticated',
+      };
       syncScreenAndHash(safeTarget, { mode: 'replace' });
     },
     [applyResumePayload, clearActiveInvestigationState, refreshCampaign, sessionId, syncScreenAndHash],
