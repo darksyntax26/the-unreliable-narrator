@@ -44,6 +44,16 @@ interface CrimeSceneViewProps {
   inspectedEvidenceIds: EvidenceId[];
   discoveredHotspotIds: string[];
   onDiscoverHotspot: (hotspotId: string, evidenceId: EvidenceId) => void;
+  onInspectHotspot?: (
+    hotspotId: string,
+    toolId?: DetectiveToolId,
+  ) => Promise<{
+    ok: boolean;
+    message: string;
+    hiddenDetail?: string | null;
+    linkedEvidenceId?: EvidenceId | null;
+    xpAwarded?: number;
+  }>;
   onVisitLocation?: (locationId: string) => Promise<void>;
   onDiscoverClue?: (clueId: string, toolId?: DetectiveToolId) => Promise<{ ok: boolean; message: string; revealDetail?: string | null; xpAwarded?: number }>;
   onCombineClues?: (clueA: string, clueB: string) => Promise<{ ok: boolean; message: string; xpAwarded?: number }>;
@@ -68,6 +78,7 @@ export function CrimeSceneView({
   inspectedEvidenceIds,
   discoveredHotspotIds,
   onDiscoverHotspot,
+  onInspectHotspot,
   onVisitLocation,
   onDiscoverClue,
   onCombineClues,
@@ -99,6 +110,7 @@ export function CrimeSceneView({
   const [activeLocId, setActiveLocId] = useState<string>(effectiveLocations[0].id);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [revealedIds, setRevealedIds] = useState<string[]>(discoveredHotspotIds);
+  const [revealedDetails, setRevealedDetails] = useState<Record<string, string>>({});
   const [activeTool, setActiveTool] = useState<DetectiveToolId | null>(null);
   const [pointerPct, setPointerPct] = useState<{ x: number; y: number } | null>(null);
   const [cameraFlash, setCameraFlash] = useState(false);
@@ -143,7 +155,11 @@ export function CrimeSceneView({
     : undefined;
 
   const isRevealed = activeHotspot
-    ? revealedIds.includes(activeHotspot.id) || Boolean(linkedClue?.revealDetail)
+    ? Boolean(activeHotspot.revealed) ||
+      Boolean(revealedDetails[activeHotspot.id]) ||
+      revealedIds.includes(activeHotspot.id) ||
+      Boolean(investigationState?.inspectedHotspotIds?.includes(activeHotspot.id)) ||
+      Boolean(linkedClue?.revealDetail)
     : false;
   const isLogged = activeHotspot
     ? inspectedEvidenceIds.includes(activeHotspot.linkedEvidenceId)
@@ -237,7 +253,21 @@ export function CrimeSceneView({
           : 'evidence',
     );
 
-    if (hs.grantsClueId && onDiscoverClue) {
+    if (onInspectHotspot) {
+      const result = await onInspectHotspot(hs.id, activeTool ?? undefined);
+      if (!result.ok) {
+        showToast(result.message);
+        return;
+      }
+      if (result.hiddenDetail) {
+        setRevealedDetails((prev) => ({ ...prev, [hs.id]: result.hiddenDetail! }));
+      }
+      if (result.xpAwarded && result.xpAwarded > 0) {
+        showToast(`${result.message} (+${result.xpAwarded} XP)`);
+      } else {
+        showToast(result.message);
+      }
+    } else if (hs.grantsClueId && onDiscoverClue) {
       const result = await onDiscoverClue(hs.grantsClueId, activeTool ?? undefined);
       if (!result.ok) {
         showToast(result.message);
@@ -253,7 +283,9 @@ export function CrimeSceneView({
     if (!revealedIds.includes(hs.id)) {
       setRevealedIds((prev) => [...prev, hs.id]);
     }
-    onDiscoverHotspot(hs.id, hs.linkedEvidenceId);
+    if (!onInspectHotspot) {
+      onDiscoverHotspot(hs.id, hs.linkedEvidenceId);
+    }
   };
 
   const handleOpenPuzzle = (puzzle: PublicPuzzleInfo) => {
@@ -333,8 +365,11 @@ export function CrimeSceneView({
   }
 
   const totalRevealedClues = allClues.filter((c) => Boolean(c.revealDetail)).length;
+  const inspectedSet = new Set(investigationState?.inspectedHotspotIds ?? []);
   const discoveredCount = hotspots.filter(
     (h) =>
+      Boolean(h.revealed) ||
+      inspectedSet.has(h.id) ||
       revealedIds.includes(h.id) ||
       Boolean(h.grantsClueId && allClues.find((c) => c.id === h.grantsClueId)?.revealDetail) ||
       (!h.grantsClueId && inspectedEvidenceIds.includes(h.linkedEvidenceId)),
@@ -502,7 +537,10 @@ export function CrimeSceneView({
                   ? allClues.find((c) => c.id === hs.grantsClueId)
                   : undefined;
                 const inspected =
-                  revealedIds.includes(hs.id) || Boolean(clueState?.revealDetail);
+                  Boolean(hs.revealed) ||
+                  inspectedSet.has(hs.id) ||
+                  revealedIds.includes(hs.id) ||
+                  Boolean(clueState?.revealDetail);
                 const needsUv = hs.requiredTool === 'uv_flashlight';
                 const uvNear =
                   !needsUv ||
@@ -597,6 +635,8 @@ export function CrimeSceneView({
             {hotspots.map((hs, idx) => {
               const isSelected = activeHotspot?.id === hs.id;
               const inspected =
+                Boolean(hs.revealed) ||
+                inspectedSet.has(hs.id) ||
                 revealedIds.includes(hs.id) ||
                 Boolean(hs.grantsClueId && allClues.find((c) => c.id === hs.grantsClueId)?.revealDetail);
               const needsTool = hs.requiredTool ? TOOL_META[hs.requiredTool].short : null;
@@ -763,7 +803,10 @@ export function CrimeSceneView({
                     Finding Logged {linkedClue ? `· ${linkedClue.state.toUpperCase()}` : ''}
                   </p>
                   <p className="text-sm leading-relaxed text-[#f5efe6]">
-                    {linkedClue?.revealDetail ?? activeHotspot.hiddenDetail}
+                    {linkedClue?.revealDetail ??
+                      revealedDetails[activeHotspot.id] ??
+                      activeHotspot.hiddenDetail ??
+                      'Finding logged to your investigation dossier.'}
                   </p>
                 </div>
               )}

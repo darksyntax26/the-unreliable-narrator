@@ -297,6 +297,33 @@ export default function App() {
     [sessionId],
   );
 
+  const handleInspectHotspot = useCallback(
+    async (hotspotId: string, toolId?: DetectiveToolId) => {
+      if (!sessionId) return { ok: false, message: 'No active session.' };
+      try {
+        const res = await gameApi.inspectHotspot(sessionId, { hotspotId, toolId });
+        setInvestigationState(res.investigationState);
+        setProfile(res.profile);
+        setInspectedEvidenceIds(res.inspectedEvidenceIds);
+        setDiscoveredHotspotIds((prev) => (prev.includes(hotspotId) ? prev : [...prev, hotspotId]));
+        if (res.unlockedLocationIds.length > 0) {
+          audioEngine.playSfx('unlock');
+        }
+        return {
+          ok: true,
+          message: res.message,
+          hiddenDetail: res.hiddenDetail,
+          linkedEvidenceId: res.linkedEvidenceId,
+          xpAwarded: res.xpAwarded,
+        };
+      } catch (err) {
+        const message = err instanceof ApiClientError ? err.message : 'Could not inspect this object.';
+        return { ok: false, message };
+      }
+    },
+    [sessionId],
+  );
+
   const handleDiscoverClue = useCallback(
     async (clueId: string, toolId?: DetectiveToolId) => {
       if (!sessionId) return { ok: false, message: 'No active session.' };
@@ -728,6 +755,7 @@ export default function App() {
             inspectedEvidenceIds={inspectedEvidenceIds}
             discoveredHotspotIds={discoveredHotspotIds}
             onDiscoverHotspot={(hsId, evId) => void handleDiscoverHotspot(hsId, evId)}
+            onInspectHotspot={handleInspectHotspot}
             onVisitLocation={handleVisitLocation}
             onDiscoverClue={handleDiscoverClue}
             onCombineClues={handleCombineClues}

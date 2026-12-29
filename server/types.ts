@@ -110,7 +110,8 @@ export interface CrimeSceneHotspot {
   inspectMode: 'magnify' | 'flip' | 'examine';
   initialObservation: string;
   hiddenActionLabel: string;
-  hiddenDetail: string;
+  hiddenDetail?: string;
+  revealed?: boolean;
   linkedEvidenceId: EvidenceId;
   linkedStatementIds: StatementId[];
   requiredTool?: DetectiveToolId;
@@ -288,6 +289,7 @@ export interface InvestigationStateSnapshot {
   availableTools: DetectiveToolId[];
   visitedLocationIds: string[];
   unlockedLocationIds: string[];
+  inspectedHotspotIds?: string[];
   clues: PublicClueState[];
   puzzles: PublicPuzzleInfo[];
   solvedPuzzleIds: string[];
@@ -587,6 +589,7 @@ export interface PlayerProfile {
   achievements: AchievementId[];
   unlockedTools?: DetectiveToolId[];
   discoveredCluesByCase?: Record<string, Record<string, ClueDiscoveryState>>;
+  inspectedHotspotsByCase?: Record<string, string[]>;
   visitedLocationsByCase?: Record<string, string[]>;
   unlockedLocationsByCase?: Record<string, string[]>;
   solvedPuzzlesByCase?: Record<string, string[]>;

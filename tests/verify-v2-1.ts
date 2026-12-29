@@ -1,36 +1,18 @@
 import assert from 'node:assert/strict';
-import express from 'express';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
-import { createServer } from 'node:http';
 import { loadCampaignCases } from '../server/game/caseLoader.js';
 import { validateCaseDefinition } from '../server/game/caseValidator.js';
-import { JsonProfileRepository } from '../server/game/jsonProfileRepository.js';
+import { SqliteProfileRepository } from '../server/repositories/sqliteProfileRepository.js';
 import {
   createRawPlayerToken,
   getOrCreateProfile,
   hashPlayerToken,
-  setProfileRepository,
 } from '../server/game/profileStore.js';
-import { gameRouter } from '../server/routes/gameRoutes.js';
+import { withIsolatedTestEnv } from './helpers/testEnv.js';
 
 async function runV21Verification() {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'unreliable-narrator-v2-1-'));
-  const dbPath = path.join(tmpDir, 'profiles.json');
-  const testRepo = new JsonProfileRepository(dbPath);
-  setProfileRepository(testRepo);
-
-  const app = express();
-  app.use(express.json({ limit: '64kb' }));
-  app.use('/api', gameRouter);
-  const server = createServer(app);
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const addr = server.address();
-  assert.ok(addr && typeof addr === 'object');
-  const baseUrl = `http://127.0.0.1:${addr.port}`;
-
-  try {
+  await withIsolatedTestEnv({ provider: 'sqlite' }, async ({ dbPath, request }) => {
+    const fetch = request;
+    const baseUrl = '';
     const cases = loadCampaignCases();
     const case0427 = cases.find((c) => c.caseId === 'case_0427');
     assert.ok(case0427, 'case_0427 must exist');
@@ -221,11 +203,15 @@ async function runV21Verification() {
     assert.ok(rightData.profile.xp > beforeXp);
     assert.ok(rightData.newlyUnlockedAchievements.some((a) => a.id === 'master_puzzler'));
 
-    // Persistence survives repo reload
-    const freshRepo = new JsonProfileRepository(dbPath);
-    const persisted = await freshRepo.findByTokenHash(hashPlayerToken(playerToken));
-    assert.ok(persisted?.solvedPuzzlesByCase?.case_0427?.includes(puzzle.id));
-    assert.equal(persisted?.discoveredCluesByCase?.case_0427?.clue_opener_fiber, 'collected');
+    // Persistence survives repo reload (SQLite)
+    const freshRepo = new SqliteProfileRepository(dbPath);
+    try {
+      const persisted = await freshRepo.findByTokenHash(hashPlayerToken(playerToken));
+      assert.ok(persisted?.solvedPuzzlesByCase?.case_0427?.includes(puzzle.id));
+      assert.equal(persisted?.discoveredCluesByCase?.case_0427?.clue_opener_fiber, 'collected');
+    } finally {
+      freshRepo.close();
+    }
 
     console.log('ALL V2.1 ENGINE CHECKS PASSED:');
     console.log('- Multi-location graph, clues, puzzles & combinations validated on Case 0427');
@@ -241,10 +227,7 @@ async function runV21Verification() {
       assert.equal(check.valid, true, `Case ${c.caseId} invalid: ${check.errors.join('; ')}`);
     }
     console.log(`- Total validated loaded campaign cases: ${cases.length}`);
-  } finally {
-    server.close();
-    fs.rmSync(tmpDir, { recursive: true, force: true });
-  }
+  });
 }
 
 runV21Verification().catch((err) => {

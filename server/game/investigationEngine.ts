@@ -2,6 +2,8 @@ import type {
   CaseDefinition,
   ClueDefinition,
   ClueDiscoveryState,
+  CrimeSceneConfig,
+  CrimeSceneHotspot,
   DetectiveToolId,
   InvestigationStateSnapshot,
   PlayerProfile,
@@ -95,6 +97,93 @@ export function isPuzzleUnlockedForProfile(
   return puzzle.requiresClueIds.every((id) => isClueRevealed(clueMap[id] ?? 'undiscovered'));
 }
 
+export function isLocationUnlockedForProfile(
+  caseDef: CaseDefinition,
+  profile: PlayerProfile | undefined,
+  locationId: string | undefined,
+): boolean {
+  if (!locationId) return true;
+  const loc = caseDef.locations?.find((l) => l.id === locationId);
+  if (!loc) return true;
+  if (loc.startsUnlocked) return true;
+  if (!profile) return false;
+
+  const caseId = caseDef.caseId ?? `case_${caseDef.caseNumber}`;
+  const clueMap = getCaseClueStateMap(profile, caseId);
+  const explicitUnlocked = new Set<string>(profile.unlockedLocationsByCase?.[caseId] ?? []);
+  const solvedPuzzles = new Set<string>(profile.solvedPuzzlesByCase?.[caseId] ?? []);
+  if (explicitUnlocked.has(loc.id)) return true;
+
+  const reqClueMet =
+    !loc.unlockRequiresClueId || isClueRevealed(clueMap[loc.unlockRequiresClueId] ?? 'undiscovered');
+  const reqPuzzleMet =
+    !loc.unlockRequiresPuzzleId || solvedPuzzles.has(loc.unlockRequiresPuzzleId);
+  return Boolean(loc.unlockRequiresClueId || loc.unlockRequiresPuzzleId) && reqClueMet && reqPuzzleMet;
+}
+
+export function projectPublicHotspot(
+  hs: CrimeSceneHotspot,
+  inspectedHotspotSet: ReadonlySet<string>,
+  clueMap: Record<string, ClueDiscoveryState>,
+): CrimeSceneHotspot {
+  const revealed =
+    inspectedHotspotSet.has(hs.id) ||
+    Boolean(hs.grantsClueId && isClueRevealed(clueMap[hs.grantsClueId] ?? 'undiscovered'));
+
+  const projected: CrimeSceneHotspot = {
+    id: hs.id,
+    label: hs.label,
+    xPct: hs.xPct,
+    yPct: hs.yPct,
+    zoomScale: hs.zoomScale,
+    inspectMode: hs.inspectMode,
+    initialObservation: hs.initialObservation,
+    hiddenActionLabel: hs.hiddenActionLabel,
+    revealed,
+    linkedEvidenceId: hs.linkedEvidenceId,
+    linkedStatementIds: hs.linkedStatementIds,
+    requiredTool: hs.requiredTool,
+    requiresClueId: hs.requiresClueId,
+    grantsClueId: hs.grantsClueId,
+    unlocksPuzzleId: hs.unlocksPuzzleId,
+    unlocksLocationId: hs.unlocksLocationId,
+    isContainer: hs.isContainer,
+    isHiddenInitially: hs.isHiddenInitially,
+  };
+
+  if (revealed && hs.hiddenDetail !== undefined) {
+    projected.hiddenDetail = hs.hiddenDetail;
+  }
+  return projected;
+}
+
+export function buildPublicCrimeScene(
+  caseDef: CaseDefinition,
+  profile?: PlayerProfile,
+): CrimeSceneConfig | undefined {
+  if (!caseDef.crimeScene) return undefined;
+  const caseId = caseDef.caseId ?? `case_${caseDef.caseNumber}`;
+  const clueMap = profile ? getCaseClueStateMap(profile, caseId) : {};
+  const inspectedHotspotSet = new Set<string>(profile?.inspectedHotspotsByCase?.[caseId] ?? []);
+  const clueById = new Map((caseDef.clues ?? []).map((c) => [c.id, c]));
+
+  const hotspots = caseDef.crimeScene.hotspots
+    .filter((hs) => {
+      if (!hs.grantsClueId) return true;
+      const clue = clueById.get(hs.grantsClueId);
+      if (!clue?.locationId) return true;
+      return isLocationUnlockedForProfile(caseDef, profile, clue.locationId);
+    })
+    .map((hs) => projectPublicHotspot(hs, inspectedHotspotSet, clueMap));
+
+  return {
+    imageKey: caseDef.crimeScene.imageKey,
+    roomTitle: caseDef.crimeScene.roomTitle,
+    atmosphereNote: caseDef.crimeScene.atmosphereNote,
+    hotspots,
+  };
+}
+
 export function buildPublicLocations(
   caseDef: CaseDefinition,
   profile: PlayerProfile,
@@ -103,15 +192,15 @@ export function buildPublicLocations(
   const locations = caseDef.locations ?? [];
   const clueMap = getCaseClueStateMap(profile, caseId);
   const visitedSet = new Set<string>(profile.visitedLocationsByCase?.[caseId] ?? []);
-  const explicitUnlocked = new Set<string>(profile.unlockedLocationsByCase?.[caseId] ?? []);
   const solvedPuzzles = new Set<string>(profile.solvedPuzzlesByCase?.[caseId] ?? []);
+  const inspectedHotspotSet = new Set<string>(profile.inspectedHotspotsByCase?.[caseId] ?? []);
 
   return locations.map((loc) => {
     const reqClueMet =
       !loc.unlockRequiresClueId || isClueRevealed(clueMap[loc.unlockRequiresClueId] ?? 'undiscovered');
     const reqPuzzleMet =
       !loc.unlockRequiresPuzzleId || solvedPuzzles.has(loc.unlockRequiresPuzzleId);
-    const unlocked = loc.startsUnlocked || explicitUnlocked.has(loc.id) || (reqClueMet && reqPuzzleMet);
+    const unlocked = isLocationUnlockedForProfile(caseDef, profile, loc.id);
 
     let unlockHint: string | undefined;
     if (!unlocked) {
@@ -137,8 +226,10 @@ export function buildPublicLocations(
       unlocked,
       visited: visitedSet.has(loc.id) || loc.startsUnlocked,
       unlockHint,
-      // Never leak hidden detail from locked locations prematurely
-      hotspots: unlocked ? loc.hotspots : [],
+      // Never leak hidden detail from locked locations or uninspected hotspots
+      hotspots: unlocked
+        ? loc.hotspots.map((hs) => projectPublicHotspot(hs, inspectedHotspotSet, clueMap))
+        : [],
     };
   });
 }
@@ -254,6 +345,7 @@ export function buildInvestigationSnapshot(
     availableTools: caseTools.filter((t) => unlockedTools.includes(t)),
     visitedLocationIds: locations.filter((l) => l.visited).map((l) => l.id),
     unlockedLocationIds: locations.filter((l) => l.unlocked).map((l) => l.id),
+    inspectedHotspotIds: [...(profile.inspectedHotspotsByCase?.[caseId] ?? [])],
     clues,
     puzzles: buildPublicPuzzles(caseDef, profile),
     solvedPuzzleIds,
@@ -264,7 +356,13 @@ export function buildInvestigationSnapshot(
 
 export interface ClueDiscoveryOutcome {
   ok: boolean;
-  errorCode?: 'CLUE_NOT_FOUND' | 'TOOL_REQUIRED' | 'TOOL_LOCKED' | 'PREREQUISITE_MISSING' | 'PUZZLE_REQUIRED';
+  errorCode?:
+    | 'CLUE_NOT_FOUND'
+    | 'LOCATION_LOCKED'
+    | 'TOOL_REQUIRED'
+    | 'TOOL_LOCKED'
+    | 'PREREQUISITE_MISSING'
+    | 'PUZZLE_REQUIRED';
   message: string;
   newState?: ClueDiscoveryState;
   xpAwarded: number;
@@ -297,6 +395,16 @@ export function applyClueDiscovery(params: {
   const caseClues = (clueMap[caseId] ??= {});
   const solvedPuzzles = new Set<string>(profile.solvedPuzzlesByCase?.[caseId] ?? []);
   const unlockedTools = new Set<DetectiveToolId>(getEffectiveUnlockedTools(profile, allCases));
+
+  if (clue.locationId && !isLocationUnlockedForProfile(caseDef, profile, clue.locationId)) {
+    return {
+      ok: false,
+      errorCode: 'LOCATION_LOCKED',
+      message: 'This area is still sealed. Unlock the location before inspecting its clues.',
+      xpAwarded: 0,
+      unlockedLocationIds: [],
+    };
+  }
 
   if (clue.requiresPuzzleId && !solvedPuzzles.has(clue.requiresPuzzleId)) {
     return {
@@ -340,13 +448,12 @@ export function applyClueDiscovery(params: {
     }
   }
 
-  // Clamp requested state to 'collected' (analysed/connected/used are earned via tools/combiner/board)
+  // Clamp client-requested state strictly to 'located' | 'inspected' | 'collected'.
+  // 'analysed', 'connected', and 'used' are awarded exclusively by server-side mechanics.
   const allowedTarget: ClueDiscoveryState =
     desiredState === 'located' || desiredState === 'inspected' || desiredState === 'collected'
       ? desiredState
-      : desiredState === 'analysed' && toolId
-        ? 'analysed'
-        : 'collected';
+      : 'collected';
 
   const nextState = advanceClueState(caseClues[clueId], allowedTarget);
   caseClues[clueId] = nextState;
@@ -390,7 +497,12 @@ export interface PuzzleSolveOutcome {
   ok: boolean;
   solved: boolean;
   alreadySolved?: boolean;
-  errorCode?: 'PUZZLE_NOT_FOUND' | 'PUZZLE_LOCKED' | 'TOOL_REQUIRED' | 'INCORRECT_SOLUTION';
+  errorCode?:
+    | 'PUZZLE_NOT_FOUND'
+    | 'LOCATION_LOCKED'
+    | 'PUZZLE_LOCKED'
+    | 'TOOL_REQUIRED'
+    | 'INCORRECT_SOLUTION';
   message: string;
   rewardMessage?: string;
   xpAwarded: number;
@@ -442,6 +554,16 @@ export function applyPuzzleSolve(params: {
 
   const clueMap = (profile.discoveredCluesByCase ??= {});
   const caseClues = (clueMap[caseId] ??= {});
+  if (puzzle.locationId && !isLocationUnlockedForProfile(caseDef, profile, puzzle.locationId)) {
+    return {
+      ok: false,
+      solved: false,
+      errorCode: 'LOCATION_LOCKED',
+      message: 'This area is still sealed. Unlock the location before attempting this analysis.',
+      xpAwarded: 0,
+    };
+  }
+
   if (!isPuzzleUnlockedForProfile(puzzle, caseClues)) {
     return {
       ok: false,
@@ -616,5 +738,154 @@ export function applyClueCombination(params: {
       linkedStatementIds: recipe.linkedStatementIds,
     },
     xpAwarded,
+  };
+}
+
+export interface HotspotInspectOutcome {
+  ok: boolean;
+  errorCode?:
+    | 'HOTSPOT_NOT_FOUND'
+    | 'LOCATION_LOCKED'
+    | 'TOOL_LOCKED'
+    | 'TOOL_REQUIRED'
+    | 'PREREQUISITE_MISSING'
+    | 'PUZZLE_REQUIRED';
+  message: string;
+  hotspotId?: string;
+  hiddenDetail?: string;
+  linkedEvidenceId?: string;
+  xpAwarded: number;
+  unlockedLocationIds: string[];
+  grantedClueId?: string;
+  newClueState?: ClueDiscoveryState;
+}
+
+export function applyHotspotInspect(params: {
+  caseDef: CaseDefinition;
+  profile: PlayerProfile;
+  allCases: readonly CaseDefinition[];
+  hotspotId: string;
+  toolId?: DetectiveToolId;
+}): HotspotInspectOutcome {
+  const { caseDef, profile, allCases, hotspotId, toolId } = params;
+  const caseId = caseDef.caseId ?? `case_${caseDef.caseNumber}`;
+
+  let matchedHotspot: CrimeSceneHotspot | undefined;
+  let matchedLocationId: string | undefined;
+
+  for (const loc of caseDef.locations ?? []) {
+    const found = loc.hotspots.find((hs) => hs.id === hotspotId);
+    if (found) {
+      matchedHotspot = found;
+      matchedLocationId = loc.id;
+      break;
+    }
+  }
+
+  if (!matchedHotspot && caseDef.crimeScene) {
+    matchedHotspot = caseDef.crimeScene.hotspots.find((hs) => hs.id === hotspotId);
+  }
+
+  if (!matchedHotspot) {
+    return {
+      ok: false,
+      errorCode: 'HOTSPOT_NOT_FOUND',
+      message: 'Object not found in this crime scene.',
+      xpAwarded: 0,
+      unlockedLocationIds: [],
+    };
+  }
+
+  if (matchedLocationId && !isLocationUnlockedForProfile(caseDef, profile, matchedLocationId)) {
+    return {
+      ok: false,
+      errorCode: 'LOCATION_LOCKED',
+      message: 'This area is still sealed. Unlock the location before inspecting its objects.',
+      xpAwarded: 0,
+      unlockedLocationIds: [],
+    };
+  }
+
+  const clueMap = (profile.discoveredCluesByCase ??= {});
+  const caseClues = (clueMap[caseId] ??= {});
+  if (
+    matchedHotspot.requiresClueId &&
+    !isClueRevealed(caseClues[matchedHotspot.requiresClueId] ?? 'undiscovered')
+  ) {
+    return {
+      ok: false,
+      errorCode: 'PREREQUISITE_MISSING',
+      message: 'Inspect the prerequisite lead before examining this object.',
+      xpAwarded: 0,
+      unlockedLocationIds: [],
+    };
+  }
+
+  if (matchedHotspot.requiredTool) {
+    const unlockedTools = new Set<DetectiveToolId>(getEffectiveUnlockedTools(profile, allCases));
+    if (!unlockedTools.has(matchedHotspot.requiredTool)) {
+      return {
+        ok: false,
+        errorCode: 'TOOL_LOCKED',
+        message: `You have not unlocked the required tool (${matchedHotspot.requiredTool.replace(/_/g, ' ')}).`,
+        xpAwarded: 0,
+        unlockedLocationIds: [],
+      };
+    }
+    if (toolId !== matchedHotspot.requiredTool) {
+      return {
+        ok: false,
+        errorCode: 'TOOL_REQUIRED',
+        message: `Equip the ${matchedHotspot.requiredTool.replace(/_/g, ' ')} to inspect this object.`,
+        xpAwarded: 0,
+        unlockedLocationIds: [],
+      };
+    }
+  }
+
+  let xpAwarded = 0;
+  let unlockedLocationIds: string[] = [];
+  let newClueState: ClueDiscoveryState | undefined;
+
+  if (matchedHotspot.grantsClueId) {
+    const clueRes = applyClueDiscovery({
+      caseDef,
+      profile,
+      allCases,
+      clueId: matchedHotspot.grantsClueId,
+      toolId,
+      desiredState: 'collected',
+    });
+    if (!clueRes.ok) {
+      return {
+        ok: false,
+        errorCode:
+          clueRes.errorCode === 'CLUE_NOT_FOUND' ? 'HOTSPOT_NOT_FOUND' : clueRes.errorCode,
+        message: clueRes.message,
+        xpAwarded: 0,
+        unlockedLocationIds: [],
+      };
+    }
+    xpAwarded = clueRes.xpAwarded;
+    unlockedLocationIds = clueRes.unlockedLocationIds;
+    newClueState = clueRes.newState;
+  }
+
+  const inspectedStore = (profile.inspectedHotspotsByCase ??= {});
+  const inspectedList = (inspectedStore[caseId] ??= []);
+  if (!inspectedList.includes(matchedHotspot.id)) {
+    inspectedList.push(matchedHotspot.id);
+  }
+
+  return {
+    ok: true,
+    message: `Examined: ${matchedHotspot.label}`,
+    hotspotId: matchedHotspot.id,
+    hiddenDetail: matchedHotspot.hiddenDetail,
+    linkedEvidenceId: matchedHotspot.linkedEvidenceId,
+    xpAwarded,
+    unlockedLocationIds,
+    grantedClueId: matchedHotspot.grantsClueId,
+    newClueState,
   };
 }

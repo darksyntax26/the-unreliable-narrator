@@ -120,7 +120,8 @@ export interface CrimeSceneHotspot {
   inspectMode: 'magnify' | 'flip' | 'examine';
   initialObservation: string;
   hiddenActionLabel: string;
-  hiddenDetail: string;
+  hiddenDetail?: string;
+  revealed?: boolean;
   linkedEvidenceId: EvidenceId;
   linkedStatementIds: StatementId[];
   requiredTool?: DetectiveToolId;
@@ -231,6 +232,7 @@ export interface InvestigationStateSnapshot {
   availableTools: DetectiveToolId[];
   visitedLocationIds: string[];
   unlockedLocationIds: string[];
+  inspectedHotspotIds?: string[];
   clues: PublicClueState[];
   puzzles: PublicPuzzleInfo[];
   solvedPuzzleIds: string[];

@@ -13,7 +13,7 @@ import type {
   WitnessId,
 } from '../types.js';
 import { assertValidCaseDefinition } from './caseValidator.js';
-import { buildPublicLocations, buildPublicPuzzles } from './investigationEngine.js';
+import { buildPublicCrimeScene, buildPublicLocations, buildPublicPuzzles } from './investigationEngine.js';
 
 const CAMPAIGN_FILES: readonly string[] = [
   'case_0427.json',
@@ -98,6 +98,10 @@ export function getCaseById(caseId: string): CaseDefinition | undefined {
   return cachedCases?.get(caseId);
 }
 
+export function resetCaseCacheForTest(): void {
+  cachedCases = null;
+}
+
 export function getDefaultCase(): CaseDefinition {
   return loadCase0427();
 }
@@ -172,7 +176,7 @@ export function getPublicCaseInfo(caseDef: CaseDefinition, profile?: PlayerProfi
       accentHue: w.accentHue ?? '#9c7c48',
     })),
     timelineEvents: caseDef.timelineEvents ?? [],
-    crimeScene: caseDef.crimeScene,
+    crimeScene: buildPublicCrimeScene(caseDef, profile),
     locations: profile && caseDef.locations ? buildPublicLocations(caseDef, profile) : undefined,
     availableTools: caseDef.availableTools,
     puzzles: profile && caseDef.puzzles ? buildPublicPuzzles(caseDef, profile) : undefined,

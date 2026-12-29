@@ -81,3 +81,7 @@ export function getActiveSessionCount(): number {
   pruneExpiredSessions();
   return sessions.size;
 }
+
+export function resetSessionsForTest(): void {
+  sessions.clear();
+}

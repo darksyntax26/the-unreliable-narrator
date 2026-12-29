@@ -1,5 +1,4 @@
 import crypto from 'node:crypto';
-import path from 'node:path';
 import { config } from '../config.js';
 import type {
   AchievementDefinition,
@@ -20,11 +19,14 @@ import {
   TOOL_UNLOCK_BY_CLEAR_CASE,
   applyClueCombination,
   applyClueDiscovery,
+  applyHotspotInspect,
   applyPuzzleSolve,
   buildInvestigationSnapshot,
   getEffectiveUnlockedTools,
+  isClueRevealed,
 } from './investigationEngine.js';
-import { JsonProfileRepository } from './jsonProfileRepository.js';
+import { createProfileRepository } from '../repositories/createProfileRepository.js';
+import type { ManagedProfileRepository } from '../repositories/types.js';
 import type { ProfileRepository } from './profileRepository.js';
 
 export class InsufficientTokensError extends Error {
@@ -103,20 +105,41 @@ export const DIFFICULTY_XP_BONUS: Record<DifficultyLevel, number> = {
   Final: 280,
 };
 
-let activeRepository: ProfileRepository = new JsonProfileRepository(
-  path.join(config.dataDir, 'profiles.json'),
-  config.maxProfiles,
-);
+let activeRepository: ProfileRepository | null = null;
 
 /**
- * Allows replacing the ProfileRepository (for tests or a future Firestore/SQL Cloud Run adapter).
+ * Allows replacing the ProfileRepository (for tests or a future PostgreSQL adapter).
  */
 export function setProfileRepository(repo: ProfileRepository): void {
   activeRepository = repo;
 }
 
-export function getProfileRepository(): ProfileRepository {
+export function resetProfileRepositoryForTest(): void {
+  activeRepository = null;
+}
+
+export function peekProfileRepository(): ProfileRepository | null {
   return activeRepository;
+}
+
+export function getProfileRepository(): ProfileRepository {
+  if (!activeRepository) {
+    activeRepository = createProfileRepository();
+  }
+  return activeRepository;
+}
+
+export function getActiveDbProvider(): 'sqlite' | 'json' | 'postgres' {
+  const repo = activeRepository as Partial<ManagedProfileRepository> | null;
+  if (repo?.provider) return repo.provider;
+  return config.dbProvider;
+}
+
+export function closeProfileRepository(): void {
+  const repo = activeRepository as Partial<ManagedProfileRepository> | null;
+  if (repo?.close) {
+    repo.close();
+  }
 }
 
 export function createRawPlayerToken(): string {
@@ -176,6 +199,7 @@ function createInitialProfile(tokenHash: string): PlayerProfile {
     achievements: [],
     unlockedTools: [...DEFAULT_TOOLS],
     discoveredCluesByCase: {},
+    inspectedHotspotsByCase: {},
     visitedLocationsByCase: {},
     unlockedLocationsByCase: {},
     solvedPuzzlesByCase: {},
@@ -240,11 +264,11 @@ export function toPublicProfile(profile: PlayerProfile): PublicPlayerProfile {
 }
 
 export async function getOrCreateProfile(tokenHash: string): Promise<PlayerProfile> {
-  return activeRepository.getOrCreateByTokenHash(tokenHash, () => createInitialProfile(tokenHash));
+  return getProfileRepository().getOrCreateByTokenHash(tokenHash, () => createInitialProfile(tokenHash));
 }
 
 export async function recordCaseAttempt(tokenHash: string, caseId: CaseId): Promise<PlayerProfile> {
-  return activeRepository.withProfileLock<PlayerProfile>(
+  return getProfileRepository().withProfileLock<PlayerProfile>(
     tokenHash,
     () => createInitialProfile(tokenHash),
     (profile) => {
@@ -267,7 +291,7 @@ export async function recordCaseAttempt(tokenHash: string, caseId: CaseId): Prom
 }
 
 export async function consumeHintToken(tokenHash: string): Promise<RewardInventory> {
-  return activeRepository.withProfileLock<RewardInventory>(
+  return getProfileRepository().withProfileLock<RewardInventory>(
     tokenHash,
     () => createInitialProfile(tokenHash),
     (profile) => {
@@ -284,7 +308,7 @@ export async function consumeHintToken(tokenHash: string): Promise<RewardInvento
 }
 
 export async function consumeScannerCharge(tokenHash: string): Promise<RewardInventory> {
-  return activeRepository.withProfileLock<RewardInventory>(
+  return getProfileRepository().withProfileLock<RewardInventory>(
     tokenHash,
     () => createInitialProfile(tokenHash),
     (profile) => {
@@ -301,7 +325,7 @@ export async function consumeScannerCharge(tokenHash: string): Promise<RewardInv
 }
 
 export async function consumeRetryToken(tokenHash: string): Promise<RewardInventory> {
-  return activeRepository.withProfileLock<RewardInventory>(
+  return getProfileRepository().withProfileLock<RewardInventory>(
     tokenHash,
     () => createInitialProfile(tokenHash),
     (profile) => {
@@ -347,7 +371,7 @@ export async function grantInvestigationRewards(params: {
     (session.interrogationHistory[w.id] ?? []).some((m) => m.sender === 'detective'),
   );
 
-  return activeRepository.withProfileLock<RewardGrantSummary>(
+  return getProfileRepository().withProfileLock<RewardGrantSummary>(
     tokenHash,
     () => createInitialProfile(tokenHash),
     (profile) => {
@@ -481,9 +505,6 @@ export async function grantInvestigationRewards(params: {
 
       profile.caseProgress[caseId] = progress;
       profile.claimedSessionIds.push(session.sessionId);
-      if (profile.claimedSessionIds.length > 200) {
-        profile.claimedSessionIds = profile.claimedSessionIds.slice(-200);
-      }
 
       return {
         persist: true,
@@ -550,7 +571,7 @@ export async function recordLocationVisit(params: {
     return { ok: false, status: 404, error: 'LOCATION_NOT_FOUND', message: 'Location not found in this case.' };
   }
 
-  return activeRepository.withProfileLock<LocationVisitResult>(
+  return getProfileRepository().withProfileLock<LocationVisitResult>(
     tokenHash,
     () => createInitialProfile(tokenHash),
     (profile) => {
@@ -596,7 +617,7 @@ export async function discoverClueForProfile(params: {
   const { tokenHash, caseDef, clueId, toolId, desiredState } = params;
   const caseId = caseDef.caseId ?? `case_${caseDef.caseNumber}`;
 
-  return activeRepository.withProfileLock<ClueDiscoverResult>(
+  return getProfileRepository().withProfileLock<ClueDiscoverResult>(
     tokenHash,
     () => createInitialProfile(tokenHash),
     (profile) => {
@@ -641,8 +662,94 @@ export async function discoverClueForProfile(params: {
           message: outcome.message,
           newState: outcome.newState,
           xpAwarded: outcome.xpAwarded,
-          revealDetail: outcome.clue?.revealDetail,
+          revealDetail:
+            outcome.newState && isClueRevealed(outcome.newState)
+              ? outcome.clue?.revealDetail
+              : undefined,
           unlockedLocationIds: outcome.unlockedLocationIds,
+          newlyUnlockedAchievements,
+          snapshot,
+          profile: toPublicProfile(profile),
+        },
+      };
+    },
+  );
+}
+
+export type HotspotInspectResult =
+  | { ok: false; errorCode?: string; message: string }
+  | {
+      ok: true;
+      message: string;
+      hotspotId: string;
+      hiddenDetail?: string;
+      linkedEvidenceId?: string;
+      xpAwarded: number;
+      unlockedLocationIds: string[];
+      grantedClueId?: string;
+      newClueState?: import('../types.js').ClueDiscoveryState;
+      newlyUnlockedAchievements: AchievementDefinition[];
+      snapshot: import('../types.js').InvestigationStateSnapshot;
+      profile: PublicPlayerProfile;
+    };
+
+export async function inspectHotspotForProfile(params: {
+  tokenHash: string;
+  caseDef: CaseDefinition;
+  hotspotId: string;
+  toolId?: import('../types.js').DetectiveToolId;
+}): Promise<HotspotInspectResult> {
+  const { tokenHash, caseDef, hotspotId, toolId } = params;
+  const caseId = caseDef.caseId ?? `case_${caseDef.caseNumber}`;
+
+  return getProfileRepository().withProfileLock<HotspotInspectResult>(
+    tokenHash,
+    () => createInitialProfile(tokenHash),
+    (profile) => {
+      const allCases = loadCampaignCases();
+      const outcome = applyHotspotInspect({
+        caseDef,
+        profile,
+        allCases,
+        hotspotId,
+        toolId,
+      });
+      if (!outcome.ok) {
+        return {
+          persist: false,
+          result: {
+            ok: false,
+            errorCode: outcome.errorCode,
+            message: outcome.message,
+          },
+        };
+      }
+
+      const revealedCount = Object.values(profile.discoveredCluesByCase?.[caseId] ?? {}).filter(
+        (st) => st !== 'undiscovered' && st !== 'located',
+      ).length;
+      const newlyUnlockedAchievements: AchievementDefinition[] = [];
+      if (revealedCount >= 4 && !profile.achievements.includes('clue_hunter')) {
+        const def = ACHIEVEMENT_DEFINITIONS.find((a) => a.id === 'clue_hunter');
+        if (def) {
+          profile.achievements.push('clue_hunter');
+          newlyUnlockedAchievements.push(def);
+        }
+      }
+
+      const snapshot = buildInvestigationSnapshot(caseDef, profile, allCases);
+      return {
+        persist: true,
+        result: {
+          ok: true,
+          message: outcome.message,
+          hotspotId: outcome.hotspotId ?? hotspotId,
+          hiddenDetail: outcome.hiddenDetail,
+          linkedEvidenceId: outcome.linkedEvidenceId,
+          xpAwarded: outcome.xpAwarded,
+          unlockedLocationIds: outcome.unlockedLocationIds,
+          grantedClueId: outcome.grantedClueId,
+          newClueState: outcome.newClueState,
           newlyUnlockedAchievements,
           snapshot,
           profile: toPublicProfile(profile),
@@ -658,7 +765,7 @@ export async function combineCluesForProfile(params: {
   clueA: string;
   clueB: string;
 }): Promise<ClueCombineResult> {
-  return activeRepository.withProfileLock<ClueCombineResult>(
+  return getProfileRepository().withProfileLock<ClueCombineResult>(
     params.tokenHash,
     () => createInitialProfile(params.tokenHash),
     (profile) => {
@@ -704,7 +811,7 @@ export async function solvePuzzleForProfile(params: {
   orderedIds?: string[];
   choice?: string;
 }) {
-  return activeRepository.withProfileLock(
+  return getProfileRepository().withProfileLock(
     params.tokenHash,
     () => createInitialProfile(params.tokenHash),
     (profile) => {

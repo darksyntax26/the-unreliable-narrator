@@ -5,10 +5,22 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 const DEFAULT_GEMINI_MODEL = 'gemini-helium';
+export type DbProvider = 'sqlite' | 'json' | 'postgres';
+
+function resolveDbProvider(raw: string | undefined): DbProvider {
+  const normalized = (raw || '').trim().toLowerCase();
+  if (normalized === 'json') return 'json';
+  if (normalized === 'postgres' || normalized === 'postgresql') return 'postgres';
+  return 'sqlite';
+}
 
 export const config = {
+  appVersion: '3.0.0-alpha.1',
   port: Number(process.env.PORT) || 3000,
   nodeEnv: process.env.NODE_ENV || 'development',
+  dbProvider: resolveDbProvider(process.env.DB_PROVIDER),
+  databaseUrl: (process.env.DATABASE_URL || '').trim(),
+  sqlitePath: (process.env.SQLITE_PATH || '').trim(),
   geminiApiKey: (process.env.GEMINI_API_KEY || '').trim(),
   geminiModel: (process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL).trim() || DEFAULT_GEMINI_MODEL,
   sessionSecret: process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex'),

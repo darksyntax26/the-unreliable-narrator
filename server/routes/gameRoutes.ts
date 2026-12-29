@@ -17,10 +17,12 @@ import {
   consumeScannerCharge,
   createRawPlayerToken,
   discoverClueForProfile,
+  getActiveDbProvider,
   getInvestigationSnapshotForProfile,
   getOrCreateProfile,
   grantInvestigationRewards,
   hashPlayerToken,
+  inspectHotspotForProfile,
   parseCookieValue,
   recordCaseAttempt,
   recordLocationVisit,
@@ -42,6 +44,7 @@ import type {
   ClueDiscoveryState,
   DetectiveToolId,
   EvidenceId,
+  GameSession,
   InterrogationMessage,
   PlayerAccusationInput,
   RevealPayload,
@@ -63,8 +66,6 @@ const VALID_CLUE_STATES = new Set<ClueDiscoveryState>([
   'collected',
   'analysed',
 ]);
-
-export const gameRouter = Router();
 
 interface RateBucket {
   timestamps: number[];
@@ -124,21 +125,6 @@ function createIpRateLimiter(options: { windowMs: number; maxRequests: number; l
   };
 }
 
-const healthLimiter = createIpRateLimiter({ windowMs: 60_000, maxRequests: 120, label: 'health check' });
-const readLimiter = createIpRateLimiter({ windowMs: 60_000, maxRequests: 90, label: 'campaign' });
-const startLimiter = createIpRateLimiter({ windowMs: 60_000, maxRequests: 15, label: 'new investigation' });
-const evidenceLimiter = createIpRateLimiter({ windowMs: 60_000, maxRequests: 60, label: 'evidence' });
-const askLimiter = createIpRateLimiter({ windowMs: 60_000, maxRequests: 25, label: 'interrogation' });
-const toolLimiter = createIpRateLimiter({ windowMs: 60_000, maxRequests: 20, label: 'investigation tool' });
-const accuseLimiter = createIpRateLimiter({ windowMs: 60_000, maxRequests: 15, label: 'accusation' });
-const revealLimiter = createIpRateLimiter({ windowMs: 60_000, maxRequests: 15, label: 'reveal' });
-const investigateLimiter = createIpRateLimiter({ windowMs: 60_000, maxRequests: 60, label: 'investigation' });
-
-gameRouter.use((_req, res, next) => {
-  res.setHeader('Cache-Control', 'no-store');
-  next();
-});
-
 function extractSessionToken(req: Request): string | null {
   const auth = req.headers.authorization;
   if (typeof auth === 'string' && auth.startsWith('Bearer ')) {
@@ -163,7 +149,7 @@ function isSecureRequest(req: Request): boolean {
   );
 }
 
-function resolveOrIssuePlayerTokenHash(req: Request, res: Response): string {
+function extractCallerPlayerTokenHash(req: Request): string | null {
   const cookieToken = parseCookieValue(req.headers.cookie, config.profileCookieName);
   const headerToken =
     typeof req.headers['x-player-token'] === 'string'
@@ -174,9 +160,13 @@ function resolveOrIssuePlayerTokenHash(req: Request, res: Response): string {
     : isValidPlayerTokenFormat(headerToken)
       ? headerToken
       : null;
+  return existing ? hashPlayerToken(existing) : null;
+}
 
-  if (existing) {
-    return hashPlayerToken(existing);
+function resolveOrIssuePlayerTokenHash(req: Request, res: Response): string {
+  const existingHash = extractCallerPlayerTokenHash(req);
+  if (existingHash) {
+    return existingHash;
   }
 
   const fresh = createRawPlayerToken();
@@ -184,18 +174,76 @@ function resolveOrIssuePlayerTokenHash(req: Request, res: Response): string {
   return hashPlayerToken(fresh);
 }
 
+/**
+ * Enforces both valid session token AND strict ownership binding against the caller's
+ * player cookie / X-Player-Token header.
+ */
+function requireOwnedSession(req: Request, res: Response): GameSession | null {
+  const token = extractSessionToken(req);
+  const session = getSession(token);
+  if (!session) {
+    res.status(401).json({
+      error: 'INVALID_SESSION',
+      message: 'Active investigation session not found. Please start a new investigation.',
+    });
+    return null;
+  }
+
+  if (session.playerTokenHash) {
+    const callerHash = extractCallerPlayerTokenHash(req);
+    if (!callerHash) {
+      res.status(401).json({
+        error: 'PLAYER_AUTH_REQUIRED',
+        message: 'Investigator session credentials are required to access this case.',
+      });
+      return null;
+    }
+    if (callerHash !== session.playerTokenHash) {
+      res.status(403).json({
+        error: 'SESSION_OWNER_MISMATCH',
+        message: 'This investigation session belongs to another investigator.',
+      });
+      return null;
+    }
+  }
+
+  return session;
+}
+
 function resolveSessionCase(caseId: string): CaseDefinition {
   return getCaseById(caseId) ?? loadCase0427();
 }
 
-gameRouter.get('/health', healthLimiter, (_req: Request, res: Response) => {
-  res.json({
-    ok: true,
-    version: '2.1.0',
-    aiConfigured: isGeminiConfigured(),
-    model: isGeminiConfigured() ? config.geminiModel : null,
+/**
+ * Factory creating an isolated Express router with fresh per-instance rate-limit buckets.
+ */
+export function createGameRouter(): Router {
+  const gameRouter = Router();
+
+  const healthLimiter = createIpRateLimiter({ windowMs: 60_000, maxRequests: 120, label: 'health check' });
+  const readLimiter = createIpRateLimiter({ windowMs: 60_000, maxRequests: 90, label: 'campaign' });
+  const startLimiter = createIpRateLimiter({ windowMs: 60_000, maxRequests: 15, label: 'new investigation' });
+  const evidenceLimiter = createIpRateLimiter({ windowMs: 60_000, maxRequests: 60, label: 'evidence' });
+  const askLimiter = createIpRateLimiter({ windowMs: 60_000, maxRequests: 25, label: 'interrogation' });
+  const toolLimiter = createIpRateLimiter({ windowMs: 60_000, maxRequests: 20, label: 'investigation tool' });
+  const accuseLimiter = createIpRateLimiter({ windowMs: 60_000, maxRequests: 15, label: 'accusation' });
+  const revealLimiter = createIpRateLimiter({ windowMs: 60_000, maxRequests: 15, label: 'reveal' });
+  const investigateLimiter = createIpRateLimiter({ windowMs: 60_000, maxRequests: 60, label: 'investigation' });
+
+  gameRouter.use((_req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
   });
-});
+
+  gameRouter.get('/health', healthLimiter, (_req: Request, res: Response) => {
+    res.json({
+      ok: true,
+      version: config.appVersion,
+      dbProvider: getActiveDbProvider(),
+      aiConfigured: isGeminiConfigured(),
+      model: isGeminiConfigured() ? config.geminiModel : null,
+    });
+  });
 
 /**
  * GET /api/profile
@@ -328,20 +376,12 @@ gameRouter.post('/start', startLimiter, async (req: Request, res: Response) => {
  * Returns player-visible forensic exhibits for the active session's case (or Case 0427 fallback).
  */
 gameRouter.get('/evidence', evidenceLimiter, (req: Request, res: Response) => {
-  const token = extractSessionToken(req);
-  const session = getSession(token);
+  const session = requireOwnedSession(req, res);
+  if (!session) return;
 
-  if (token && !session) {
-    res.status(401).json({
-      error: 'INVALID_SESSION',
-      message: 'Your investigation session expired. Please start a new case.',
-    });
-    return;
-  }
-
-  const caseDef = session ? resolveSessionCase(session.caseId) : loadCase0427();
+  const caseDef = resolveSessionCase(session.caseId);
   const evidenceIdParam = typeof req.query.inspect === 'string' ? req.query.inspect : '';
-  if (session && evidenceIdParam && isValidEvidenceIdForCase(caseDef, evidenceIdParam)) {
+  if (evidenceIdParam && isValidEvidenceIdForCase(caseDef, evidenceIdParam)) {
     if (!session.inspectedEvidenceIds.includes(evidenceIdParam)) {
       session.inspectedEvidenceIds.push(evidenceIdParam);
     }
@@ -351,7 +391,7 @@ gameRouter.get('/evidence', evidenceLimiter, (req: Request, res: Response) => {
     caseId: caseDef.caseId,
     caseNumber: caseDef.caseNumber,
     evidence: caseDef.evidence,
-    inspectedEvidenceIds: session ? session.inspectedEvidenceIds : [],
+    inspectedEvidenceIds: session.inspectedEvidenceIds,
   });
 });
 
@@ -360,15 +400,8 @@ gameRouter.get('/evidence', evidenceLimiter, (req: Request, res: Response) => {
  * Sends a player question to a specific witness grounded strictly in the active case's truth.
  */
 gameRouter.post('/ask', askLimiter, async (req: Request, res: Response) => {
-  const token = extractSessionToken(req);
-  const session = getSession(token);
-  if (!session) {
-    res.status(401).json({
-      error: 'INVALID_SESSION',
-      message: 'Active investigation session not found. Please start a new investigation.',
-    });
-    return;
-  }
+  const session = requireOwnedSession(req, res);
+  if (!session) return;
 
   const caseDef = resolveSessionCase(session.caseId);
   const body = req.body as Record<string, unknown> | undefined;
@@ -489,15 +522,8 @@ gameRouter.post('/ask', askLimiter, async (req: Request, res: Response) => {
  * Consumes 1 Interrogation Retry token to press a witness under heightened scrutiny (Agent 2 pressureMode).
  */
 gameRouter.post('/retry-question', toolLimiter, async (req: Request, res: Response) => {
-  const token = extractSessionToken(req);
-  const session = getSession(token);
-  if (!session) {
-    res.status(401).json({
-      error: 'INVALID_SESSION',
-      message: 'Active investigation session not found.',
-    });
-    return;
-  }
+  const session = requireOwnedSession(req, res);
+  if (!session) return;
   if (session.phase !== 'investigating') {
     res.status(403).json({
       error: 'SESSION_LOCKED',
@@ -555,6 +581,14 @@ gameRouter.post('/retry-question', toolLimiter, async (req: Request, res: Respon
     const priorHistory = session.interrogationHistory[witnessId] ?? [];
     session.interrogationHistory[witnessId] = priorHistory;
 
+    let discoveredClueTitles: string[] = [];
+    if (tokenHash) {
+      const snap = await getInvestigationSnapshotForProfile({ tokenHash, caseDef });
+      discoveredClueTitles = snap.clues
+        .filter((c) => c.revealDetail)
+        .map((c) => `${c.title}: ${c.revealDetail}`);
+    }
+
     const result = await agentOrchestrator.askWitness({
       session,
       caseDef,
@@ -563,6 +597,7 @@ gameRouter.post('/retry-question', toolLimiter, async (req: Request, res: Respon
       history: priorHistory,
       pressureMode: true,
       confrontedEvidenceId,
+      discoveredClues: discoveredClueTitles,
     });
 
     session.retryUsedCount += 1;
@@ -635,15 +670,8 @@ gameRouter.post('/retry-question', toolLimiter, async (req: Request, res: Respon
  * Consumes 1 Hint Token atomically and returns a subtle directional clue via Agent 1 (Narrator).
  */
 gameRouter.post('/hint', toolLimiter, async (req: Request, res: Response) => {
-  const token = extractSessionToken(req);
-  const session = getSession(token);
-  if (!session) {
-    res.status(401).json({
-      error: 'INVALID_SESSION',
-      message: 'Active investigation session not found.',
-    });
-    return;
-  }
+  const session = requireOwnedSession(req, res);
+  if (!session) return;
   if (session.phase !== 'investigating') {
     res.status(403).json({
       error: 'SESSION_LOCKED',
@@ -713,15 +741,8 @@ gameRouter.post('/hint', toolLimiter, async (req: Request, res: Response) => {
  * statement-to-exhibit connections on the interactive Evidence Board.
  */
 gameRouter.post('/scan', toolLimiter, async (req: Request, res: Response) => {
-  const token = extractSessionToken(req);
-  const session = getSession(token);
-  if (!session) {
-    res.status(401).json({
-      error: 'INVALID_SESSION',
-      message: 'Active investigation session not found.',
-    });
-    return;
-  }
+  const session = requireOwnedSession(req, res);
+  if (!session) return;
   if (session.phase !== 'investigating') {
     res.status(403).json({
       error: 'SESSION_LOCKED',
@@ -788,15 +809,8 @@ gameRouter.post('/scan', toolLimiter, async (req: Request, res: Response) => {
  * against the server-side lie_ledger, and prevents duplicate scoring.
  */
 gameRouter.post('/accuse', accuseLimiter, async (req: Request, res: Response) => {
-  const token = extractSessionToken(req);
-  const session = getSession(token);
-  if (!session) {
-    res.status(401).json({
-      error: 'INVALID_SESSION',
-      message: 'Active investigation session not found. Please start a new investigation.',
-    });
-    return;
-  }
+  const session = requireOwnedSession(req, res);
+  if (!session) return;
 
   if (session.phase === 'accused' || session.phase === 'revealed') {
     if (session.score) {
@@ -909,15 +923,8 @@ gameRouter.post('/accuse', accuseLimiter, async (req: Request, res: Response) =>
  * and idempotent server-authoritative campaign rewards/unlocks.
  */
 gameRouter.post('/reveal', revealLimiter, async (req: Request, res: Response) => {
-  const token = extractSessionToken(req);
-  const session = getSession(token);
-  if (!session) {
-    res.status(401).json({
-      error: 'INVALID_SESSION',
-      message: 'Active investigation session not found. Please start a new investigation.',
-    });
-    return;
-  }
+  const session = requireOwnedSession(req, res);
+  if (!session) return;
 
   if (session.phase === 'investigating' || !session.score) {
     res.status(403).json({
@@ -1015,15 +1022,8 @@ gameRouter.post('/reveal', revealLimiter, async (req: Request, res: Response) =>
  * puzzles (solutions stripped), combinations, and unlocked tools for the active session.
  */
 gameRouter.get('/investigation/state', investigateLimiter, async (req: Request, res: Response) => {
-  const token = extractSessionToken(req);
-  const session = getSession(token);
-  if (!session) {
-    res.status(401).json({
-      error: 'INVALID_SESSION',
-      message: 'Active investigation session not found.',
-    });
-    return;
-  }
+  const session = requireOwnedSession(req, res);
+  if (!session) return;
 
   try {
     const tokenHash = session.playerTokenHash ?? resolveOrIssuePlayerTokenHash(req, res);
@@ -1041,12 +1041,8 @@ gameRouter.get('/investigation/state', investigateLimiter, async (req: Request, 
  * Records a visit to an unlocked location node in the active investigation.
  */
 gameRouter.post('/location/visit', investigateLimiter, async (req: Request, res: Response) => {
-  const token = extractSessionToken(req);
-  const session = getSession(token);
-  if (!session) {
-    res.status(401).json({ error: 'INVALID_SESSION', message: 'Active investigation session not found.' });
-    return;
-  }
+  const session = requireOwnedSession(req, res);
+  if (!session) return;
 
   const body = req.body as Record<string, unknown> | undefined;
   const locationId = typeof body?.locationId === 'string' ? body.locationId.trim() : '';
@@ -1079,12 +1075,8 @@ gameRouter.post('/location/visit', investigateLimiter, async (req: Request, res:
  * Validates tool ownership, prerequisites, and monotonic state progression.
  */
 gameRouter.post('/clue/discover', investigateLimiter, async (req: Request, res: Response) => {
-  const token = extractSessionToken(req);
-  const session = getSession(token);
-  if (!session) {
-    res.status(401).json({ error: 'INVALID_SESSION', message: 'Active investigation session not found.' });
-    return;
-  }
+  const session = requireOwnedSession(req, res);
+  if (!session) return;
 
   const body = req.body as Record<string, unknown> | undefined;
   const clueId = typeof body?.clueId === 'string' ? body.clueId.trim() : '';
@@ -1125,7 +1117,11 @@ gameRouter.post('/clue/discover', investigateLimiter, async (req: Request, res: 
     });
     if (!result.ok) {
       const status =
-        result.errorCode === 'CLUE_NOT_FOUND' ? 404 : result.errorCode === 'TOOL_LOCKED' ? 403 : 400;
+        result.errorCode === 'CLUE_NOT_FOUND'
+          ? 404
+          : result.errorCode === 'TOOL_LOCKED' || result.errorCode === 'LOCATION_LOCKED'
+            ? 403
+            : 400;
       res.status(status).json({ error: result.errorCode, message: result.message });
       return;
     }
@@ -1157,13 +1153,83 @@ gameRouter.post('/clue/discover', investigateLimiter, async (req: Request, res: 
  * POST /api/clue/combine
  * Validates and records a 2-clue deduction combination on the server.
  */
-gameRouter.post('/clue/combine', investigateLimiter, async (req: Request, res: Response) => {
-  const token = extractSessionToken(req);
-  const session = getSession(token);
-  if (!session) {
-    res.status(401).json({ error: 'INVALID_SESSION', message: 'Active investigation session not found.' });
+/**
+ * POST /api/hotspot/inspect
+ * Server-authoritative crime scene hotspot inspection.
+ * Validates location unlock, prerequisite clues, and required detective tools before
+ * returning hiddenDetail and granting any linked clue.
+ */
+gameRouter.post('/hotspot/inspect', investigateLimiter, async (req: Request, res: Response) => {
+  const session = requireOwnedSession(req, res);
+  if (!session) return;
+
+  const body = req.body as Record<string, unknown> | undefined;
+  const hotspotId = typeof body?.hotspotId === 'string' ? body.hotspotId.trim() : '';
+  if (!hotspotId || hotspotId.length > 80) {
+    res.status(400).json({ error: 'INVALID_HOTSPOT_ID', message: 'Valid hotspotId is required.' });
     return;
   }
+
+  let toolId: DetectiveToolId | undefined;
+  if (typeof body?.toolId === 'string' && body.toolId.trim()) {
+    const candidate = body.toolId.trim() as DetectiveToolId;
+    if (!VALID_TOOL_IDS.has(candidate)) {
+      res.status(400).json({ error: 'INVALID_TOOL', message: 'Unknown detective tool.' });
+      return;
+    }
+    toolId = candidate;
+  }
+
+  try {
+    const tokenHash = session.playerTokenHash ?? resolveOrIssuePlayerTokenHash(req, res);
+    const caseDef = resolveSessionCase(session.caseId);
+    const result = await inspectHotspotForProfile({
+      tokenHash,
+      caseDef,
+      hotspotId,
+      toolId,
+    });
+    if (!result.ok) {
+      const status =
+        result.errorCode === 'HOTSPOT_NOT_FOUND'
+          ? 404
+          : result.errorCode === 'TOOL_LOCKED' || result.errorCode === 'LOCATION_LOCKED'
+            ? 403
+            : 400;
+      res.status(status).json({ error: result.errorCode, message: result.message });
+      return;
+    }
+
+    if (
+      result.linkedEvidenceId &&
+      !session.inspectedEvidenceIds.includes(result.linkedEvidenceId)
+    ) {
+      session.inspectedEvidenceIds.push(result.linkedEvidenceId);
+    }
+
+    res.json({
+      message: result.message,
+      hotspotId: result.hotspotId,
+      hiddenDetail: result.hiddenDetail ?? null,
+      linkedEvidenceId: result.linkedEvidenceId ?? null,
+      xpAwarded: result.xpAwarded,
+      unlockedLocationIds: result.unlockedLocationIds,
+      grantedClueId: result.grantedClueId ?? null,
+      newClueState: result.newClueState ?? null,
+      newlyUnlockedAchievements: result.newlyUnlockedAchievements,
+      investigationState: result.snapshot,
+      profile: result.profile,
+      inspectedEvidenceIds: session.inspectedEvidenceIds,
+    });
+  } catch (err) {
+    console.error('[POST /api/hotspot/inspect] failed:', err instanceof Error ? err.message : 'unknown');
+    res.status(500).json({ error: 'INSPECT_FAILED', message: 'Unable to record hotspot inspection.' });
+  }
+});
+
+gameRouter.post('/clue/combine', investigateLimiter, async (req: Request, res: Response) => {
+  const session = requireOwnedSession(req, res);
+  if (!session) return;
 
   const body = req.body as Record<string, unknown> | undefined;
   const clueA = typeof body?.clueA === 'string' ? body.clueA.trim() : '';
@@ -1201,12 +1267,8 @@ gameRouter.post('/clue/combine', investigateLimiter, async (req: Request, res: R
  * Never returns expected answers on incorrect attempts.
  */
 gameRouter.post('/puzzle/solve', investigateLimiter, async (req: Request, res: Response) => {
-  const token = extractSessionToken(req);
-  const session = getSession(token);
-  if (!session) {
-    res.status(401).json({ error: 'INVALID_SESSION', message: 'Active investigation session not found.' });
-    return;
-  }
+  const session = requireOwnedSession(req, res);
+  if (!session) return;
 
   const body = req.body as Record<string, unknown> | undefined;
   const puzzleId = typeof body?.puzzleId === 'string' ? body.puzzleId.trim() : '';
@@ -1238,7 +1300,9 @@ gameRouter.post('/puzzle/solve', investigateLimiter, async (req: Request, res: R
     const status = !result.ok
       ? result.errorCode === 'PUZZLE_NOT_FOUND'
         ? 404
-        : result.errorCode === 'TOOL_REQUIRED' || result.errorCode === 'PUZZLE_LOCKED'
+        : result.errorCode === 'TOOL_REQUIRED' ||
+            result.errorCode === 'PUZZLE_LOCKED' ||
+            result.errorCode === 'LOCATION_LOCKED'
           ? 403
           : 400
       : 200;
@@ -1262,3 +1326,8 @@ gameRouter.post('/puzzle/solve', investigateLimiter, async (req: Request, res: R
     res.status(500).json({ error: 'PUZZLE_FAILED', message: 'Unable to validate analysis.' });
   }
 });
+
+  return gameRouter;
+}
+
+export const gameRouter = createGameRouter();

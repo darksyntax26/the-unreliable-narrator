@@ -1,0 +1,102 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+
+/**
+ * Thin SQLite database wrapper built on Node's native `node:sqlite`.
+ * Schema uses portable ANSI SQL types (TEXT / INTEGER / PRIMARY KEY / FOREIGN KEY)
+ * and parameterized queries to keep the future PostgreSQL adapter straightforward.
+ */
+export function openSqliteDatabase(dbPath: string): DatabaseSync {
+  if (dbPath !== ':memory:') {
+    fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+  }
+
+  const db = new DatabaseSync(dbPath);
+  if (dbPath !== ':memory:') {
+    db.exec('PRAGMA journal_mode = WAL;');
+  }
+  db.exec('PRAGMA foreign_keys = ON;');
+  db.exec('PRAGMA busy_timeout = 5000;');
+  runSchemaMigrations(db);
+  return db;
+}
+
+function runSchemaMigrations(db: DatabaseSync): void {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS schema_migrations (
+      version INTEGER PRIMARY KEY,
+      name TEXT NOT NULL,
+      applied_at TEXT NOT NULL
+    );
+  `);
+
+  const applied = new Set<number>(
+    (db.prepare('SELECT version FROM schema_migrations').all() as Array<{ version: number }>).map(
+      (row) => Number(row.version),
+    ),
+  );
+
+  if (!applied.has(1)) {
+    db.exec('BEGIN IMMEDIATE;');
+    try {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS players (
+          token_hash TEXT PRIMARY KEY,
+          xp INTEGER NOT NULL DEFAULT 0,
+          hint_tokens INTEGER NOT NULL DEFAULT 2,
+          scanner_charges INTEGER NOT NULL DEFAULT 1,
+          retry_tokens INTEGER NOT NULL DEFAULT 2,
+          unlocked_case_ids_json TEXT NOT NULL,
+          unlocked_tools_json TEXT NOT NULL,
+          achievements_json TEXT NOT NULL,
+          first_clear_case_ids_json TEXT NOT NULL,
+          first_perfect_case_ids_json TEXT NOT NULL,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS case_progress (
+          token_hash TEXT NOT NULL,
+          case_id TEXT NOT NULL,
+          attempts INTEGER NOT NULL DEFAULT 0,
+          completed INTEGER NOT NULL DEFAULT 0,
+          perfect_cleared INTEGER NOT NULL DEFAULT 0,
+          best_score INTEGER NOT NULL DEFAULT 0,
+          best_lies_identified INTEGER NOT NULL DEFAULT 0,
+          discovered_clues_json TEXT NOT NULL,
+          inspected_hotspots_json TEXT NOT NULL,
+          visited_locations_json TEXT NOT NULL,
+          unlocked_locations_json TEXT NOT NULL,
+          solved_puzzles_json TEXT NOT NULL,
+          completed_combos_json TEXT NOT NULL,
+          rewarded_clues_json TEXT NOT NULL,
+          rewarded_puzzles_json TEXT NOT NULL,
+          last_played_at TEXT NOT NULL,
+          first_cleared_at TEXT,
+          PRIMARY KEY (token_hash, case_id),
+          FOREIGN KEY (token_hash) REFERENCES players (token_hash) ON DELETE CASCADE
+        );
+
+        CREATE TABLE IF NOT EXISTS claimed_sessions (
+          session_id TEXT NOT NULL,
+          token_hash TEXT NOT NULL,
+          claimed_at TEXT NOT NULL,
+          PRIMARY KEY (token_hash, session_id),
+          FOREIGN KEY (token_hash) REFERENCES players (token_hash) ON DELETE CASCADE
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_players_updated_at ON players (updated_at);
+        CREATE INDEX IF NOT EXISTS idx_claimed_sessions_token ON claimed_sessions (token_hash);
+      `);
+
+      db.prepare(
+        'INSERT INTO schema_migrations (version, name, applied_at) VALUES (?, ?, ?)',
+      ).run(1, 'v3_phase1_initial_profile_schema', new Date().toISOString());
+      db.exec('COMMIT;');
+    } catch (err) {
+      db.exec('ROLLBACK;');
+      throw err;
+    }
+  }
+}

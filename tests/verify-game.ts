@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
-import express from 'express';
-import { createServer } from 'node:http';
 import { loadCase0427 } from '../server/game/caseLoader.js';
-import { gameRouter } from '../server/routes/gameRoutes.js';
+import { createRawPlayerToken } from '../server/game/profileStore.js';
+import { withIsolatedTestEnv } from './helpers/testEnv.js';
 
 async function runVerification() {
   // 1. Validate case invariants directly
@@ -32,25 +31,13 @@ async function runVerification() {
   const alibiDetail = evCall?.details.find((d) => d.label === 'Alibi Status');
   assert.ok(alibiDetail?.value.includes('9:28 PM') && alibiDetail?.value.includes('10:04 PM'), 'Exhibit C Alibi Status must state 9:28 PM–10:04 PM');
 
-  // 2. Spin up ephemeral Express app on port 0 to test full API lifecycle
-  const app = express();
-  app.use(express.json({ limit: '64kb' }));
-  app.use('/api', gameRouter);
-  app.use((err: Error & { status?: number }, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-    if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
-      res.status(400).json({ error: 'INVALID_JSON', message: 'Malformed JSON request body.' });
-      return;
-    }
-    res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Unexpected server error.' });
-  });
-  const server = createServer(app);
+  // 2. Run isolated in-process Express app with temp SQLite DB (never touches real player data)
+  await withIsolatedTestEnv({ provider: 'sqlite' }, async ({ request }) => {
+    const fetch = request;
+    const baseUrl = '';
+    const playerToken = createRawPlayerToken();
+    const playerHeaders = { 'Content-Type': 'application/json', 'X-Player-Token': playerToken };
 
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const address = server.address();
-  assert.ok(address && typeof address === 'object', 'Failed to bind ephemeral port');
-  const baseUrl = `http://127.0.0.1:${address.port}`;
-
-  try {
     // Health & no-store caching header
     const healthRes = await fetch(`${baseUrl}/api/health`);
     assert.equal(healthRes.status, 200);
@@ -61,13 +48,17 @@ async function runVerification() {
     // Malformed JSON returns 400
     const badJsonRes = await fetch(`${baseUrl}/api/start`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: playerHeaders,
       body: '{invalid-json',
     });
     assert.equal(badJsonRes.status, 400, 'Malformed JSON must return HTTP 400');
 
     // Start session
-    const startRes = await fetch(`${baseUrl}/api/start`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    const startRes = await fetch(`${baseUrl}/api/start`, {
+      method: 'POST',
+      headers: playerHeaders,
+      body: '{}',
+    });
     assert.equal(startRes.status, 201);
     const startRaw = await startRes.text();
     assert.ok(!startRaw.includes('lieLedger'), 'POST /api/start must not leak lieLedger');
@@ -83,13 +74,16 @@ async function runVerification() {
     assert.equal(started.statements.length, 6, 'Start must return 6 statements');
 
     const authHeaders = {
-      'Content-Type': 'application/json',
+      ...playerHeaders,
       Authorization: `Bearer ${started.sessionId}`,
     };
 
     // Evidence endpoint & inspection tracking
     const evRes = await fetch(`${baseUrl}/api/evidence?inspect=ev_clock`, {
-      headers: { Authorization: `Bearer ${started.sessionId}` },
+      headers: {
+        'X-Player-Token': playerToken,
+        Authorization: `Bearer ${started.sessionId}`,
+      },
     });
     assert.equal(evRes.status, 200);
     const evRaw = await evRes.text();
@@ -245,9 +239,13 @@ async function runVerification() {
     assert.equal(revealData.culprit.name, 'Mohan Sharma');
     assert.ok(revealData.confession.length > 80, 'Confession must be present');
 
-    // Helper for fresh sessions
+    // Helper for fresh sessions owned by the same investigator
     const freshSession = async () => {
-      const r = await fetch(`${baseUrl}/api/start`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      const r = await fetch(`${baseUrl}/api/start`, {
+        method: 'POST',
+        headers: playerHeaders,
+        body: '{}',
+      });
       assert.equal(r.status, 201);
       const j = (await r.json()) as { sessionId: string };
       return j.sessionId;
@@ -258,7 +256,7 @@ async function runVerification() {
     const forgeRes = (await (
       await fetch(`${baseUrl}/api/accuse`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sForge}` },
+        headers: { ...playerHeaders, Authorization: `Bearer ${sForge}` },
         body: JSON.stringify({
           selectedLieIds: ['S2', 'S3', 'S5'],
           totalScore: 999,
@@ -277,7 +275,7 @@ async function runVerification() {
     const wrongEvRes = (await (
       await fetch(`${baseUrl}/api/accuse`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sWrongEv}` },
+        headers: { ...playerHeaders, Authorization: `Bearer ${sWrongEv}` },
         body: JSON.stringify({
           selectedLieIds: ['S2', 'S3', 'S5'],
           rationaleByStatement: {
@@ -297,7 +295,7 @@ async function runVerification() {
     const vagueRes = (await (
       await fetch(`${baseUrl}/api/accuse`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sVague}` },
+        headers: { ...playerHeaders, Authorization: `Bearer ${sVague}` },
         body: JSON.stringify({
           selectedLieIds: ['S2', 'S3', 'S5'],
           rationaleByStatement: {
@@ -316,7 +314,7 @@ async function runVerification() {
     const writtenRes = (await (
       await fetch(`${baseUrl}/api/accuse`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sWritten}` },
+        headers: { ...playerHeaders, Authorization: `Bearer ${sWritten}` },
         body: JSON.stringify({
           selectedLieIds: ['S2', 'S3', 'S5'],
           rationaleByStatement: {
@@ -333,7 +331,7 @@ async function runVerification() {
     const accuse2 = (await (
       await fetch(`${baseUrl}/api/accuse`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sPartial}` },
+        headers: { ...playerHeaders, Authorization: `Bearer ${sPartial}` },
         body: JSON.stringify({
           selectedLieIds: ['S2', 'S1'],
           rationaleByStatement: {
@@ -353,7 +351,7 @@ async function runVerification() {
     const dupIdsRes = (await (
       await fetch(`${baseUrl}/api/accuse`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sDupIds}` },
+        headers: { ...playerHeaders, Authorization: `Bearer ${sDupIds}` },
         body: JSON.stringify({
           selectedLieIds: ['S2', 'S2', 'S2'],
           rationaleByStatement: {
@@ -371,7 +369,11 @@ async function runVerification() {
     // IP rate limiter triggers HTTP 429 on /api/start after 15 requests/min
     let hitRateLimit = false;
     for (let i = 0; i < 12; i += 1) {
-      const r = await fetch(`${baseUrl}/api/start`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      const r = await fetch(`${baseUrl}/api/start`, {
+        method: 'POST',
+        headers: playerHeaders,
+        body: '{}',
+      });
       if (r.status === 429) {
         hitRateLimit = true;
         assert.ok(r.headers.get('retry-after'), '429 response must include Retry-After header');
@@ -394,9 +396,7 @@ async function runVerification() {
     console.log('- Partial scoring (20/60), stale unflagged rationale ignored & duplicate IDs deduped (30/60)');
     console.log('- Duplicate accusation lock & IP rate limiting (HTTP 429 + Retry-After) verified');
     console.log('- Final reveal & narrator confession verified');
-  } finally {
-    server.close();
-  }
+  });
 }
 
 runVerification().catch((err) => {

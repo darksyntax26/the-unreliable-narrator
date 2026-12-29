@@ -119,6 +119,21 @@ export interface ClueDiscoverResponse {
   inspectedEvidenceIds: EvidenceId[];
 }
 
+export interface HotspotInspectResponse {
+  message: string;
+  hotspotId: string;
+  hiddenDetail: string | null;
+  linkedEvidenceId: EvidenceId | null;
+  xpAwarded: number;
+  unlockedLocationIds: string[];
+  grantedClueId: string | null;
+  newClueState: ClueDiscoveryState | null;
+  newlyUnlockedAchievements: Array<{ id: string; title: string; description: string }>;
+  investigationState: InvestigationStateSnapshot;
+  profile: PublicPlayerProfile;
+  inspectedEvidenceIds: EvidenceId[];
+}
+
 export interface ClueCombineResponse {
   alreadyCombined: boolean;
   message: string;
@@ -316,6 +331,17 @@ export const gameApi = {
   ): Promise<ClueDiscoverResponse> {
     return requestJson<ClueDiscoverResponse>(
       '/api/clue/discover',
+      { method: 'POST', body: JSON.stringify(payload) },
+      sessionToken,
+    );
+  },
+
+  inspectHotspot(
+    sessionToken: string,
+    payload: { hotspotId: string; toolId?: DetectiveToolId },
+  ): Promise<HotspotInspectResponse> {
+    return requestJson<HotspotInspectResponse>(
+      '/api/hotspot/inspect',
       { method: 'POST', body: JSON.stringify(payload) },
       sessionToken,
     );
