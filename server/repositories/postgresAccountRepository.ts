@@ -22,8 +22,10 @@ import {
   type AccountStatus,
   type AuditLogEntry,
   type AuthSessionRecord,
+  type CreateExternalAccountInput,
   type CreateLocalAccountInput,
   type GuestLinkResult,
+  type LinkExternalIdentityInput,
   type ProvisionAdminInput,
   type UpdateProfileInput,
   type ValidAuthSessionContext,
@@ -251,6 +253,125 @@ export class PostgresAccountRepository implements AccountRepository {
         });
 
         return mapAccountRow(inserted.rows[0]);
+      });
+    } catch (err) {
+      const mapped = mapUniqueViolation(err);
+      if (mapped) throw mapped;
+      throw err;
+    }
+  }
+
+  async createExternalAccount(input: CreateExternalAccountInput): Promise<AccountRecord> {
+    const nowIso = new Date().toISOString();
+    const accountId = crypto.randomUUID();
+    const ownerTokenHash = deriveAccountOwnerTokenHash(accountId);
+    const email = normalizeEmail(input.email);
+
+    try {
+      return await withPostgresTransaction(this.pool, async (client) => {
+        const existingId = await client.query<{ account_id: string }>(
+          'SELECT account_id FROM auth_identities WHERE provider = $1 AND provider_subject = $2',
+          [input.provider, input.providerSubject],
+        );
+        if (existingId.rows.length > 0) throw new DuplicateIdentityError();
+
+        const existingEmail = await client.query<{ id: string }>(
+          'SELECT id FROM accounts WHERE email = $1',
+          [email],
+        );
+        if (existingEmail.rows.length > 0) throw new DuplicateEmailError();
+
+        await this.profileRepo.writeProfileInClient(
+          client,
+          createEmptyPlayerProfile(ownerTokenHash, nowIso),
+        );
+        const inserted = await client.query<PgAccountRow>(
+          `INSERT INTO accounts (
+            id, owner_token_hash, email, username, display_name, photo_url,
+            password_hash, role, status, email_verified, failed_login_attempts,
+            locked_until, last_login_at, created_at, updated_at
+          ) VALUES (
+            $1, $2, $3, NULL, $4, $5,
+            NULL, 'player', 'active', $6, 0,
+            NULL, NULL, $7, $7
+          )
+          RETURNING *`,
+          [
+            accountId,
+            ownerTokenHash,
+            email,
+            input.displayName.trim().slice(0, 80) || 'Investigator',
+            input.photoUrl ?? null,
+            input.emailVerified,
+            nowIso,
+          ],
+        );
+
+        await client.query(
+          `INSERT INTO auth_identities (provider, provider_subject, account_id, created_at)
+           VALUES ($1, $2, $3, $4)`,
+          [input.provider, input.providerSubject, accountId, nowIso],
+        );
+
+        await this.insertAuditInClient(client, {
+          actorAccountId: accountId,
+          action: 'account.registered',
+          targetAccountId: accountId,
+          metadata: { provider: input.provider, role: 'player' },
+        });
+
+        return mapAccountRow(inserted.rows[0]);
+      });
+    } catch (err) {
+      const mapped = mapUniqueViolation(err);
+      if (mapped) throw mapped;
+      throw err;
+    }
+  }
+
+  async linkExternalIdentity(input: LinkExternalIdentityInput): Promise<AccountRecord> {
+    const nowIso = new Date().toISOString();
+    try {
+      return await withPostgresTransaction(this.pool, async (client) => {
+        const currentRes = await client.query<PgAccountRow>(
+          'SELECT * FROM accounts WHERE id = $1 FOR UPDATE',
+          [input.accountId],
+        );
+        const current = currentRes.rows[0];
+        if (!current) throw new AccountNotFoundError();
+
+        const existingRes = await client.query<{ account_id: string }>(
+          'SELECT account_id FROM auth_identities WHERE provider = $1 AND provider_subject = $2',
+          [input.provider, input.providerSubject],
+        );
+        if (existingRes.rows[0]) {
+          if (existingRes.rows[0].account_id !== input.accountId) {
+            throw new DuplicateIdentityError();
+          }
+          return mapAccountRow(current);
+        }
+
+        await client.query(
+          `INSERT INTO auth_identities (provider, provider_subject, account_id, created_at)
+           VALUES ($1, $2, $3, $4)`,
+          [input.provider, input.providerSubject, input.accountId, nowIso],
+        );
+
+        const nextPhoto = current.photo_url || input.photoUrl || null;
+        const nextVerified = input.markEmailVerified ? true : current.email_verified;
+        const updRes = await client.query<PgAccountRow>(
+          `UPDATE accounts SET photo_url = $2, email_verified = $3, updated_at = $4 WHERE id = $1 RETURNING *`,
+          [input.accountId, nextPhoto, nextVerified, nowIso],
+        );
+
+        await this.insertAuditInClient(client, {
+          actorAccountId: input.accountId,
+          action: 'identity.linked',
+          targetAccountId: input.accountId,
+          metadata: { provider: input.provider },
+        });
+
+        return mapAccountRow(updRes.rows[0]);
       });
     } catch (err) {
       const mapped = mapUniqueViolation(err);

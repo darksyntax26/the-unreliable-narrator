@@ -25,6 +25,7 @@ export const POSTGRES_MIGRATION_LOCK_KEY = 84270427;
  * - v3: accounts, auth_identities, auth_sessions, linked_guests, audit_logs
  * - v4: accounts.username + partial unique index
  * - v5: coop_rooms, coop_room_members
+ * - v6: coop_room_events (durable cross-instance SSE outbox)
  */
 export const POSTGRES_MIGRATIONS: readonly PostgresMigrationDefinition[] = [
   {
@@ -234,6 +235,21 @@ export const POSTGRES_MIGRATIONS: readonly PostgresMigrationDefinition[] = [
       )`,
       `CREATE INDEX IF NOT EXISTS idx_coop_rooms_expires ON coop_rooms (expires_at)`,
       `CREATE INDEX IF NOT EXISTS idx_coop_room_members_token ON coop_room_members (member_token_hash)`,
+    ],
+  },
+  {
+    version: 6,
+    name: 'v3_v6_coop_room_events',
+    statements: [
+      `CREATE TABLE IF NOT EXISTS coop_room_events (
+        event_id BIGSERIAL PRIMARY KEY,
+        room_code TEXT NOT NULL,
+        event_type TEXT NOT NULL,
+        payload_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+        created_at TIMESTAMPTZ NOT NULL,
+        FOREIGN KEY (room_code) REFERENCES coop_rooms (room_code) ON DELETE CASCADE
+      )`,
+      `CREATE INDEX IF NOT EXISTS idx_coop_room_events_room_id ON coop_room_events (room_code, event_id ASC)`,
     ],
   },
 ];

@@ -548,4 +548,25 @@ export const roomApi = {
       { method: 'POST', body: JSON.stringify({}) },
     );
   },
+
+  closeRoom(roomCode: string): Promise<{ room: CoopRoomSnapshot }> {
+    return requestJson<{ room: CoopRoomSnapshot }>(
+      `/api/rooms/${encodeURIComponent(roomCode.toUpperCase())}/close`,
+      { method: 'POST', body: JSON.stringify({}) },
+    );
+  },
+
+  pollRoomEvents(
+    roomCode: string,
+    afterEventId = 0,
+  ): Promise<{
+    events: Array<{ eventId: number; eventType: string; createdAt: string }>;
+    latestEventId: number;
+    room: CoopRoomSnapshot;
+  }> {
+    return requestJson(
+      `/api/rooms/${encodeURIComponent(roomCode.toUpperCase())}/events/poll?after=${encodeURIComponent(String(afterEventId))}`,
+      { method: 'GET' },
+    );
+  },
 };

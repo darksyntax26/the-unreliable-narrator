@@ -1,5 +1,6 @@
 import { Router, type Request, type Response } from 'express';
 import { agentOrchestrator } from '../agents/orchestrator.js';
+import { config } from '../config.js';
 import {
   appendSetCookie,
   extractRawGuestToken,
@@ -22,32 +23,55 @@ import {
 import {
   appendInterrogationTurnsAsync,
   getSessionAsync,
+  getSessionRepository,
   saveSessionAsync,
 } from '../game/sessionStore.js';
 import { getAuthContext } from '../middleware/authMiddleware.js';
 import { createIpRateLimiter } from '../middleware/rateLimit.js';
 import {
+  RoomClosedError,
+  RoomForbiddenError,
   RoomFullError,
   RoomVersionConflictError,
   getRoomRepository,
+  type RoomRepository,
   type StoredCoopRoom,
 } from '../repositories/roomRepository.js';
+import type { SessionRepository } from '../repositories/sessionRepository.js';
 import type {
+  CoopAccusationSummary,
+  CoopRoomEventType,
   CoopRoomSnapshot,
   CoopSharedDiscovery,
   EvidenceId,
+  GameSession,
   InterrogationMessage,
   StatementId,
 } from '../types.js';
 
 const ROOM_CODE_REGEX = /^[A-Z2-9]{6}$/;
+const DEFAULT_OUTBOX_POLL_MS = 1_500;
 
 interface SseClient {
   memberTokenHash: string;
   res: Response;
+  lastSentEventId: number;
 }
 
-const roomSubscribers = new Map<string, Set<SseClient>>();
+interface RoomListenerBucket {
+  clients: Set<SseClient>;
+  pollTimer: NodeJS.Timeout | null;
+  polling: boolean;
+}
+
+export interface RoomRouterOptions {
+  /** Optional injected repository for isolated multi-instance tests. */
+  roomRepo?: RoomRepository;
+  /** Optional injected session repository for isolated multi-instance tests. */
+  sessionRepo?: SessionRepository;
+  /** Outbox poll interval in ms while at least one SSE client is connected. */
+  pollIntervalMs?: number;
+}
 
 function extractCallerTokenHash(req: Request): string | null {
   const auth = getAuthContext(req);
@@ -85,17 +109,68 @@ function defaultMemberName(req: Request, fallback: string): string {
   return fallback;
 }
 
+function parseNonNegativeEventId(raw: unknown): number {
+  if (typeof raw !== 'string' && typeof raw !== 'number') return 0;
+  const str = String(raw).trim();
+  if (!/^\d+$/.test(str)) return 0;
+  const n = Number(str);
+  return Number.isSafeInteger(n) && n >= 0 ? n : 0;
+}
+
+interface ProjectedSessionContext {
+  phase: GameSession['phase'];
+  inspectedEvidenceIds: EvidenceId[];
+  recentTranscript: InterrogationMessage[];
+  accusationSummary: CoopAccusationSummary | null;
+}
+
+function projectSessionContext(session: GameSession | null): ProjectedSessionContext {
+  if (!session) {
+    return {
+      phase: 'investigating',
+      inspectedEvidenceIds: [],
+      recentTranscript: [],
+      accusationSummary: null,
+    };
+  }
+  const all = Object.values(session.interrogationHistory).flat();
+  all.sort((a, b) => a.id.localeCompare(b.id));
+
+  // Strict spoiler rule: NEVER expose lieLedger, answers, or unrevealed details.
+  // Only expose summary score/rank once accusation has legitimately been scored.
+  const accusationSummary: CoopAccusationSummary | null =
+    (session.phase === 'accused' || session.phase === 'revealed') && session.score
+      ? {
+          totalScore: session.score.totalScore,
+          maxPossibleScore: session.score.maxPossibleScore,
+          liesIdentified: session.score.liesIdentified,
+          totalLies: session.score.totalLies,
+          passed: session.score.passed,
+          rankTitle: session.score.rankTitle,
+        }
+      : null;
+
+  return {
+    phase: session.phase,
+    inspectedEvidenceIds: [...session.inspectedEvidenceIds],
+    recentTranscript: all.slice(-16),
+    accusationSummary,
+  };
+}
+
 function toRoomSnapshot(
   room: StoredCoopRoom,
   viewerTokenHash: string,
-  recentTranscript: InterrogationMessage[] = [],
+  projected: ProjectedSessionContext,
 ): CoopRoomSnapshot {
   return {
     roomCode: room.roomCode,
     caseId: room.caseId,
     caseNumber: room.caseNumber,
+    phase: projected.phase,
     status: room.status,
     version: room.version,
+    latestEventId: room.latestEventId,
     isHost: room.hostTokenHash === viewerTokenHash,
     members: room.members.map((m) => ({
       displayName: m.displayName,
@@ -108,35 +183,12 @@ function toRoomSnapshot(
     sharedNotes: room.sharedNotes,
     sharedRationales: room.sharedRationales,
     sharedDiscoveries: room.sharedDiscoveries,
-    recentTranscript: recentTranscript.slice(-16),
+    inspectedEvidenceIds: projected.inspectedEvidenceIds,
+    recentTranscript: projected.recentTranscript,
+    accusationSummary: projected.accusationSummary,
     updatedAt: room.updatedAt,
     expiresAt: room.expiresAt,
   };
-}
-
-async function loadRoomTranscript(sessionId: string): Promise<InterrogationMessage[]> {
-  const session = await getSessionAsync(sessionId);
-  if (!session) return [];
-  const all = Object.values(session.interrogationHistory).flat();
-  all.sort((a, b) => a.id.localeCompare(b.id));
-  return all.slice(-16);
-}
-
-async function broadcastRoomUpdate(room: StoredCoopRoom): Promise<void> {
-  const clients = roomSubscribers.get(room.roomCode);
-  if (!clients || clients.size === 0) return;
-  const transcript = await loadRoomTranscript(room.sessionId);
-  for (const client of Array.from(clients)) {
-    const payload = JSON.stringify({
-      type: 'snapshot',
-      room: toRoomSnapshot(room, client.memberTokenHash, transcript),
-    });
-    try {
-      client.res.write(`data: ${payload}\n\n`);
-    } catch {
-      clients.delete(client);
-    }
-  }
 }
 
 function requireRoomCode(req: Request, res: Response): string | null {
@@ -149,16 +201,197 @@ function requireRoomCode(req: Request, res: Response): string | null {
 }
 
 /**
- * Private Co-op Investigation Rooms API.
- * Enforces strict room membership, optimistic concurrency versioning, and zero secret leakage.
- * Real-time updates stream over Server-Sent Events (single-instance); multi-instance fan-out
- * requires a shared pub/sub broker (documented in DEPLOYMENT.md).
+ * Private Co-op Investigation Rooms API with durable DB-backed outbox fan-out.
+ *
+ * Cross-instance SSE synchronization:
+ * - Every room mutation writes an event row into `coop_room_events` inside the same
+ *   database transaction (SQLite v6 / PostgreSQL v6).
+ * - Each server instance keeps an in-process listener map for instant local push AND
+ *   runs a lightweight DB outbox poller only while at least one client is connected
+ *   to that room on that instance — delivering events from OTHER Cloud Run instances
+ *   with monotonic `id:` frames and `Last-Event-ID` reconnect replay at zero extra cost.
+ * - Strictly enforces membership, optimistic version concurrency, 4-member cap,
+ *   host-only room closure, and zero `lieLedger`/answer leakage.
  */
-export function createRoomRouter(): Router {
+export function createRoomRouter(options?: RoomRouterOptions): Router {
   const router = Router();
+  const roomListeners = new Map<string, RoomListenerBucket>();
+  const pollIntervalMs = Math.max(200, Math.min(10_000, options?.pollIntervalMs ?? DEFAULT_OUTBOX_POLL_MS));
+
+  const resolveRoomRepo = (): RoomRepository => options?.roomRepo ?? getRoomRepository();
+  const resolveSession = async (sessionId: string | null): Promise<GameSession | null> => {
+    if (!sessionId) return null;
+    if (options?.sessionRepo) {
+      return (await options.sessionRepo.findBySessionId(sessionId)) ?? null;
+    }
+    return (await getSessionAsync(sessionId)) ?? null;
+  };
+  const persistSession = async (session: GameSession): Promise<void> => {
+    if (options?.sessionRepo) {
+      await options.sessionRepo.save(session, config.sessionTtlMs);
+      return;
+    }
+    await saveSessionAsync(session);
+  };
+  const persistTurns = async (
+    sessionId: string,
+    witnessId: string,
+    turns: InterrogationMessage[],
+  ): Promise<void> => {
+    if (options?.sessionRepo) {
+      await options.sessionRepo.appendTurns(sessionId, witnessId, turns);
+      return;
+    }
+    await appendInterrogationTurnsAsync(sessionId, witnessId, turns);
+  };
+
+  const loadProjected = async (sessionId: string): Promise<ProjectedSessionContext> => {
+    const session = await resolveSession(sessionId);
+    return projectSessionContext(session);
+  };
+
+  const writeSseEvent = (
+    client: SseClient,
+    eventId: number,
+    eventType: CoopRoomEventType | 'snapshot',
+    room: StoredCoopRoom,
+    projected: ProjectedSessionContext,
+  ): boolean => {
+    const payload = JSON.stringify({
+      type: 'snapshot',
+      eventId,
+      eventType,
+      room: toRoomSnapshot(room, client.memberTokenHash, projected),
+    });
+    try {
+      if (eventId > 0) {
+        client.res.write(`id: ${eventId}\n`);
+      }
+      client.res.write(`data: ${payload}\n\n`);
+      if (eventType === 'room_closed' || room.status === 'closed') {
+        client.res.write(`event: closed\nid: ${eventId}\ndata: ${JSON.stringify({ roomCode: room.roomCode })}\n\n`);
+      }
+      if (eventId > client.lastSentEventId) {
+        client.lastSentEventId = eventId;
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const stopBucketIfEmpty = (roomCode: string): void => {
+    const bucket = roomListeners.get(roomCode);
+    if (!bucket || bucket.clients.size > 0) return;
+    if (bucket.pollTimer) {
+      clearInterval(bucket.pollTimer);
+      bucket.pollTimer = null;
+    }
+    roomListeners.delete(roomCode);
+  };
+
+  const broadcastRoomUpdate = async (
+    room: StoredCoopRoom,
+    eventType: CoopRoomEventType | 'snapshot' = 'snapshot',
+    eventId = room.latestEventId,
+  ): Promise<void> => {
+    const bucket = roomListeners.get(room.roomCode);
+    if (!bucket || bucket.clients.size === 0) return;
+    const projected = await loadProjected(room.sessionId);
+    for (const client of Array.from(bucket.clients)) {
+      if (eventId > 0 && client.lastSentEventId >= eventId) continue;
+      const ok = writeSseEvent(client, eventId, eventType, room, projected);
+      if (!ok) {
+        bucket.clients.delete(client);
+      } else if (room.status === 'closed') {
+        bucket.clients.delete(client);
+        try {
+          client.res.end();
+        } catch {
+          // ignore
+        }
+      }
+    }
+    stopBucketIfEmpty(room.roomCode);
+  };
+
+  const pollRoomOutbox = async (roomCode: string): Promise<void> => {
+    const bucket = roomListeners.get(roomCode);
+    if (!bucket || bucket.clients.size === 0 || bucket.polling) return;
+    bucket.polling = true;
+    try {
+      let minSeen = Number.POSITIVE_INFINITY;
+      for (const client of bucket.clients) {
+        if (client.lastSentEventId < minSeen) minSeen = client.lastSentEventId;
+      }
+      if (!Number.isFinite(minSeen)) return;
+
+      const repo = resolveRoomRepo();
+      const events = await repo.listRoomEventsSince(roomCode, minSeen, 50);
+      if (events.length === 0) return;
+
+      const room = await repo.findRoom(roomCode);
+      if (!room) {
+        // Room expired or removed — close waiting SSE clients cleanly.
+        for (const client of Array.from(bucket.clients)) {
+          try {
+            client.res.write(`event: closed\ndata: ${JSON.stringify({ roomCode, expired: true })}\n\n`);
+            client.res.end();
+          } catch {
+            // ignore
+          }
+          bucket.clients.delete(client);
+        }
+        stopBucketIfEmpty(roomCode);
+        return;
+      }
+
+      const projected = await loadProjected(room.sessionId);
+      const latestEvt = events[events.length - 1];
+      for (const client of Array.from(bucket.clients)) {
+        const missed = events.filter((e) => e.eventId > client.lastSentEventId);
+        if (missed.length === 0) continue;
+        // Emit latest authoritative snapshot tagged with the newest monotonic eventId
+        // to avoid flooding slow clients while preserving reconnect ordering.
+        const ok = writeSseEvent(client, latestEvt.eventId, latestEvt.eventType, room, projected);
+        if (!ok) {
+          bucket.clients.delete(client);
+        } else if (room.status === 'closed') {
+          bucket.clients.delete(client);
+          try {
+            client.res.end();
+          } catch {
+            // ignore
+          }
+        }
+      }
+      stopBucketIfEmpty(roomCode);
+    } catch (err) {
+      console.error(
+        '[rooms outbox poll] failed:',
+        err instanceof Error ? err.message : 'unknown',
+      );
+    } finally {
+      bucket.polling = false;
+    }
+  };
+
+  const ensureBucket = (roomCode: string): RoomListenerBucket => {
+    let bucket = roomListeners.get(roomCode);
+    if (!bucket) {
+      bucket = { clients: new Set(), pollTimer: null, polling: false };
+      bucket.pollTimer = setInterval(() => {
+        void pollRoomOutbox(roomCode);
+      }, pollIntervalMs);
+      bucket.pollTimer.unref();
+      roomListeners.set(roomCode, bucket);
+    }
+    return bucket;
+  };
+
   const roomLimiter = createIpRateLimiter({
     windowMs: 60_000,
-    maxRequests: 60,
+    maxRequests: 90,
     label: 'co-op room',
   });
   const roomAskLimiter = createIpRateLimiter({
@@ -173,7 +406,7 @@ export function createRoomRouter(): Router {
    */
   router.post('/', roomLimiter, async (req: Request, res: Response) => {
     const sessionToken = extractSessionToken(req);
-    const session = await getSessionAsync(sessionToken);
+    const session = await resolveSession(sessionToken);
     if (!session) {
       res.status(401).json({
         error: 'INVALID_SESSION',
@@ -195,15 +428,16 @@ export function createRoomRouter(): Router {
     const hostDisplayName = requestedName || defaultMemberName(req, 'Lead Investigator');
 
     try {
-      const room = await getRoomRepository().createRoom({
+      const room = await resolveRoomRepo().createRoom({
         caseId: session.caseId,
         caseNumber: session.caseNumber,
         hostTokenHash: callerHash,
         hostDisplayName,
         sessionId: session.sessionId,
       });
-      const transcript = await loadRoomTranscript(room.sessionId);
-      res.status(201).json({ room: toRoomSnapshot(room, callerHash, transcript) });
+      res.status(201).json({
+        room: toRoomSnapshot(room, callerHash, projectSessionContext(session)),
+      });
     } catch (err) {
       console.error('[POST /api/rooms] failed:', err instanceof Error ? err.message : 'unknown');
       res.status(500).json({ error: 'ROOM_CREATE_FAILED', message: 'Unable to create private room.' });
@@ -223,7 +457,7 @@ export function createRoomRouter(): Router {
     const displayName = requestedName || defaultMemberName(req, 'Investigator');
 
     try {
-      const room = await getRoomRepository().joinRoom(roomCode, callerHash, displayName);
+      const room = await resolveRoomRepo().joinRoom(roomCode, callerHash, displayName);
       if (!room) {
         res.status(404).json({
           error: 'ROOM_NOT_FOUND',
@@ -231,10 +465,14 @@ export function createRoomRouter(): Router {
         });
         return;
       }
-      await broadcastRoomUpdate(room);
-      const transcript = await loadRoomTranscript(room.sessionId);
-      res.json({ room: toRoomSnapshot(room, callerHash, transcript) });
+      await broadcastRoomUpdate(room, 'member_joined', room.latestEventId);
+      const projected = await loadProjected(room.sessionId);
+      res.json({ room: toRoomSnapshot(room, callerHash, projected) });
     } catch (err) {
+      if (err instanceof RoomClosedError) {
+        res.status(409).json({ error: 'ROOM_CLOSED', message: err.message });
+        return;
+      }
       if (err instanceof RoomFullError) {
         res.status(409).json({ error: 'ROOM_FULL', message: err.message });
         return;
@@ -257,7 +495,7 @@ export function createRoomRouter(): Router {
       return;
     }
 
-    const room = await getRoomRepository().findRoom(roomCode);
+    const room = await resolveRoomRepo().findRoom(roomCode);
     if (!room) {
       res.status(404).json({ error: 'ROOM_NOT_FOUND', message: 'Private room not found or expired.' });
       return;
@@ -270,8 +508,8 @@ export function createRoomRouter(): Router {
       return;
     }
 
-    const transcript = await loadRoomTranscript(room.sessionId);
-    res.json({ room: toRoomSnapshot(room, callerHash, transcript) });
+    const projected = await loadProjected(room.sessionId);
+    res.json({ room: toRoomSnapshot(room, callerHash, projected) });
   });
 
   /**
@@ -288,7 +526,7 @@ export function createRoomRouter(): Router {
       return;
     }
 
-    const repo = getRoomRepository();
+    const repo = resolveRoomRepo();
     const existing = await repo.findRoom(roomCode);
     if (!existing) {
       res.status(404).json({ error: 'ROOM_NOT_FOUND', message: 'Private room not found or expired.' });
@@ -297,6 +535,10 @@ export function createRoomRouter(): Router {
     const member = existing.members.find((m) => m.memberTokenHash === callerHash);
     if (!member) {
       res.status(403).json({ error: 'ROOM_ACCESS_DENIED', message: 'Not a member of this room.' });
+      return;
+    }
+    if (existing.status === 'closed') {
+      res.status(409).json({ error: 'ROOM_CLOSED', message: 'This room has been closed by the host.' });
       return;
     }
 
@@ -373,16 +615,20 @@ export function createRoomRouter(): Router {
         res.status(404).json({ error: 'ROOM_NOT_FOUND', message: 'Private room not found.' });
         return;
       }
-      await broadcastRoomUpdate(updated);
-      const transcript = await loadRoomTranscript(updated.sessionId);
-      res.json({ room: toRoomSnapshot(updated, callerHash, transcript) });
+      await broadcastRoomUpdate(updated, 'state_synced', updated.latestEventId);
+      const projected = await loadProjected(updated.sessionId);
+      res.json({ room: toRoomSnapshot(updated, callerHash, projected) });
     } catch (err) {
+      if (err instanceof RoomClosedError) {
+        res.status(409).json({ error: 'ROOM_CLOSED', message: err.message });
+        return;
+      }
       if (err instanceof RoomVersionConflictError) {
-        const transcript = await loadRoomTranscript(err.latest.sessionId);
+        const projected = await loadProjected(err.latest.sessionId);
         res.status(409).json({
           error: 'VERSION_CONFLICT',
           message: err.message,
-          room: toRoomSnapshot(err.latest, callerHash, transcript),
+          room: toRoomSnapshot(err.latest, callerHash, projected),
         });
         return;
       }
@@ -405,7 +651,7 @@ export function createRoomRouter(): Router {
       return;
     }
 
-    const repo = getRoomRepository();
+    const repo = resolveRoomRepo();
     const room = await repo.findRoom(roomCode);
     if (!room) {
       res.status(404).json({ error: 'ROOM_NOT_FOUND', message: 'Private room not found or expired.' });
@@ -416,8 +662,12 @@ export function createRoomRouter(): Router {
       res.status(403).json({ error: 'ROOM_ACCESS_DENIED', message: 'Not a member of this room.' });
       return;
     }
+    if (room.status === 'closed') {
+      res.status(409).json({ error: 'ROOM_CLOSED', message: 'This room has been closed by the host.' });
+      return;
+    }
 
-    const session = await getSessionAsync(room.sessionId);
+    const session = await resolveSession(room.sessionId);
     if (!session) {
       res.status(404).json({ error: 'SESSION_EXPIRED', message: 'Host investigation session expired.' });
       return;
@@ -491,20 +741,57 @@ export function createRoomRouter(): Router {
 
       priorHistory.push(detectiveMsg, witnessMsg);
       session.interrogationHistory[witnessId] = priorHistory.slice(-40);
-      await appendInterrogationTurnsAsync(session.sessionId, witnessId, [detectiveMsg, witnessMsg]);
-      await saveSessionAsync(session);
+      await persistTurns(session.sessionId, witnessId, [detectiveMsg, witnessMsg]);
+      await persistSession(session);
 
-      const touched = (await repo.touchRoomVersion(roomCode)) ?? room;
-      await broadcastRoomUpdate(touched);
-      const transcript = await loadRoomTranscript(touched.sessionId);
+      const touched =
+        (await repo.touchRoomVersion(roomCode, {
+          eventType: 'witness_asked',
+          payload: { witnessId, askedBy: member.displayName },
+        })) ?? room;
+      await broadcastRoomUpdate(touched, 'witness_asked', touched.latestEventId);
+      const projected = projectSessionContext(session);
       res.json({
         reply: result.reply,
         aiMode: result.aiMode,
-        room: toRoomSnapshot(touched, callerHash, transcript),
+        room: toRoomSnapshot(touched, callerHash, projected),
       });
     } catch (err) {
       console.error('[POST /api/rooms/:code/ask] failed:', err instanceof Error ? err.message : 'unknown');
       res.status(500).json({ error: 'ROOM_ASK_FAILED', message: 'Unable to question witness in room.' });
+    }
+  });
+
+  /**
+   * POST /api/rooms/:code/close
+   * Host-only endpoint to close a room permanently and notify all connected instances.
+   */
+  router.post('/:code/close', roomLimiter, async (req: Request, res: Response) => {
+    const roomCode = requireRoomCode(req, res);
+    if (!roomCode) return;
+
+    const callerHash = extractCallerTokenHash(req);
+    if (!callerHash) {
+      res.status(401).json({ error: 'PLAYER_AUTH_REQUIRED', message: 'Investigator session required.' });
+      return;
+    }
+
+    try {
+      const closed = await resolveRoomRepo().closeRoom(roomCode, callerHash);
+      if (!closed) {
+        res.status(404).json({ error: 'ROOM_NOT_FOUND', message: 'Private room not found or expired.' });
+        return;
+      }
+      await broadcastRoomUpdate(closed, 'room_closed', closed.latestEventId);
+      const projected = await loadProjected(closed.sessionId);
+      res.json({ room: toRoomSnapshot(closed, callerHash, projected) });
+    } catch (err) {
+      if (err instanceof RoomForbiddenError) {
+        res.status(403).json({ error: 'ROOM_HOST_REQUIRED', message: err.message });
+        return;
+      }
+      console.error('[POST /api/rooms/:code/close] failed:', err instanceof Error ? err.message : 'unknown');
+      res.status(500).json({ error: 'ROOM_CLOSE_FAILED', message: 'Unable to close room.' });
     }
   });
 
@@ -521,16 +808,56 @@ export function createRoomRouter(): Router {
       return;
     }
 
-    const updated = await getRoomRepository().setMemberConnected(roomCode, callerHash, false);
+    const updated = await resolveRoomRepo().setMemberConnected(roomCode, callerHash, false);
     if (updated) {
-      await broadcastRoomUpdate(updated);
+      await broadcastRoomUpdate(updated, 'member_presence', updated.latestEventId);
     }
     res.json({ ok: true });
   });
 
   /**
+   * GET /api/rooms/:code/events/poll?after=N
+   * Lightweight JSON catch-up fallback for SSE-buffered proxies or manual sync.
+   */
+  router.get('/:code/events/poll', roomLimiter, async (req: Request, res: Response) => {
+    const roomCode = requireRoomCode(req, res);
+    if (!roomCode) return;
+
+    const callerHash = extractCallerTokenHash(req);
+    if (!callerHash) {
+      res.status(401).json({ error: 'PLAYER_AUTH_REQUIRED', message: 'Investigator session required.' });
+      return;
+    }
+
+    const repo = resolveRoomRepo();
+    const room = await repo.findRoom(roomCode);
+    if (!room) {
+      res.status(404).json({ error: 'ROOM_NOT_FOUND', message: 'Private room not found or expired.' });
+      return;
+    }
+    if (!room.members.some((m) => m.memberTokenHash === callerHash)) {
+      res.status(403).json({ error: 'ROOM_ACCESS_DENIED', message: 'Not a member of this room.' });
+      return;
+    }
+
+    const after = parseNonNegativeEventId(req.query.after);
+    const events = await repo.listRoomEventsSince(roomCode, after, 50);
+    const projected = await loadProjected(room.sessionId);
+    res.json({
+      events: events.map((e) => ({
+        eventId: e.eventId,
+        eventType: e.eventType,
+        createdAt: e.createdAt,
+      })),
+      latestEventId: room.latestEventId,
+      room: toRoomSnapshot(room, callerHash, projected),
+    });
+  });
+
+  /**
    * GET /api/rooms/:code/events
-   * Real-time Server-Sent Events stream with membership verification and disconnect tracking.
+   * Real-time Server-Sent Events stream with membership verification, Last-Event-ID replay,
+   * and DB outbox polling for cross-instance fan-out across Cloud Run replicas.
    */
   router.get('/:code/events', async (req: Request, res: Response) => {
     const roomCode = requireRoomCode(req, res);
@@ -542,7 +869,7 @@ export function createRoomRouter(): Router {
       return;
     }
 
-    const repo = getRoomRepository();
+    const repo = resolveRoomRepo();
     const room = await repo.findRoom(roomCode);
     if (!room) {
       res.status(404).json({ error: 'ROOM_NOT_FOUND', message: 'Private room not found or expired.' });
@@ -553,21 +880,52 @@ export function createRoomRouter(): Router {
       return;
     }
 
+    const requestedAfter = Math.max(
+      parseNonNegativeEventId(req.headers['last-event-id']),
+      parseNonNegativeEventId(req.query.lastEventId),
+    );
+
     res.setHeader('Content-Type', 'text/event-stream');
     res.setHeader('Cache-Control', 'no-cache, no-transform');
     res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
     res.flushHeaders?.();
 
-    const client: SseClient = { memberTokenHash: callerHash, res };
-    let bucket = roomSubscribers.get(roomCode);
-    if (!bucket) {
-      bucket = new Set();
-      roomSubscribers.set(roomCode, bucket);
-    }
-    bucket.add(client);
+    const client: SseClient = { memberTokenHash: callerHash, res, lastSentEventId: 0 };
+    const connectedRoom =
+      room.status === 'active'
+        ? (await repo.setMemberConnected(roomCode, callerHash, true)) ?? room
+        : room;
 
-    const connectedRoom = (await repo.setMemberConnected(roomCode, callerHash, true)) ?? room;
-    await broadcastRoomUpdate(connectedRoom);
+    const projected = await loadProjected(connectedRoom.sessionId);
+    const initialEventId = connectedRoom.latestEventId;
+    writeSseEvent(
+      client,
+      initialEventId,
+      connectedRoom.status === 'closed'
+        ? 'room_closed'
+        : requestedAfter > 0 && initialEventId > requestedAfter
+          ? 'state_synced'
+          : 'snapshot',
+      connectedRoom,
+      projected,
+    );
+
+    if (connectedRoom.status === 'closed') {
+      res.end();
+      return;
+    }
+
+    const bucket = ensureBucket(roomCode);
+    bucket.clients.add(client);
+
+    // Push immediate presence update to other already-connected local listeners.
+    for (const other of Array.from(bucket.clients)) {
+      if (other === client) continue;
+      if (initialEventId > 0 && other.lastSentEventId >= initialEventId) continue;
+      const ok = writeSseEvent(other, initialEventId, 'member_presence', connectedRoom, projected);
+      if (!ok) bucket.clients.delete(other);
+    }
 
     const pingTimer = setInterval(() => {
       try {
@@ -580,16 +938,22 @@ export function createRoomRouter(): Router {
 
     req.on('close', () => {
       clearInterval(pingTimer);
-      const set = roomSubscribers.get(roomCode);
-      set?.delete(client);
-      if (set && set.size === 0) roomSubscribers.delete(roomCode);
-      const stillConnected = Array.from(set ?? []).some((c) => c.memberTokenHash === callerHash);
+      const currentBucket = roomListeners.get(roomCode);
+      currentBucket?.clients.delete(client);
+      const stillConnected = Array.from(currentBucket?.clients ?? []).some(
+        (c) => c.memberTokenHash === callerHash,
+      );
+      stopBucketIfEmpty(roomCode);
       if (!stillConnected) {
-        void Promise.resolve(repo.setMemberConnected(roomCode, callerHash, false)).then((disconnected) => {
-          if (disconnected) {
-            void broadcastRoomUpdate(disconnected);
-          }
-        });
+        void Promise.resolve(repo.setMemberConnected(roomCode, callerHash, false))
+          .then((disconnected) => {
+            if (disconnected && disconnected.status === 'active') {
+              void broadcastRoomUpdate(disconnected, 'member_presence', disconnected.latestEventId);
+            }
+          })
+          .catch(() => {
+            // ignore disconnect update race during shutdown
+          });
       }
     });
   });

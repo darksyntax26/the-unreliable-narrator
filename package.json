@@ -32,6 +32,8 @@
     "test:phase4": "tsx tests/verify-phase4.ts",
     "test:phase5": "tsx tests/verify-phase5.ts",
     "test:phase7-rooms": "tsx tests/verify-phase7-rooms.ts",
+    "test:multiplayer-v6": "tsx tests/verify-multiplayer-v6.ts",
+    "test:google-auth": "tsx tests/verify-google-auth.ts",
     "test:cloudrun-step1": "tsx tests/verify-cloudrun-step1.ts"
   },
   "dependencies": {

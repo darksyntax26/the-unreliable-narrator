@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Film, Mic, MicOff, Settings, Sparkles, Volume2, VolumeX, X } from 'lucide-react';
 import { audioEngine, type AudioSettings } from '../lib/audio';
@@ -26,6 +26,14 @@ export function SettingsModal({
   const [sliderVelocity, setSliderVelocity] = useState(0);
   const lastVolRef = useRef<{ val: number; at: number }>({ val: audio.volume, at: Date.now() });
   const decayTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
 
   const handleMuteToggle = () => {
     const nextMuted = !audio.muted;

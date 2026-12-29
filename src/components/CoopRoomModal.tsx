@@ -1,9 +1,24 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, Copy, Flag, Loader2, LogOut, Radio, Send, Users, X } from 'lucide-react';
+import {
+  Check,
+  Copy,
+  Flag,
+  Link2,
+  Loader2,
+  LogOut,
+  Radio,
+  RefreshCw,
+  Send,
+  Share2,
+  ShieldX,
+  Users,
+  X,
+} from 'lucide-react';
 import { ApiClientError, roomApi } from '../lib/api';
 import type {
   CoopRoomSnapshot,
+  EvidenceItem,
   StatementId,
   WitnessProfile,
 } from '../types/game';
@@ -12,59 +27,155 @@ interface CoopRoomModalProps {
   sessionId: string | null;
   caseNumber: string | null;
   witnesses: WitnessProfile[];
+  evidence?: EvidenceItem[];
   defaultDisplayName?: string;
+  initialJoinCode?: string;
   onClose: () => void;
 }
 
 const STATEMENTS: StatementId[] = ['S1', 'S2', 'S3', 'S4', 'S5', 'S6'];
 
+const PHASE_META: Record<CoopRoomSnapshot['phase'], { label: string; style: string }> = {
+  investigating: {
+    label: 'Investigating',
+    style: 'border-[#c6a564]/45 bg-[#1e1812] text-[#dbc28c]',
+  },
+  accused: {
+    label: 'Accusation Filed',
+    style: 'border-[#8a2835]/65 bg-[#231417] text-[#efa2ad]',
+  },
+  revealed: {
+    label: 'Case Unsealed',
+    style: 'border-[#5d7d6e] bg-[#14201b] text-[#a7d2be]',
+  },
+};
+
 export function CoopRoomModal({
   sessionId,
   caseNumber,
   witnesses,
+  evidence = [],
   defaultDisplayName,
+  initialJoinCode = '',
   onClose,
 }: CoopRoomModalProps) {
   const [displayName, setDisplayName] = useState(defaultDisplayName ?? '');
-  const [joinCode, setJoinCode] = useState('');
+  const [joinCode, setJoinCode] = useState(initialJoinCode.toUpperCase().slice(0, 6));
   const [room, setRoom] = useState<CoopRoomSnapshot | null>(null);
-  const [sseStatus, setSseStatus] = useState<'offline' | 'live' | 'reconnecting'>('offline');
+  const [sseStatus, setSseStatus] = useState<'offline' | 'live' | 'reconnecting' | 'closed'>('offline');
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const [notesDraft, setNotesDraft] = useState('');
   const [askText, setAskText] = useState('');
   const [selectedWitnessId, setSelectedWitnessId] = useState(witnesses[0]?.id ?? 'priya');
+  const [shareEvidenceId, setShareEvidenceId] = useState(evidence[0]?.id ?? '');
+  const [confirmClose, setConfirmClose] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [copiedCode, setCopiedCode] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
   const eventSourceRef = useRef<EventSource | null>(null);
+  const lastEventIdRef = useRef<number>(0);
 
   useEffect(() => {
-    if (!room?.roomCode) {
-      setSseStatus('offline');
+    if (initialJoinCode && !room) {
+      setJoinCode(initialJoinCode.toUpperCase().slice(0, 6));
+    }
+  }, [initialJoinCode, room]);
+
+  useEffect(() => {
+    if (evidence.length > 0 && !shareEvidenceId) {
+      setShareEvidenceId(evidence[0].id);
+    }
+  }, [evidence, shareEvidenceId]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
+  const applyRoomUpdate = useCallback((next: CoopRoomSnapshot, preserveNotesDraft = false) => {
+    if (next.latestEventId > lastEventIdRef.current) {
+      lastEventIdRef.current = next.latestEventId;
+    }
+    setRoom(next);
+    if (!preserveNotesDraft) {
+      setNotesDraft(next.sharedNotes);
+    }
+    if (next.status === 'closed') {
+      setSseStatus('closed');
+      eventSourceRef.current?.close();
+      eventSourceRef.current = null;
+    }
+    setLastSyncedAt(
+      new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+    );
+  }, []);
+
+  useEffect(() => {
+    if (!room?.roomCode || room.status === 'closed') {
+      setSseStatus(room?.status === 'closed' ? 'closed' : 'offline');
       return;
     }
 
-    const es = new EventSource(`/api/rooms/${encodeURIComponent(room.roomCode)}/events`);
+    const afterParam = lastEventIdRef.current > 0 ? `?lastEventId=${lastEventIdRef.current}` : '';
+    const es = new EventSource(
+      `/api/rooms/${encodeURIComponent(room.roomCode)}/events${afterParam}`,
+    );
     eventSourceRef.current = es;
 
     es.onopen = () => setSseStatus('live');
     es.onmessage = (evt) => {
       try {
-        const parsed = JSON.parse(evt.data) as { type?: string; room?: CoopRoomSnapshot };
+        const parsed = JSON.parse(evt.data) as {
+          type?: string;
+          eventId?: number;
+          room?: CoopRoomSnapshot;
+        };
+        if (typeof parsed.eventId === 'number' && parsed.eventId > lastEventIdRef.current) {
+          lastEventIdRef.current = parsed.eventId;
+        }
         if (parsed.type === 'snapshot' && parsed.room) {
-          setRoom(parsed.room);
-          setNotesDraft(parsed.room.sharedNotes);
+          applyRoomUpdate(parsed.room);
         }
       } catch {
-        // ignore malformed heartbeat
+        // ignore heartbeat/malformed frame
       }
     };
-    es.onerror = () => setSseStatus('reconnecting');
+    es.addEventListener('closed', () => {
+      setSseStatus('closed');
+      setNotice('This room has been closed by the host.');
+      es.close();
+      eventSourceRef.current = null;
+      setRoom((prev) => (prev ? { ...prev, status: 'closed' } : prev));
+    });
+    es.onerror = () => {
+      setSseStatus((prev) => (prev === 'closed' ? 'closed' : 'reconnecting'));
+    };
 
     return () => {
       es.close();
       eventSourceRef.current = null;
     };
-  }, [room?.roomCode]);
+  }, [room?.roomCode, room?.status, applyRoomUpdate]);
+
+  const handleManualRefresh = async () => {
+    if (!room || refreshing) return;
+    setRefreshing(true);
+    setError(null);
+    try {
+      const res = await roomApi.pollRoomEvents(room.roomCode, lastEventIdRef.current);
+      applyRoomUpdate(res.room);
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : 'Unable to refresh room state.');
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   const handleCreate = async () => {
     if (!sessionId) {
@@ -73,10 +184,12 @@ export function CoopRoomModal({
     }
     setBusy(true);
     setError(null);
+    setNotice(null);
+    lastEventIdRef.current = 0;
     try {
       const res = await roomApi.createRoom(sessionId, displayName.trim() || undefined);
-      setRoom(res.room);
-      setNotesDraft(res.room.sharedNotes);
+      applyRoomUpdate(res.room);
+      setNotice('Private room created. Share the code or invite link with up to 3 teammates.');
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : 'Unable to create room.');
     } finally {
@@ -93,10 +206,11 @@ export function CoopRoomModal({
     }
     setBusy(true);
     setError(null);
+    setNotice(null);
+    lastEventIdRef.current = 0;
     try {
       const res = await roomApi.joinRoom(cleaned, displayName.trim() || undefined);
-      setRoom(res.room);
-      setNotesDraft(res.room.sharedNotes);
+      applyRoomUpdate(res.room);
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : 'Unable to join room.');
     } finally {
@@ -104,8 +218,12 @@ export function CoopRoomModal({
     }
   };
 
-  const handleSync = async (patch: { sharedFlags?: StatementId[]; sharedNotes?: string }) => {
-    if (!room) return;
+  const handleSync = async (patch: {
+    sharedFlags?: StatementId[];
+    sharedNotes?: string;
+    discovery?: { kind: 'exhibit' | 'clue' | 'note'; id: string; label: string };
+  }) => {
+    if (!room || room.status === 'closed') return;
     setBusy(true);
     setError(null);
     try {
@@ -113,16 +231,18 @@ export function CoopRoomModal({
         expectedVersion: room.version,
         ...patch,
       });
-      setRoom(res.room);
-      setNotesDraft(res.room.sharedNotes);
+      applyRoomUpdate(res.room);
     } catch (err) {
       if (err instanceof ApiClientError && err.status === 409) {
         const refreshed = await roomApi.getRoom(room.roomCode).catch(() => null);
         if (refreshed) {
-          setRoom(refreshed.room);
-          setNotesDraft(refreshed.room.sharedNotes);
+          applyRoomUpdate(refreshed.room);
         }
-        setError('Another investigator updated the board first. Latest shared state loaded.');
+        setError(
+          err.code === 'ROOM_CLOSED'
+            ? 'This room was closed by the host.'
+            : 'Another investigator updated the board first. Latest shared state loaded.',
+        );
       } else {
         setError(err instanceof ApiClientError ? err.message : 'Unable to sync changes.');
       }
@@ -132,7 +252,7 @@ export function CoopRoomModal({
   };
 
   const handleToggleSharedFlag = (stmtId: StatementId) => {
-    if (!room) return;
+    if (!room || room.status === 'closed') return;
     const exists = room.sharedFlags.includes(stmtId);
     const next = exists
       ? room.sharedFlags.filter((id) => id !== stmtId)
@@ -142,9 +262,22 @@ export function CoopRoomModal({
     void handleSync({ sharedFlags: next });
   };
 
+  const handleShareExhibit = () => {
+    if (!shareEvidenceId || !room || room.status === 'closed') return;
+    const found = evidence.find((ev) => ev.id === shareEvidenceId);
+    if (!found) return;
+    void handleSync({
+      discovery: {
+        kind: 'exhibit',
+        id: found.id,
+        label: `${found.catalogCode} — ${found.name}`,
+      },
+    });
+  };
+
   const handleAsk = async (e: FormEvent) => {
     e.preventDefault();
-    if (!room || askText.trim().length < 3) return;
+    if (!room || room.status === 'closed' || askText.trim().length < 3) return;
     setBusy(true);
     setError(null);
     try {
@@ -152,7 +285,7 @@ export function CoopRoomModal({
         witnessId: selectedWitnessId,
         question: askText.trim(),
       });
-      setRoom(res.room);
+      applyRoomUpdate(res.room, true);
       setAskText('');
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : 'Unable to ask witness.');
@@ -161,47 +294,90 @@ export function CoopRoomModal({
     }
   };
 
+  const handleCloseRoom = async () => {
+    if (!room || !room.isHost) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await roomApi.closeRoom(room.roomCode);
+      setConfirmClose(false);
+      applyRoomUpdate(res.room);
+      setNotice('Room closed. Connected investigators have been notified.');
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : 'Unable to close room.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleLeave = async () => {
     if (!room) return;
     eventSourceRef.current?.close();
-    await roomApi.leaveRoom(room.roomCode).catch(() => {});
+    eventSourceRef.current = null;
+    if (room.status === 'active') {
+      await roomApi.leaveRoom(room.roomCode).catch(() => {});
+    }
     setRoom(null);
+    setConfirmClose(false);
+    setNotice(null);
     setSseStatus('offline');
+    lastEventIdRef.current = 0;
   };
 
   const handleCopyCode = () => {
     if (!room) return;
     void navigator.clipboard?.writeText(room.roomCode);
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1800);
+    setCopiedCode(true);
+    window.setTimeout(() => setCopiedCode(false), 1800);
   };
+
+  const handleCopyInviteLink = () => {
+    if (!room || typeof window === 'undefined') return;
+    const url = `${window.location.origin}${window.location.pathname}#/hq?room=${encodeURIComponent(room.roomCode)}`;
+    void navigator.clipboard?.writeText(url);
+    setCopiedLink(true);
+    window.setTimeout(() => setCopiedLink(false), 1800);
+  };
+
+  const isClosed = room?.status === 'closed';
+  const phaseMeta = room ? PHASE_META[room.phase] : null;
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[96] flex items-center justify-center bg-[#080706]/88 p-4 backdrop-blur-sm animate-fade-in"
+      className="fixed inset-0 z-[96] flex items-center justify-center bg-[#080706]/88 p-3 sm:p-4 backdrop-blur-sm animate-fade-in"
       role="dialog"
       aria-modal="true"
       aria-labelledby="coop-room-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
-      <div className="w-full max-w-2xl max-h-[88vh] overflow-y-auto border archival-rule bg-[#141210] p-6 shadow-2xl">
-        <div className="flex items-center justify-between border-b archival-rule pb-4">
-          <div className="flex items-center gap-2">
-            <Users className="h-4 w-4 text-[#c6a564]" aria-hidden="true" />
-            <h2 id="coop-room-title" className="font-serif text-2xl font-semibold text-[#f0eae0]">
+      <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto border archival-rule bg-[#141210] p-5 sm:p-6 shadow-2xl">
+        <div className="flex items-center justify-between gap-2 border-b archival-rule pb-4">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <Users className="h-4 w-4 shrink-0 text-[#c6a564]" aria-hidden="true" />
+            <h2 id="coop-room-title" className="font-serif text-xl sm:text-2xl font-semibold text-[#f0eae0]">
               Private Co-op Room
             </h2>
             {room && (
               <span
-                className={`ml-2 inline-flex items-center gap-1 border px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider ${
+                className={`inline-flex items-center gap-1 border px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider ${
                   sseStatus === 'live'
                     ? 'border-[#5d7d6e] bg-[#14201b] text-[#a7d2be]'
                     : sseStatus === 'reconnecting'
                       ? 'border-[#c6a564]/60 bg-[#211a10] text-[#ebd29a]'
-                      : 'archival-rule text-[#8c8273]'
+                      : sseStatus === 'closed'
+                        ? 'border-[#8a2835]/60 bg-[#231417] text-[#efa2ad]'
+                        : 'archival-rule text-[#8c8273]'
                 }`}
               >
                 <Radio className="h-2.5 w-2.5" aria-hidden="true" />
                 {sseStatus}
+              </span>
+            )}
+            {phaseMeta && (
+              <span className={`inline-flex border px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider ${phaseMeta.style}`}>
+                {phaseMeta.label}
               </span>
             )}
           </div>
@@ -209,14 +385,19 @@ export function CoopRoomModal({
             type="button"
             onClick={onClose}
             aria-label="Close co-op room"
-            className="p-1.5 text-[#bdb2a0] hover:text-[#f0eae0] cursor-pointer"
+            className="shrink-0 p-1.5 text-[#bdb2a0] hover:text-[#f0eae0] cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
+        {notice && (
+          <p role="status" className="mt-4 border border-[#c6a564]/40 bg-[#1e1812] px-3 py-2 text-xs text-[#ebd7b0]">
+            {notice}
+          </p>
+        )}
         {error && (
-          <p className="mt-4 border border-[#8a2835]/60 bg-[#231417] px-3 py-2 text-xs text-[#efa2ad]">
+          <p role="alert" className="mt-4 border border-[#8a2835]/60 bg-[#231417] px-3 py-2 text-xs text-[#efa2ad]">
             {error}
           </p>
         )}
@@ -234,7 +415,7 @@ export function CoopRoomModal({
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 placeholder="Lead Investigator"
-                className="mt-1.5 w-full border archival-rule bg-[#0e0d0c] px-3 py-2.5 text-sm text-[#f0eae0] placeholder:text-[#6f6659] focus:border-[#c6a564]"
+                className="mt-1.5 min-h-[44px] w-full border archival-rule bg-[#0e0d0c] px-3 py-2.5 text-sm text-[#f0eae0] placeholder:text-[#6f6659] focus:border-[#c6a564] focus:outline-none"
               />
             </div>
 
@@ -250,7 +431,7 @@ export function CoopRoomModal({
                   type="button"
                   disabled={busy || !sessionId}
                   onClick={() => void handleCreate()}
-                  className="w-full bg-[#6e1d27] px-4 py-2.5 text-xs font-medium uppercase tracking-wider text-[#f5efe6] hover:bg-[#8a2835] disabled:opacity-45 cursor-pointer"
+                  className="min-h-[44px] w-full bg-[#6e1d27] px-4 py-2.5 text-xs font-medium uppercase tracking-wider text-[#f5efe6] hover:bg-[#8a2835] disabled:opacity-45 cursor-pointer"
                 >
                   {busy ? 'Creating…' : 'Create Private Room'}
                 </button>
@@ -262,56 +443,126 @@ export function CoopRoomModal({
                   type="text"
                   maxLength={6}
                   value={joinCode}
-                  onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+                  onChange={(e) => setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z2-9]/g, ''))}
                   placeholder="ABC234"
                   aria-label="Room code"
-                  className="w-full border archival-rule bg-[#0e0d0c] px-3 py-2 font-mono text-sm uppercase tracking-[0.2em] text-[#dbc28c] placeholder:text-[#6f6659] focus:border-[#c6a564]"
+                  className="min-h-[44px] w-full border archival-rule bg-[#0e0d0c] px-3 py-2 font-mono text-sm uppercase tracking-[0.2em] text-[#dbc28c] placeholder:text-[#6f6659] focus:border-[#c6a564] focus:outline-none"
                 />
                 <button
                   type="submit"
                   disabled={busy || joinCode.trim().length !== 6}
-                  className="w-full border border-[#c6a564]/60 bg-[#1e1812] px-4 py-2.5 text-xs font-medium uppercase tracking-wider text-[#dbc28c] hover:bg-[#c6a564]/15 disabled:opacity-45 cursor-pointer"
+                  className="min-h-[44px] w-full border border-[#c6a564]/60 bg-[#1e1812] px-4 py-2.5 text-xs font-medium uppercase tracking-wider text-[#dbc28c] hover:bg-[#c6a564]/15 disabled:opacity-45 cursor-pointer"
                 >
                   {busy ? 'Joining…' : 'Join Room'}
                 </button>
               </form>
             </div>
-            <p className="text-[11px] text-[#8c8273]">
-              Real-time updates stream directly over Server-Sent Events (local / single-instance server). Room state is protected by membership checks and optimistic concurrency versioning.
+            <p className="text-[11px] leading-relaxed text-[#8c8273]">
+              Real-time updates stream over Server-Sent Events backed by a durable database outbox with monotonic event replay (<code className="font-mono text-[#a99e8d]">Last-Event-ID</code>). Protected by strict membership checks, a 4-player cap, and optimistic concurrency versioning.
             </p>
           </div>
         ) : (
           <div className="mt-5 space-y-5">
-            {/* Header code & members */}
+            {/* Header code, invite & host controls */}
             <div className="flex flex-wrap items-center justify-between gap-3 border archival-rule bg-[#181512] p-4">
               <div>
                 <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#8c8273]">
-                  Case {room.caseNumber} · Version {room.version}
+                  Case {room.caseNumber} · v{room.version} · {room.inspectedEvidenceIds.length} exhibits logged
+                  {lastSyncedAt ? ` · Synced ${lastSyncedAt}` : ''}
                 </p>
-                <div className="mt-1 flex items-center gap-2">
+                <div className="mt-1.5 flex flex-wrap items-center gap-2">
                   <span className="font-mono text-2xl font-semibold tracking-[0.22em] text-[#dbc28c]">
                     {room.roomCode}
                   </span>
                   <button
                     type="button"
                     onClick={handleCopyCode}
-                    className="inline-flex items-center gap-1 border archival-rule bg-[#110f0d] px-2 py-1 text-[10px] text-[#e0d6c7] hover:border-[#c6a564] cursor-pointer"
+                    className="inline-flex min-h-[32px] items-center gap-1 border archival-rule bg-[#110f0d] px-2.5 py-1 text-[10px] text-[#e0d6c7] hover:border-[#c6a564] cursor-pointer"
                   >
-                    {copied ? <Check className="h-3 w-3 text-[#a7d2be]" /> : <Copy className="h-3 w-3" />}
-                    <span>{copied ? 'Copied' : 'Copy'}</span>
+                    {copiedCode ? <Check className="h-3 w-3 text-[#a7d2be]" /> : <Copy className="h-3 w-3" />}
+                    <span>{copiedCode ? 'Copied' : 'Copy Code'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCopyInviteLink}
+                    className="inline-flex min-h-[32px] items-center gap-1 border archival-rule bg-[#110f0d] px-2.5 py-1 text-[10px] text-[#dbc28c] hover:border-[#c6a564] cursor-pointer"
+                  >
+                    {copiedLink ? <Check className="h-3 w-3 text-[#a7d2be]" /> : <Link2 className="h-3 w-3" />}
+                    <span>{copiedLink ? 'Link Copied' : 'Invite Link'}</span>
                   </button>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => void handleLeave()}
-                className="inline-flex items-center gap-1.5 border archival-rule px-3 py-1.5 text-xs text-[#bdb2a0] hover:text-[#f0eae0] cursor-pointer"
-              >
-                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Leave</span>
-              </button>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void handleManualRefresh()}
+                  disabled={refreshing}
+                  aria-label="Refresh room state"
+                  className="inline-flex min-h-[36px] items-center gap-1 border archival-rule px-2.5 py-1.5 text-xs text-[#bdb2a0] hover:border-[#c6a564]/60 hover:text-[#f0eae0] cursor-pointer"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
+                </button>
+                {room.isHost && !isClosed && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => setConfirmClose((prev) => !prev)}
+                    className="inline-flex min-h-[36px] items-center gap-1.5 border border-[#8a2835]/60 bg-[#231417] px-3 py-1.5 text-xs text-[#efa2ad] hover:bg-[#33191e] cursor-pointer"
+                  >
+                    <ShieldX className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Close Room</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => void handleLeave()}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 border archival-rule px-3 py-1.5 text-xs text-[#bdb2a0] hover:text-[#f0eae0] cursor-pointer"
+                >
+                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Leave</span>
+                </button>
+              </div>
             </div>
 
+            {confirmClose && room.isHost && !isClosed && (
+              <div className="flex flex-wrap items-center justify-between gap-3 border border-[#8a2835]/70 bg-[#241316] p-3 text-xs text-[#f3d6da]">
+                <span>Close this room for all investigators? Members can no longer sync or ask witnesses.</span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmClose(false)}
+                    className="border archival-rule px-3 py-1 text-[#cfc6b8] hover:text-[#f0eae0] cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void handleCloseRoom()}
+                    className="bg-[#6e1d27] px-3 py-1 font-medium text-[#f5efe6] hover:bg-[#8a2835] cursor-pointer"
+                  >
+                    Confirm Close
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Post-accusation summary (zero lieLedger leak) */}
+            {room.accusationSummary && (
+              <div className="border border-[#c6a564]/50 bg-[#1d1811] px-4 py-3 text-xs">
+                <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#c6a564]">
+                  Authoritative Case Verdict
+                </p>
+                <p className="mt-1 text-[#f0eae0]">
+                  Score: <span className="font-mono text-[#dbc28c]">{room.accusationSummary.totalScore}/{room.accusationSummary.maxPossibleScore}</span> ·{' '}
+                  Lies Exposed: <span className="font-mono text-[#dbc28c]">{room.accusationSummary.liesIdentified}/{room.accusationSummary.totalLies}</span> ·{' '}
+                  Rank: <span className="font-serif italic text-[#ebd7b0]">{room.accusationSummary.rankTitle}</span>
+                </p>
+              </div>
+            )}
+
+            {/* Members */}
             <div className="flex flex-wrap gap-2 text-xs">
               {room.members.map((m, i) => (
                 <span
@@ -319,7 +570,7 @@ export function CoopRoomModal({
                   className="inline-flex items-center gap-2 border archival-rule bg-[#191613] px-2.5 py-1"
                 >
                   <span
-                    className={`h-2 w-2 rounded-full ${m.connected ? 'bg-[#6fb596]' : 'bg-[#6f6659]'}`}
+                    className={`h-2 w-2 rounded-full ${m.connected && !isClosed ? 'bg-[#6fb596]' : 'bg-[#6f6659]'}`}
                     aria-hidden="true"
                   />
                   <span className="text-[#f0eae0]">{m.displayName}</span>
@@ -328,9 +579,12 @@ export function CoopRoomModal({
                   </span>
                 </span>
               ))}
+              <span className="inline-flex items-center border archival-rule bg-[#12100e] px-2.5 py-1 font-mono text-[10px] text-[#8c8273]">
+                {room.members.length}/4 slots
+              </span>
             </div>
 
-            {/* Shared flags */}
+            {/* Shared flags & rationales */}
             <div className="space-y-2">
               <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#c6a564]">
                 Shared Suspected Lies ({room.sharedFlags.length}/3)
@@ -338,13 +592,14 @@ export function CoopRoomModal({
               <div className="flex flex-wrap gap-1.5">
                 {STATEMENTS.map((stmtId) => {
                   const active = room.sharedFlags.includes(stmtId);
+                  const pinnedEvidence = room.sharedRationales[stmtId];
                   return (
                     <button
                       key={stmtId}
                       type="button"
-                      disabled={busy}
+                      disabled={busy || isClosed}
                       onClick={() => handleToggleSharedFlag(stmtId)}
-                      className={`inline-flex items-center gap-1 border px-3 py-1.5 font-mono text-xs cursor-pointer ${
+                      className={`inline-flex items-center gap-1.5 border px-3 py-1.5 font-mono text-xs cursor-pointer disabled:opacity-50 ${
                         active
                           ? 'border-[#8a2835] bg-[#6e1d27] text-[#f5efe6]'
                           : 'archival-rule bg-[#181512] text-[#bdb2a0] hover:border-[#c6a564]/60'
@@ -352,10 +607,63 @@ export function CoopRoomModal({
                     >
                       <Flag className="h-3 w-3" aria-hidden="true" />
                       <span>{stmtId}</span>
+                      {pinnedEvidence && (
+                        <span className="text-[9px] text-[#ebd29a]">· {pinnedEvidence}</span>
+                      )}
                     </button>
                   );
                 })}
               </div>
+            </div>
+
+            {/* Shared discoveries */}
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#c6a564]">
+                  Shared Discoveries ({room.sharedDiscoveries.length})
+                </p>
+                {evidence.length > 0 && !isClosed && (
+                  <div className="flex items-center gap-1.5">
+                    <select
+                      value={shareEvidenceId}
+                      onChange={(e) => setShareEvidenceId(e.target.value)}
+                      aria-label="Choose exhibit to share"
+                      className="max-w-[190px] border archival-rule bg-[#0e0d0c] px-2 py-1 text-[11px] text-[#e0d6c7]"
+                    >
+                      {evidence.map((ev) => (
+                        <option key={ev.id} value={ev.id}>
+                          {ev.catalogCode} — {ev.name}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      disabled={busy || !shareEvidenceId}
+                      onClick={handleShareExhibit}
+                      className="inline-flex items-center gap-1 border border-[#c6a564]/50 bg-[#1e1812] px-2.5 py-1 text-[10px] uppercase tracking-wider text-[#dbc28c] hover:bg-[#c6a564]/15 disabled:opacity-45 cursor-pointer"
+                    >
+                      <Share2 className="h-3 w-3" aria-hidden="true" />
+                      <span>Share</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+              {room.sharedDiscoveries.length === 0 ? (
+                <p className="border archival-rule bg-[#100e0c] px-3 py-2 text-xs text-[#7a7164]">
+                  No exhibits or leads pinned yet. Share an exhibit above to highlight it for your team.
+                </p>
+              ) : (
+                <ul className="max-h-28 overflow-y-auto divide-y archival-rule border archival-rule bg-[#100e0c] text-xs">
+                  {room.sharedDiscoveries.map((d) => (
+                    <li key={`${d.kind}-${d.id}`} className="flex items-center justify-between gap-2 px-3 py-2">
+                      <span className="truncate text-[#e0d6c7]">{d.label}</span>
+                      <span className="shrink-0 font-mono text-[9px] uppercase text-[#8c8273]">
+                        {d.sharedBy}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
 
             {/* Shared deduction notes */}
@@ -367,20 +675,23 @@ export function CoopRoomModal({
                 id="coop-notes"
                 rows={3}
                 value={notesDraft}
+                disabled={isClosed}
                 onChange={(e) => setNotesDraft(e.target.value)}
                 maxLength={1200}
                 placeholder="Share contradictions, timestamps, and deduction theories…"
-                className="w-full border archival-rule bg-[#0e0d0c] p-3 text-xs text-[#f0eae0] placeholder:text-[#6f6659] focus:border-[#c6a564]"
+                className="w-full border archival-rule bg-[#0e0d0c] p-3 text-xs text-[#f0eae0] placeholder:text-[#6f6659] focus:border-[#c6a564] disabled:opacity-55"
               />
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void handleSync({ sharedNotes: notesDraft })}
-                className="inline-flex items-center gap-1.5 border border-[#c6a564]/55 bg-[#1e1812] px-3.5 py-1.5 text-xs text-[#dbc28c] hover:bg-[#c6a564]/15 cursor-pointer"
-              >
-                {busy && <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />}
-                <span>Sync Notes</span>
-              </button>
+              {!isClosed && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void handleSync({ sharedNotes: notesDraft })}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 border border-[#c6a564]/55 bg-[#1e1812] px-3.5 py-1.5 text-xs text-[#dbc28c] hover:bg-[#c6a564]/15 disabled:opacity-45 cursor-pointer"
+                >
+                  {busy && <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />}
+                  <span>Sync Notes</span>
+                </button>
+              )}
             </div>
 
             {/* Collaborative interrogation */}
@@ -392,9 +703,10 @@ export function CoopRoomModal({
                 <div className="flex flex-col gap-2 sm:flex-row">
                   <select
                     value={selectedWitnessId}
+                    disabled={isClosed}
                     onChange={(e) => setSelectedWitnessId(e.target.value)}
                     aria-label="Select witness"
-                    className="border archival-rule bg-[#0e0d0c] px-3 py-2 text-xs text-[#f0eae0]"
+                    className="min-h-[40px] border archival-rule bg-[#0e0d0c] px-3 py-2 text-xs text-[#f0eae0] disabled:opacity-55"
                   >
                     {witnesses.map((w) => (
                       <option key={w.id} value={w.id}>
@@ -405,14 +717,15 @@ export function CoopRoomModal({
                   <input
                     type="text"
                     value={askText}
+                    disabled={isClosed}
                     onChange={(e) => setAskText(e.target.value)}
                     placeholder="Ask together in this room…"
-                    className="flex-1 border archival-rule bg-[#0e0d0c] px-3 py-2 text-xs text-[#f0eae0] placeholder:text-[#6f6659]"
+                    className="min-h-[40px] flex-1 border archival-rule bg-[#0e0d0c] px-3 py-2 text-xs text-[#f0eae0] placeholder:text-[#6f6659] disabled:opacity-55"
                   />
                   <button
                     type="submit"
-                    disabled={busy || askText.trim().length < 3}
-                    className="inline-flex items-center justify-center gap-1.5 bg-[#6e1d27] px-4 py-2 text-xs text-[#f5efe6] hover:bg-[#8a2835] disabled:opacity-45 cursor-pointer"
+                    disabled={busy || isClosed || askText.trim().length < 3}
+                    className="inline-flex min-h-[40px] items-center justify-center gap-1.5 bg-[#6e1d27] px-4 py-2 text-xs text-[#f5efe6] hover:bg-[#8a2835] disabled:opacity-45 cursor-pointer"
                   >
                     <Send className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Ask</span>
@@ -420,7 +733,7 @@ export function CoopRoomModal({
                 </div>
                 {room.recentTranscript.length > 0 && (
                   <ul className="mt-2 max-h-36 overflow-y-auto space-y-1.5 border archival-rule bg-[#100e0c] p-3 text-xs">
-                    {room.recentTranscript.slice(-6).map((m) => (
+                    {room.recentTranscript.slice(-8).map((m) => (
                       <li key={m.id}>
                         <span className="font-mono text-[#c6a564] mr-1.5">
                           {m.sender === 'detective' ? 'Team:' : `${m.witnessId}:`}

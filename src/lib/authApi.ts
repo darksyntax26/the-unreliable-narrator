@@ -1,4 +1,5 @@
 import type {
+  AuthProvidersResponse,
   GuestMigrationState,
   PublicAccount,
   PublicPlayerProfile,
@@ -96,6 +97,27 @@ export const authApi = {
     return requestJson<MigrateGuestResponse>('/api/auth/migrate-guest', {
       method: 'POST',
       body: JSON.stringify({}),
+    });
+  },
+
+  getProviders(): Promise<AuthProvidersResponse> {
+    return requestJson<AuthProvidersResponse>('/api/auth/providers', { method: 'GET' });
+  },
+
+  googleSignIn(payload: {
+    credential: string;
+    migrateGuest?: boolean;
+  }): Promise<AuthSessionResponse & { isNewAccount?: boolean }> {
+    return requestJson<AuthSessionResponse & { isNewAccount?: boolean }>('/api/auth/google', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  linkGoogle(credential: string): Promise<UpdateProfileResponse> {
+    return requestJson<UpdateProfileResponse>('/api/auth/google/link', {
+      method: 'POST',
+      body: JSON.stringify({ credential }),
     });
   },
 };

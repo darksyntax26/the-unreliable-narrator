@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowRight,
   Award,
@@ -58,8 +58,17 @@ export function HeadquartersPage({
 }: HeadquartersPageProps) {
   const [achievementsOpen, setAchievementsOpen] = useState(false);
 
+  useEffect(() => {
+    if (!achievementsOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setAchievementsOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [achievementsOpen]);
+
   const unlockedCount = profile?.achievements.filter((a) => a.unlocked).length ?? 0;
-  const totalAchievements = profile?.achievements.length ?? 5;
+  const totalAchievements = profile?.achievements.length ?? 8;
   const totalAttempts = cases.reduce((acc, c) => acc + c.attempts, 0);
   const perfectCount = profile?.perfectCaseIds.length ?? 0;
 

@@ -26,8 +26,10 @@ import {
   type AccountStatus,
   type AuditLogEntry,
   type AuthSessionRecord,
+  type CreateExternalAccountInput,
   type CreateLocalAccountInput,
   type GuestLinkResult,
+  type LinkExternalIdentityInput,
   type ProvisionAdminInput,
   type UpdateProfileInput,
   type ValidAuthSessionContext,
@@ -217,7 +219,11 @@ export class SqliteAccountRepository implements AccountRepository {
       .prepare('SELECT provider FROM auth_identities WHERE account_id = ? ORDER BY created_at ASC')
       .all(accountId) as Array<{ provider: string }>;
     return rows.map((r) =>
-      r.provider === 'firebase_google' ? 'firebase_google' : 'local',
+      r.provider === 'firebase_google'
+        ? 'firebase_google'
+        : r.provider === 'google'
+          ? 'google'
+          : 'local',
     );
   }
 
@@ -335,6 +341,133 @@ export class SqliteAccountRepository implements AccountRepository {
           auditAction: 'account_registered',
         }),
       ),
+    );
+  }
+
+  async createExternalAccount(input: CreateExternalAccountInput): Promise<AccountRecord> {
+    return this.profileRepo.runSerializedShared(() =>
+      this.runInTransactionSync(() => {
+        const normalizedEmail = normalizeEmail(input.email);
+        if (!normalizedEmail) {
+          throw new Error('Normalized email is required.');
+        }
+        const existingIdentity = this.db
+          .prepare('SELECT account_id FROM auth_identities WHERE provider = ? AND provider_subject = ?')
+          .get(input.provider, input.providerSubject);
+        if (existingIdentity) {
+          throw new DuplicateIdentityError();
+        }
+        const existingEmail = this.db
+          .prepare('SELECT id FROM accounts WHERE email = ?')
+          .get(normalizedEmail);
+        if (existingEmail) {
+          throw new DuplicateEmailError();
+        }
+
+        const accountId = crypto.randomUUID();
+        const ownerTokenHash = deriveAccountOwnerTokenHash(accountId);
+        const nowIso = new Date().toISOString();
+        const cleanName = input.displayName.trim().slice(0, 80) || 'Investigator';
+
+        this.profileRepo.writeProfileInActiveTx(createEmptyPlayerProfile(ownerTokenHash, nowIso));
+
+        try {
+          this.db
+            .prepare(
+              `INSERT INTO accounts (
+                id, owner_token_hash, email, username, display_name, photo_url, password_hash,
+                role, status, email_verified, failed_login_attempts, locked_until,
+                last_login_at, created_at, updated_at
+              ) VALUES (?, ?, ?, NULL, ?, ?, NULL, 'player', 'active', ?, 0, NULL, NULL, ?, ?)`,
+            )
+            .run(
+              accountId,
+              ownerTokenHash,
+              normalizedEmail,
+              cleanName,
+              input.photoUrl ?? null,
+              input.emailVerified ? 1 : 0,
+              nowIso,
+              nowIso,
+            );
+        } catch (err) {
+          if (isUniqueConstraintError(err)) throw new DuplicateEmailError();
+          throw err;
+        }
+
+        try {
+          this.db
+            .prepare(
+              `INSERT INTO auth_identities (provider, provider_subject, account_id, created_at)
+               VALUES (?, ?, ?, ?)`,
+            )
+            .run(input.provider, input.providerSubject, accountId, nowIso);
+        } catch (err) {
+          if (isUniqueConstraintError(err)) throw new DuplicateIdentityError();
+          throw err;
+        }
+
+        this.insertAuditSync({
+          actorAccountId: accountId,
+          action: 'account_registered',
+          targetAccountId: accountId,
+          metadata: { role: 'player', provider: input.provider },
+          createdAt: nowIso,
+        });
+
+        const created = this.db
+          .prepare('SELECT * FROM accounts WHERE id = ?')
+          .get(accountId) as unknown as AccountRow;
+        return mapAccountRow(created);
+      }),
+    );
+  }
+
+  async linkExternalIdentity(input: LinkExternalIdentityInput): Promise<AccountRecord> {
+    return this.profileRepo.runSerializedShared(() =>
+      this.runInTransactionSync(() => {
+        const account = this.db
+          .prepare('SELECT * FROM accounts WHERE id = ?')
+          .get(input.accountId) as AccountRow | undefined;
+        if (!account) {
+          throw new AccountNotFoundError();
+        }
+        const existing = this.db
+          .prepare('SELECT account_id FROM auth_identities WHERE provider = ? AND provider_subject = ?')
+          .get(input.provider, input.providerSubject) as { account_id: string } | undefined;
+        if (existing) {
+          if (existing.account_id !== input.accountId) {
+            throw new DuplicateIdentityError();
+          }
+          return mapAccountRow(account);
+        }
+        const nowIso = new Date().toISOString();
+        this.db
+          .prepare(
+            `INSERT INTO auth_identities (provider, provider_subject, account_id, created_at)
+             VALUES (?, ?, ?, ?)`,
+          )
+          .run(input.provider, input.providerSubject, input.accountId, nowIso);
+
+        const nextPhoto = account.photo_url || input.photoUrl || null;
+        const nextVerified = input.markEmailVerified ? 1 : account.email_verified;
+        this.db
+          .prepare('UPDATE accounts SET photo_url = ?, email_verified = ?, updated_at = ? WHERE id = ?')
+          .run(nextPhoto, nextVerified, nowIso, input.accountId);
+
+        this.insertAuditSync({
+          actorAccountId: input.accountId,
+          action: 'identity_linked',
+          targetAccountId: input.accountId,
+          metadata: { provider: input.provider },
+          createdAt: nowIso,
+        });
+
+        const updated = this.db
+          .prepare('SELECT * FROM accounts WHERE id = ?')
+          .get(input.accountId) as unknown as AccountRow;
+        return mapAccountRow(updated);
+      }),
     );
   }
 

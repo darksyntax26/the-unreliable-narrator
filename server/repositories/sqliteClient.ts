@@ -320,4 +320,31 @@ function runSchemaMigrations(db: DatabaseSync): void {
       throw err;
     }
   }
+
+  if (!applied.has(6)) {
+    db.exec('BEGIN IMMEDIATE;');
+    try {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS coop_room_events (
+          event_id INTEGER PRIMARY KEY AUTOINCREMENT,
+          room_code TEXT NOT NULL,
+          event_type TEXT NOT NULL,
+          payload_json TEXT NOT NULL DEFAULT '{}',
+          created_at TEXT NOT NULL,
+          FOREIGN KEY (room_code) REFERENCES coop_rooms (room_code) ON DELETE CASCADE
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_coop_room_events_room_id
+          ON coop_room_events (room_code, event_id ASC);
+      `);
+
+      db.prepare(
+        'INSERT INTO schema_migrations (version, name, applied_at) VALUES (?, ?, ?)',
+      ).run(6, 'v3_v6_coop_room_events', new Date().toISOString());
+      db.exec('COMMIT;');
+    } catch (err) {
+      db.exec('ROLLBACK;');
+      throw err;
+    }
+  }
 }

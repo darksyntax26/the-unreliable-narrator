@@ -1,18 +1,37 @@
-import type { CoopSharedDiscovery, EvidenceId, StatementId } from '../types.js';
+import type {
+  CoopRoomEventType,
+  CoopSharedDiscovery,
+  EvidenceId,
+  StatementId,
+} from '../types.js';
 import {
   withPostgresTransaction,
   type PgClientLike,
   type PgPoolLike,
 } from './postgresClient.js';
 import {
+  MAX_ROOM_EVENTS_PER_ROOM,
   MAX_ROOM_MEMBERS,
   ROOM_TTL_MS,
+  RoomClosedError,
+  RoomForbiddenError,
   RoomFullError,
   RoomVersionConflictError,
   generateRoomCode,
   type RoomRepository,
   type StoredCoopRoom,
+  type StoredCoopRoomEvent,
 } from './roomRepository.js';
+
+const PRESENCE_HEARTBEAT_DEBOUNCE_MS = 30_000;
+
+interface PgEventRow {
+  event_id: string | number;
+  room_code: string;
+  event_type: CoopRoomEventType;
+  payload_json: unknown;
+  created_at: string | Date;
+}
 
 interface PgRoomRow {
   room_code: string;
@@ -70,6 +89,32 @@ export class PostgresRoomRepository implements RoomRepository {
     this.pool = pool;
   }
 
+  private async appendEventInClient(
+    client: PgClientLike,
+    roomCode: string,
+    eventType: CoopRoomEventType,
+    payload: Record<string, unknown> = {},
+    createdAt = new Date().toISOString(),
+  ): Promise<void> {
+    await client.query(
+      `INSERT INTO coop_room_events (room_code, event_type, payload_json, created_at)
+       VALUES ($1, $2, $3::jsonb, $4)`,
+      [roomCode, eventType, JSON.stringify(payload), createdAt],
+    );
+
+    await client.query(
+      `DELETE FROM coop_room_events
+       WHERE room_code = $1
+         AND event_id NOT IN (
+           SELECT event_id FROM coop_room_events
+           WHERE room_code = $1
+           ORDER BY event_id DESC
+           LIMIT $2
+         )`,
+      [roomCode, MAX_ROOM_EVENTS_PER_ROOM],
+    );
+  }
+
   private async hydrateInClient(
     client: PgClientLike,
     roomCode: string,
@@ -92,6 +137,11 @@ export class PostgresRoomRepository implements RoomRepository {
        FROM coop_room_members
        WHERE room_code = $1
        ORDER BY joined_at ASC`,
+      [row.room_code],
+    );
+
+    const latestRes = await client.query<{ latest_id: string | number }>(
+      'SELECT COALESCE(MAX(event_id), 0) AS latest_id FROM coop_room_events WHERE room_code = $1',
       [row.room_code],
     );
 
@@ -118,6 +168,7 @@ export class PostgresRoomRepository implements RoomRepository {
         joinedAt: toIso(m.joined_at),
         lastSeenAt: toIso(m.last_seen_at),
       })),
+      latestEventId: Number(latestRes.rows[0]?.latest_id ?? 0),
       createdAt: toIso(row.created_at),
       updatedAt: toIso(row.updated_at),
       expiresAt: toIso(row.expires_at),
@@ -160,6 +211,7 @@ export class PostgresRoomRepository implements RoomRepository {
         [code, input.hostTokenHash, input.hostDisplayName, now],
       );
 
+      await this.appendEventInClient(client, code, 'room_created', { caseNumber: input.caseNumber }, now);
       return (await this.hydrateInClient(client, code, false))!;
     });
   }
@@ -185,8 +237,10 @@ export class PostgresRoomRepository implements RoomRepository {
       // Lock the room row first so concurrent joins serialize cleanly at the DB layer.
       const current = await this.hydrateInClient(client, code, true);
       if (!current) return null;
+      if (current.status === 'closed') throw new RoomClosedError();
 
       const existing = current.members.find((m) => m.memberTokenHash === memberTokenHash);
+      let isNewMember = false;
       if (existing) {
         await client.query(
           `UPDATE coop_room_members
@@ -198,6 +252,7 @@ export class PostgresRoomRepository implements RoomRepository {
         if (current.members.length >= MAX_ROOM_MEMBERS) {
           throw new RoomFullError();
         }
+        isNewMember = true;
         await client.query(
           `INSERT INTO coop_room_members (
             room_code, member_token_hash, display_name, role, connected, joined_at, last_seen_at
@@ -210,6 +265,13 @@ export class PostgresRoomRepository implements RoomRepository {
         'UPDATE coop_rooms SET version = version + 1, updated_at = $2 WHERE room_code = $1',
         [code, now],
       );
+      await this.appendEventInClient(
+        client,
+        code,
+        isNewMember ? 'member_joined' : 'member_presence',
+        { displayName: existing ? existing.displayName : displayName, connected: true },
+        now,
+      );
 
       return await this.hydrateInClient(client, code, false);
     });
@@ -221,18 +283,44 @@ export class PostgresRoomRepository implements RoomRepository {
     connected: boolean,
   ): Promise<StoredCoopRoom | null> {
     const code = roomCode.toUpperCase();
-    const now = new Date().toISOString();
+    const nowMs = Date.now();
+    const now = new Date(nowMs).toISOString();
     return withPostgresTransaction(this.pool, async (client) => {
-      const upd = await client.query(
+      const memRes = await client.query<{
+        display_name: string;
+        connected: boolean | number;
+        last_seen_at: string | Date;
+      }>(
+        `SELECT display_name, connected, last_seen_at
+         FROM coop_room_members
+         WHERE room_code = $1 AND member_token_hash = $2`,
+        [code, memberTokenHash],
+      );
+      const mem = memRes.rows[0];
+      if (!mem) return null;
+      const prevConnected = mem.connected === true || mem.connected === 1;
+      const unchangedRecently =
+        prevConnected === connected &&
+        nowMs - Date.parse(toIso(mem.last_seen_at)) < PRESENCE_HEARTBEAT_DEBOUNCE_MS;
+      if (unchangedRecently) {
+        return await this.hydrateInClient(client, code, false);
+      }
+      await client.query(
         `UPDATE coop_room_members
          SET connected = $3, last_seen_at = $4
          WHERE room_code = $1 AND member_token_hash = $2`,
         [code, memberTokenHash, connected, now],
       );
-      if (Number(upd.rowCount ?? 0) === 0) return null;
       await client.query(
         'UPDATE coop_rooms SET version = version + 1, updated_at = $2 WHERE room_code = $1',
         [code, now],
+      );
+      await this.appendEventInClient(
+        client,
+        code,
+        'member_presence',
+        { displayName: mem.display_name, connected },
+        now,
       );
       return await this.hydrateInClient(client, code, false);
     });
@@ -252,6 +340,7 @@ export class PostgresRoomRepository implements RoomRepository {
     return withPostgresTransaction(this.pool, async (client) => {
       const current = await this.hydrateInClient(client, code, true);
       if (!current) return null;
+      if (current.status === 'closed') throw new RoomClosedError();
       if (current.version !== params.expectedVersion) {
         throw new RoomVersionConflictError(current);
       }
@@ -290,18 +379,92 @@ export class PostgresRoomRepository implements RoomRepository {
         ],
       );
 
+      await this.appendEventInClient(
+        client,
+        code,
+        'state_synced',
+        { version: params.expectedVersion + 1, hasDiscovery: Boolean(params.discovery) },
+        now,
+      );
+
       return await this.hydrateInClient(client, code, false);
     });
   }
 
-  async touchRoomVersion(roomCode: string): Promise<StoredCoopRoom | null> {
+  async touchRoomVersion(
+    roomCode: string,
+    eventMeta?: { eventType?: CoopRoomEventType; payload?: Record<string, unknown> },
+  ): Promise<StoredCoopRoom | null> {
     const code = roomCode.toUpperCase();
     const now = new Date().toISOString();
-    const res = await this.pool.query(
-      'UPDATE coop_rooms SET version = version + 1, updated_at = $2 WHERE room_code = $1',
-      [code, now],
+    return withPostgresTransaction(this.pool, async (client) => {
+      const res = await client.query(
+        'UPDATE coop_rooms SET version = version + 1, updated_at = $2 WHERE room_code = $1',
+        [code, now],
+      );
+      if (Number(res.rowCount ?? 0) === 0) return null;
+      await this.appendEventInClient(
+        client,
+        code,
+        eventMeta?.eventType ?? 'state_synced',
+        eventMeta?.payload ?? {},
+        now,
+      );
+      return await this.hydrateInClient(client, code, false);
+    });
+  }
+
+  async closeRoom(roomCode: string, actorTokenHash: string): Promise<StoredCoopRoom | null> {
+    const code = roomCode.toUpperCase();
+    const now = new Date().toISOString();
+    return withPostgresTransaction(this.pool, async (client) => {
+      const current = await this.hydrateInClient(client, code, true);
+      if (!current) return null;
+      if (current.hostTokenHash !== actorTokenHash) {
+        throw new RoomForbiddenError('Only the room host can close this private room.');
+      }
+      if (current.status === 'closed') return current;
+
+      await client.query(
+        "UPDATE coop_rooms SET status = 'closed', version = version + 1, updated_at = $2 WHERE room_code = $1",
+        [code, now],
+      );
+      await client.query(
+        'UPDATE coop_room_members SET connected = FALSE, last_seen_at = $2 WHERE room_code = $1',
+        [code, now],
+      );
+      await this.appendEventInClient(client, code, 'room_closed', { version: current.version + 1 }, now);
+      return await this.hydrateInClient(client, code, false);
+    });
+  }
+
+  async listRoomEventsSince(
+    roomCode: string,
+    afterEventId: number,
+    limit = 50,
+  ): Promise<StoredCoopRoomEvent[]> {
+    const safeLimit = Math.max(1, Math.min(200, limit));
+    const safeAfter = Math.max(0, Math.floor(afterEventId));
+    const res = await this.pool.query<PgEventRow>(
+      `SELECT event_id, room_code, event_type, payload_json, created_at
+       FROM coop_room_events
+       WHERE room_code = $1 AND event_id > $2
+       ORDER BY event_id ASC
+       LIMIT $3`,
+      [roomCode.toUpperCase(), safeAfter, safeLimit],
     );
-    if (Number(res.rowCount ?? 0) === 0) return null;
-    return this.findRoom(code);
+    return res.rows.map((r) => ({
+      eventId: Number(r.event_id),
+      roomCode: r.room_code,
+      eventType: r.event_type,
+      payload: parseJsonColumn<Record<string, unknown>>(r.payload_json, {}),
+      createdAt: toIso(r.created_at),
+    }));
+  }
+
+  async pruneExpiredRooms(): Promise<number> {
+    const now = new Date().toISOString();
+    const res = await this.pool.query('DELETE FROM coop_rooms WHERE expires_at <= $1', [now]);
+    return Number(res.rowCount ?? 0);
   }
 }

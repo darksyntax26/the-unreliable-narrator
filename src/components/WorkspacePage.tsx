@@ -1,4 +1,4 @@
-import { Archive, ArrowRight, Check, Clock, Eye, Flag, LayoutGrid, Lightbulb, Loader2, Search } from 'lucide-react';
+import { Archive, ArrowRight, Check, Clock, Eye, Flag, LayoutGrid, Lightbulb, Loader2, Search, Users } from 'lucide-react';
 import { ASSETS } from '../lib/assets';
 import { audioEngine } from '../lib/audio';
 import type {
@@ -35,6 +35,7 @@ interface WorkspacePageProps {
   revealedHints: RevealedHint[];
   isRequestingHint: boolean;
   onRequestHint: (statementId?: StatementId) => void;
+  onOpenCoopRooms?: () => void;
 }
 
 export function WorkspacePage({
@@ -56,6 +57,7 @@ export function WorkspacePage({
   revealedHints,
   isRequestingHint,
   onRequestHint,
+  onOpenCoopRooms,
 }: WorkspacePageProps) {
   const witnessesInterviewed = caseInfo.witnesses.filter((w) =>
     (interrogationHistory[w.id] ?? []).some((m) => m.sender === 'detective'),
@@ -189,6 +191,20 @@ export function WorkspacePage({
           <Clock className="h-3.5 w-3.5 text-[#c6a564]" aria-hidden="true" />
           <span>Case Timeline ({caseInfo.timelineEvents.length})</span>
         </button>
+
+        {onOpenCoopRooms && (
+          <button
+            type="button"
+            onClick={() => {
+              audioEngine.playSfx('click');
+              onOpenCoopRooms();
+            }}
+            className="inline-flex items-center gap-2 rounded-sm border archival-rule bg-[#151311] px-3.5 py-2 text-xs text-[#dbc28c] hover:border-[#c6a564]/60 cursor-pointer"
+          >
+            <Users className="h-3.5 w-3.5 text-[#c6a564]" aria-hidden="true" />
+            <span>Co-op Room</span>
+          </button>
+        )}
 
         {!isLocked && (
           <button

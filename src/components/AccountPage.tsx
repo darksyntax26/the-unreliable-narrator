@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   ArrowLeft,
   Award,
@@ -26,6 +26,7 @@ import {
   type MigrateGuestResponse,
   type UpdateProfilePayload,
 } from '../lib/authApi';
+import { loadGoogleIdentityScript } from '../lib/googleGis';
 import {
   CURATED_AVATAR_PRESETS,
   MAX_DISPLAY_NAME_LENGTH,
@@ -109,7 +110,7 @@ function AvatarFrame({
 }
 
 function formatProviderLabel(provider: string): string {
-  if (provider === 'firebase_google') return 'Google';
+  if (provider === 'google' || provider === 'firebase_google') return 'Google';
   return 'Email & Password';
 }
 
@@ -154,6 +155,102 @@ export function AccountPage({
 
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState<string | null>(null);
+  const [googleLinkInfo, setGoogleLinkInfo] = useState<{
+    enabled: boolean;
+    clientId: string | null;
+  }>({ enabled: false, clientId: null });
+  const [isLinkingGoogle, setIsLinkingGoogle] = useState(false);
+  const [googleLinkNotice, setGoogleLinkNotice] = useState<{
+    tone: 'error' | 'info';
+    message: string;
+  } | null>(null);
+  const googleLinkBtnRef = useRef<HTMLDivElement | null>(null);
+
+  const isGoogleLinked = Boolean(
+    account?.providers.includes('google') || account?.providers.includes('firebase_google'),
+  );
+
+  useEffect(() => {
+    let active = true;
+    authApi
+      .getProviders()
+      .then((res) => {
+        if (!active) return;
+        setGoogleLinkInfo({
+          enabled: Boolean(res.google.enabled && res.google.clientId),
+          clientId: res.google.clientId ?? null,
+        });
+      })
+      .catch(() => {
+        // leave disabled
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!googleLinkInfo.enabled || !googleLinkInfo.clientId || isGoogleLinked || !googleLinkBtnRef.current) {
+      return;
+    }
+    let active = true;
+    loadGoogleIdentityScript()
+      .then(() => {
+        if (!active || !googleLinkBtnRef.current || !window.google?.accounts?.id) return;
+        googleLinkBtnRef.current.innerHTML = '';
+        window.google.accounts.id.initialize({
+          client_id: googleLinkInfo.clientId!,
+          cancel_on_tap_outside: true,
+          callback: (resp) => {
+            if (!resp?.credential) {
+              setGoogleLinkNotice({ tone: 'info', message: 'Google account linking cancelled.' });
+              return;
+            }
+            setGoogleLinkNotice(null);
+            setIsLinkingGoogle(true);
+            void authApi
+              .linkGoogle(resp.credential)
+              .then((res) => {
+                audioEngine.playSfx('open');
+                onAccountUpdated(res.account);
+                setGoogleLinkNotice({
+                  tone: 'info',
+                  message: 'Google account linked to your investigator dossier.',
+                });
+              })
+              .catch((err) => {
+                if (err instanceof ApiClientError && err.status === 401) {
+                  onAuthExpired?.();
+                  return;
+                }
+                setGoogleLinkNotice({
+                  tone: 'error',
+                  message:
+                    err instanceof ApiClientError
+                      ? err.message
+                      : 'Unable to link Google account right now.',
+                });
+              })
+              .finally(() => {
+                setIsLinkingGoogle(false);
+              });
+          },
+        });
+        window.google.accounts.id.renderButton(googleLinkBtnRef.current, {
+          theme: 'filled_black',
+          size: 'medium',
+          shape: 'rectangular',
+          text: 'continue_with',
+          width: 240,
+        });
+      })
+      .catch(() => {
+        // keep unavailable state silent
+      });
+    return () => {
+      active = false;
+    };
+  }, [googleLinkInfo.enabled, googleLinkInfo.clientId, isGoogleLinked, onAccountUpdated, onAuthExpired]);
 
   useEffect(() => {
     if (!account) return;
@@ -867,6 +964,72 @@ export function AccountPage({
           </button>
         </section>
       </div>
+
+      {/* Linked Sign-In Methods */}
+      <section
+        className="mt-6 border archival-rule bg-[#151311] p-6"
+        aria-labelledby="linked-methods-heading"
+      >
+        <div className="border-b archival-rule pb-4">
+          <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#c6a564]">
+            Account Security
+          </p>
+          <h2 id="linked-methods-heading" className="mt-1 font-serif text-2xl font-semibold text-[#f5efe6]">
+            Linked Sign-In Methods
+          </h2>
+        </div>
+
+        {googleLinkNotice && (
+          <div className="mt-4">
+            <NoticeBanner
+              tone={googleLinkNotice.tone}
+              message={googleLinkNotice.message}
+              onDismiss={() => setGoogleLinkNotice(null)}
+            />
+          </div>
+        )}
+
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <div className="flex items-center justify-between gap-3 border archival-rule bg-[#100e0c] px-4 py-3.5 text-xs">
+            <div>
+              <p className="font-medium text-[#f0eae0]">Email &amp; Password</p>
+              <p className="mt-0.5 text-[#8c8273]">
+                {account.providers.includes('local') ? 'Active (scrypt protected)' : 'Not configured'}
+              </p>
+            </div>
+            <span className="font-mono text-[10px] uppercase tracking-wider text-[#dbc28c]">
+              {account.providers.includes('local') ? 'Linked' : 'Optional'}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border archival-rule bg-[#100e0c] px-4 py-3.5 text-xs">
+            <div>
+              <p className="font-medium text-[#f0eae0]">Google Sign-In</p>
+              <p className="mt-0.5 text-[#8c8273]">
+                {isGoogleLinked
+                  ? 'Linked to your verified Google identity'
+                  : googleLinkInfo.enabled
+                    ? 'Link explicitly to sign in faster'
+                    : 'Awaiting server GOOGLE_CLIENT_ID setup'}
+              </p>
+            </div>
+            {isGoogleLinked ? (
+              <span className="font-mono text-[10px] uppercase tracking-wider text-[#a7d2be]">
+                Linked
+              </span>
+            ) : googleLinkInfo.enabled ? (
+              <div
+                className={isLinkingGoogle ? 'pointer-events-none opacity-60' : ''}
+                ref={googleLinkBtnRef}
+              />
+            ) : (
+              <span className="border border-[#c6a564]/35 bg-[#1b1712] px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[#c6a564]">
+                Pending
+              </span>
+            )}
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

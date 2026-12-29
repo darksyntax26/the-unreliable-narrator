@@ -48,6 +48,7 @@ export function validatePostgresConfig(
 export const config = {
   appVersion: '3.0.0-alpha.1',
   appUrl: (process.env.APP_URL || '').trim(),
+  googleClientId: (process.env.GOOGLE_CLIENT_ID || '').trim(),
   port: Number(process.env.PORT) || 3000,
   nodeEnv: process.env.NODE_ENV || 'development',
   dbProvider: resolveDbProvider(process.env.DB_PROVIDER),
@@ -91,4 +92,14 @@ export function isGeminiConfigured(): boolean {
     return false;
   }
   return true;
+}
+
+export function isGoogleAuthConfigured(): boolean {
+  const clientId = config.googleClientId;
+  if (!clientId) return false;
+  const lowered = clientId.toLowerCase();
+  if (lowered.includes('placeholder') || lowered.includes('your_google_client_id')) {
+    return false;
+  }
+  return clientId.endsWith('.apps.googleusercontent.com') || clientId.length >= 16;
 }

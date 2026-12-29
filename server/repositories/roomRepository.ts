@@ -1,10 +1,25 @@
 import crypto from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import type { CoopSharedDiscovery, EvidenceId, StatementId } from '../types.js';
+import type {
+  CoopRoomEventType,
+  CoopSharedDiscovery,
+  EvidenceId,
+  StatementId,
+} from '../types.js';
 
 export const ROOM_TTL_MS = 1000 * 60 * 60 * 6; // 6 hours
 export const MAX_ROOM_MEMBERS = 4;
+export const MAX_ROOM_EVENTS_PER_ROOM = 250;
+const PRESENCE_HEARTBEAT_DEBOUNCE_MS = 30_000;
 const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+export interface StoredCoopRoomEvent {
+  eventId: number;
+  roomCode: string;
+  eventType: CoopRoomEventType;
+  payload: Record<string, unknown>;
+  createdAt: string;
+}
 
 export interface StoredRoomMember {
   memberTokenHash: string;
@@ -28,9 +43,24 @@ export interface StoredCoopRoom {
   sharedRationales: Partial<Record<StatementId, EvidenceId | ''>>;
   sharedDiscoveries: CoopSharedDiscovery[];
   members: StoredRoomMember[];
+  latestEventId: number;
   createdAt: string;
   updatedAt: string;
   expiresAt: string;
+}
+
+export class RoomClosedError extends Error {
+  constructor() {
+    super('This private investigation room has been closed by the host.');
+    this.name = 'RoomClosedError';
+  }
+}
+
+export class RoomForbiddenError extends Error {
+  constructor(message = 'Only the room host can perform this action.') {
+    super(message);
+    this.name = 'RoomForbiddenError';
+  }
 }
 
 export class RoomVersionConflictError extends Error {
@@ -94,12 +124,51 @@ export interface RoomRepository {
     sharedRationales?: Partial<Record<StatementId, EvidenceId | ''>>;
     discovery?: CoopSharedDiscovery;
   }): StoredCoopRoom | null | Promise<StoredCoopRoom | null>;
-  touchRoomVersion(roomCode: string): StoredCoopRoom | null | Promise<StoredCoopRoom | null>;
+  touchRoomVersion(
+    roomCode: string,
+    eventMeta?: { eventType?: CoopRoomEventType; payload?: Record<string, unknown> },
+  ): StoredCoopRoom | null | Promise<StoredCoopRoom | null>;
+  closeRoom(
+    roomCode: string,
+    actorTokenHash: string,
+  ): StoredCoopRoom | null | Promise<StoredCoopRoom | null>;
+  listRoomEventsSince(
+    roomCode: string,
+    afterEventId: number,
+    limit?: number,
+  ): StoredCoopRoomEvent[] | Promise<StoredCoopRoomEvent[]>;
+  pruneExpiredRooms(): number | Promise<number>;
 }
 
 export class InMemoryRoomRepository implements RoomRepository {
   public readonly provider = 'memory' as const;
   private readonly rooms = new Map<string, StoredCoopRoom>();
+  private readonly events = new Map<string, StoredCoopRoomEvent[]>();
+  private nextEventId = 1;
+
+  private appendEvent(
+    roomCode: string,
+    eventType: CoopRoomEventType,
+    payload: Record<string, unknown> = {},
+    createdAt = new Date().toISOString(),
+  ): StoredCoopRoomEvent {
+    const event: StoredCoopRoomEvent = {
+      eventId: this.nextEventId++,
+      roomCode,
+      eventType,
+      payload,
+      createdAt,
+    };
+    const list = this.events.get(roomCode) ?? [];
+    list.push(event);
+    if (list.length > MAX_ROOM_EVENTS_PER_ROOM) {
+      list.splice(0, list.length - MAX_ROOM_EVENTS_PER_ROOM);
+    }
+    this.events.set(roomCode, list);
+    const room = this.rooms.get(roomCode);
+    if (room) room.latestEventId = event.eventId;
+    return event;
+  }
 
   createRoom(input: {
     caseId: string;
@@ -110,6 +179,7 @@ export class InMemoryRoomRepository implements RoomRepository {
   }): StoredCoopRoom {
     const now = new Date().toISOString();
     const expiresAt = new Date(Date.now() + ROOM_TTL_MS).toISOString();
+    this.pruneExpiredRooms();
     let code = generateRoomCode();
     while (this.rooms.has(code)) code = generateRoomCode();
 
@@ -135,11 +205,13 @@ export class InMemoryRoomRepository implements RoomRepository {
           lastSeenAt: now,
         },
       ],
+      latestEventId: 0,
       createdAt: now,
       updatedAt: now,
       expiresAt,
     };
     this.rooms.set(code, room);
+    this.appendEvent(code, 'room_created', { caseNumber: input.caseNumber }, now);
     return structuredClone(room);
   }
 
@@ -148,6 +220,7 @@ export class InMemoryRoomRepository implements RoomRepository {
     if (!room) return null;
     if (Date.parse(room.expiresAt) <= Date.now()) {
       this.rooms.delete(room.roomCode);
+      this.events.delete(room.roomCode);
       return null;
     }
     return structuredClone(room);
@@ -156,14 +229,17 @@ export class InMemoryRoomRepository implements RoomRepository {
   joinRoom(roomCode: string, memberTokenHash: string, displayName: string): StoredCoopRoom | null {
     const room = this.rooms.get(roomCode.toUpperCase());
     if (!room || Date.parse(room.expiresAt) <= Date.now()) return null;
+    if (room.status === 'closed') throw new RoomClosedError();
     const now = new Date().toISOString();
     const existing = room.members.find((m) => m.memberTokenHash === memberTokenHash);
+    let isNewMember = false;
     if (existing) {
       existing.connected = true;
       existing.lastSeenAt = now;
       existing.displayName = displayName || existing.displayName;
     } else {
       if (room.members.length >= MAX_ROOM_MEMBERS) throw new RoomFullError();
+      isNewMember = true;
       room.members.push({
         memberTokenHash,
         displayName,
@@ -175,6 +251,12 @@ export class InMemoryRoomRepository implements RoomRepository {
     }
     room.version += 1;
     room.updatedAt = now;
+    this.appendEvent(
+      room.roomCode,
+      isNewMember ? 'member_joined' : 'member_presence',
+      { displayName: existing ? existing.displayName : displayName, connected: true },
+      now,
+    );
     return structuredClone(room);
   }
 
@@ -183,11 +265,24 @@ export class InMemoryRoomRepository implements RoomRepository {
     if (!room) return null;
     const member = room.members.find((m) => m.memberTokenHash === memberTokenHash);
     if (!member) return null;
-    const now = new Date().toISOString();
+    const nowMs = Date.now();
+    const now = new Date(nowMs).toISOString();
+    const unchangedRecently =
+      member.connected === connected &&
+      nowMs - Date.parse(member.lastSeenAt) < PRESENCE_HEARTBEAT_DEBOUNCE_MS;
+    if (unchangedRecently) {
+      return structuredClone(room);
+    }
     member.connected = connected;
     member.lastSeenAt = now;
     room.version += 1;
     room.updatedAt = now;
+    this.appendEvent(
+      room.roomCode,
+      'member_presence',
+      { displayName: member.displayName, connected },
+      now,
+    );
     return structuredClone(room);
   }
 
@@ -201,6 +296,7 @@ export class InMemoryRoomRepository implements RoomRepository {
   }): StoredCoopRoom | null {
     const room = this.rooms.get(params.roomCode.toUpperCase());
     if (!room || Date.parse(room.expiresAt) <= Date.now()) return null;
+    if (room.status === 'closed') throw new RoomClosedError();
     if (room.version !== params.expectedVersion) {
       throw new RoomVersionConflictError(structuredClone(room));
     }
@@ -221,17 +317,79 @@ export class InMemoryRoomRepository implements RoomRepository {
         room.sharedDiscoveries = [params.discovery, ...room.sharedDiscoveries].slice(0, 30);
       }
     }
+    const now = new Date().toISOString();
     room.version += 1;
-    room.updatedAt = new Date().toISOString();
+    room.updatedAt = now;
+    this.appendEvent(
+      room.roomCode,
+      'state_synced',
+      {
+        version: room.version,
+        hasDiscovery: Boolean(params.discovery),
+      },
+      now,
+    );
     return structuredClone(room);
   }
 
-  touchRoomVersion(roomCode: string): StoredCoopRoom | null {
+  touchRoomVersion(
+    roomCode: string,
+    eventMeta?: { eventType?: CoopRoomEventType; payload?: Record<string, unknown> },
+  ): StoredCoopRoom | null {
     const room = this.rooms.get(roomCode.toUpperCase());
     if (!room) return null;
+    const now = new Date().toISOString();
     room.version += 1;
-    room.updatedAt = new Date().toISOString();
+    room.updatedAt = now;
+    this.appendEvent(room.roomCode, eventMeta?.eventType ?? 'state_synced', eventMeta?.payload ?? {}, now);
     return structuredClone(room);
+  }
+
+  closeRoom(roomCode: string, actorTokenHash: string): StoredCoopRoom | null {
+    const room = this.rooms.get(roomCode.toUpperCase());
+    if (!room || Date.parse(room.expiresAt) <= Date.now()) return null;
+    if (room.hostTokenHash !== actorTokenHash) {
+      throw new RoomForbiddenError('Only the room host can close this private room.');
+    }
+    if (room.status === 'closed') {
+      return structuredClone(room);
+    }
+    const now = new Date().toISOString();
+    room.status = 'closed';
+    room.version += 1;
+    room.updatedAt = now;
+    for (const m of room.members) {
+      m.connected = false;
+      m.lastSeenAt = now;
+    }
+    this.appendEvent(room.roomCode, 'room_closed', { version: room.version }, now);
+    return structuredClone(room);
+  }
+
+  listRoomEventsSince(
+    roomCode: string,
+    afterEventId: number,
+    limit = 50,
+  ): StoredCoopRoomEvent[] {
+    const safeLimit = Math.max(1, Math.min(200, limit));
+    const list = this.events.get(roomCode.toUpperCase()) ?? [];
+    return list
+      .filter((e) => e.eventId > afterEventId)
+      .slice(0, safeLimit)
+      .map((e) => structuredClone(e));
+  }
+
+  pruneExpiredRooms(): number {
+    const nowMs = Date.now();
+    let deleted = 0;
+    for (const [code, room] of this.rooms.entries()) {
+      if (Date.parse(room.expiresAt) <= nowMs) {
+        this.rooms.delete(code);
+        this.events.delete(code);
+        deleted += 1;
+      }
+    }
+    return deleted;
   }
 }
 
@@ -261,12 +419,48 @@ interface MemberRow {
   last_seen_at: string;
 }
 
+interface EventRow {
+  event_id: number;
+  room_code: string;
+  event_type: CoopRoomEventType;
+  payload_json: string;
+  created_at: string;
+}
+
 export class SqliteRoomRepository implements RoomRepository {
   public readonly provider = 'sqlite' as const;
   private readonly db: DatabaseSync;
 
   constructor(db: DatabaseSync) {
     this.db = db;
+  }
+
+  private appendEventSync(
+    roomCode: string,
+    eventType: CoopRoomEventType,
+    payload: Record<string, unknown> = {},
+    createdAt = new Date().toISOString(),
+  ): void {
+    this.db
+      .prepare(
+        `INSERT INTO coop_room_events (room_code, event_type, payload_json, created_at)
+         VALUES (?, ?, ?, ?)`,
+      )
+      .run(roomCode, eventType, JSON.stringify(payload), createdAt);
+
+    // Keep outbox bounded per room to protect storage footprint.
+    this.db
+      .prepare(
+        `DELETE FROM coop_room_events
+         WHERE room_code = ?
+           AND event_id NOT IN (
+             SELECT event_id FROM coop_room_events
+             WHERE room_code = ?
+             ORDER BY event_id DESC
+             LIMIT ?
+           )`,
+      )
+      .run(roomCode, roomCode, MAX_ROOM_EVENTS_PER_ROOM);
   }
 
   private hydrate(roomCode: string): StoredCoopRoom | null {
@@ -284,6 +478,10 @@ export class SqliteRoomRepository implements RoomRepository {
         'SELECT member_token_hash, display_name, role, connected, joined_at, last_seen_at FROM coop_room_members WHERE room_code = ? ORDER BY joined_at ASC',
       )
       .all(roomCode) as unknown as MemberRow[];
+
+    const latestRow = this.db
+      .prepare('SELECT COALESCE(MAX(event_id), 0) AS latest_id FROM coop_room_events WHERE room_code = ?')
+      .get(roomCode) as { latest_id: number } | undefined;
 
     return {
       roomCode: row.room_code,
@@ -308,6 +506,7 @@ export class SqliteRoomRepository implements RoomRepository {
         joinedAt: m.joined_at,
         lastSeenAt: m.last_seen_at,
       })),
+      latestEventId: Number(latestRow?.latest_id ?? 0),
       createdAt: row.created_at,
       updatedAt: row.updated_at,
       expiresAt: row.expires_at,
@@ -323,7 +522,7 @@ export class SqliteRoomRepository implements RoomRepository {
   }): StoredCoopRoom {
     const now = new Date().toISOString();
     const expiresAt = new Date(Date.now() + ROOM_TTL_MS).toISOString();
-    this.db.prepare('DELETE FROM coop_rooms WHERE expires_at <= ?').run(now);
+    this.pruneExpiredRooms();
 
     let code = generateRoomCode();
     for (let i = 0; i < 8; i += 1) {
@@ -354,6 +553,7 @@ export class SqliteRoomRepository implements RoomRepository {
         )
         .run(code, input.hostTokenHash, input.hostDisplayName, now, now);
 
+      this.appendEventSync(code, 'room_created', { caseNumber: input.caseNumber }, now);
       this.db.exec('COMMIT;');
     } catch (err) {
       this.db.exec('ROLLBACK;');
@@ -377,7 +577,12 @@ export class SqliteRoomRepository implements RoomRepository {
         this.db.exec('ROLLBACK;');
         return null;
       }
+      if (current.status === 'closed') {
+        this.db.exec('ROLLBACK;');
+        throw new RoomClosedError();
+      }
       const existing = current.members.find((m) => m.memberTokenHash === memberTokenHash);
+      let isNewMember = false;
       if (existing) {
         this.db
           .prepare(
@@ -389,6 +594,7 @@ export class SqliteRoomRepository implements RoomRepository {
           this.db.exec('ROLLBACK;');
           throw new RoomFullError();
         }
+        isNewMember = true;
         this.db
           .prepare(
             `INSERT INTO coop_room_members (
@@ -400,6 +606,12 @@ export class SqliteRoomRepository implements RoomRepository {
       this.db
         .prepare('UPDATE coop_rooms SET version = version + 1, updated_at = ? WHERE room_code = ?')
         .run(now, code);
+      this.appendEventSync(
+        code,
+        isNewMember ? 'member_joined' : 'member_presence',
+        { displayName: existing ? existing.displayName : displayName, connected: true },
+        now,
+      );
       this.db.exec('COMMIT;');
     } catch (err) {
       try {
@@ -414,16 +626,51 @@ export class SqliteRoomRepository implements RoomRepository {
 
   setMemberConnected(roomCode: string, memberTokenHash: string, connected: boolean): StoredCoopRoom | null {
     const code = roomCode.toUpperCase();
-    const now = new Date().toISOString();
-    const updated = this.db
-      .prepare(
-        'UPDATE coop_room_members SET connected = ?, last_seen_at = ? WHERE room_code = ? AND member_token_hash = ?',
-      )
-      .run(connected ? 1 : 0, now, code, memberTokenHash);
-    if (Number(updated.changes) === 0) return null;
-    this.db
-      .prepare('UPDATE coop_rooms SET version = version + 1, updated_at = ? WHERE room_code = ?')
-      .run(now, code);
+    const nowMs = Date.now();
+    const now = new Date(nowMs).toISOString();
+
+    this.db.exec('BEGIN IMMEDIATE;');
+    try {
+      const existing = this.db
+        .prepare(
+          'SELECT display_name, connected, last_seen_at FROM coop_room_members WHERE room_code = ? AND member_token_hash = ?',
+        )
+        .get(code, memberTokenHash) as { display_name: string; connected: number; last_seen_at: string } | undefined;
+      if (!existing) {
+        this.db.exec('ROLLBACK;');
+        return null;
+      }
+      const prevConnected = existing.connected === 1;
+      const unchangedRecently =
+        prevConnected === connected &&
+        nowMs - Date.parse(existing.last_seen_at) < PRESENCE_HEARTBEAT_DEBOUNCE_MS;
+      if (unchangedRecently) {
+        this.db.exec('COMMIT;');
+        return this.hydrate(code);
+      }
+      this.db
+        .prepare(
+          'UPDATE coop_room_members SET connected = ?, last_seen_at = ? WHERE room_code = ? AND member_token_hash = ?',
+        )
+        .run(connected ? 1 : 0, now, code, memberTokenHash);
+      this.db
+        .prepare('UPDATE coop_rooms SET version = version + 1, updated_at = ? WHERE room_code = ?')
+        .run(now, code);
+      this.appendEventSync(
+        code,
+        'member_presence',
+        { displayName: existing.display_name, connected },
+        now,
+      );
+      this.db.exec('COMMIT;');
+    } catch (err) {
+      try {
+        this.db.exec('ROLLBACK;');
+      } catch {
+        // already rolled back
+      }
+      throw err;
+    }
     return this.hydrate(code);
   }
 
@@ -444,6 +691,10 @@ export class SqliteRoomRepository implements RoomRepository {
       if (!current) {
         this.db.exec('ROLLBACK;');
         return null;
+      }
+      if (current.status === 'closed') {
+        this.db.exec('ROLLBACK;');
+        throw new RoomClosedError();
       }
       if (current.version !== params.expectedVersion) {
         this.db.exec('ROLLBACK;');
@@ -485,6 +736,12 @@ export class SqliteRoomRepository implements RoomRepository {
           params.expectedVersion,
         );
 
+      this.appendEventSync(
+        code,
+        'state_synced',
+        { version: params.expectedVersion + 1, hasDiscovery: Boolean(params.discovery) },
+        now,
+      );
       this.db.exec('COMMIT;');
     } catch (err) {
       try {
@@ -498,14 +755,100 @@ export class SqliteRoomRepository implements RoomRepository {
     return this.hydrate(code);
   }
 
-  touchRoomVersion(roomCode: string): StoredCoopRoom | null {
+  touchRoomVersion(
+    roomCode: string,
+    eventMeta?: { eventType?: CoopRoomEventType; payload?: Record<string, unknown> },
+  ): StoredCoopRoom | null {
     const code = roomCode.toUpperCase();
     const now = new Date().toISOString();
-    const res = this.db
-      .prepare('UPDATE coop_rooms SET version = version + 1, updated_at = ? WHERE room_code = ?')
-      .run(now, code);
-    if (Number(res.changes) === 0) return null;
+    this.db.exec('BEGIN IMMEDIATE;');
+    try {
+      const res = this.db
+        .prepare('UPDATE coop_rooms SET version = version + 1, updated_at = ? WHERE room_code = ?')
+        .run(now, code);
+      if (Number(res.changes) === 0) {
+        this.db.exec('ROLLBACK;');
+        return null;
+      }
+      this.appendEventSync(code, eventMeta?.eventType ?? 'state_synced', eventMeta?.payload ?? {}, now);
+      this.db.exec('COMMIT;');
+    } catch (err) {
+      try {
+        this.db.exec('ROLLBACK;');
+      } catch {
+        // already rolled back
+      }
+      throw err;
+    }
     return this.hydrate(code);
+  }
+
+  closeRoom(roomCode: string, actorTokenHash: string): StoredCoopRoom | null {
+    const code = roomCode.toUpperCase();
+    const now = new Date().toISOString();
+    this.db.exec('BEGIN IMMEDIATE;');
+    try {
+      const current = this.hydrate(code);
+      if (!current) {
+        this.db.exec('ROLLBACK;');
+        return null;
+      }
+      if (current.hostTokenHash !== actorTokenHash) {
+        this.db.exec('ROLLBACK;');
+        throw new RoomForbiddenError('Only the room host can close this private room.');
+      }
+      if (current.status === 'closed') {
+        this.db.exec('COMMIT;');
+        return current;
+      }
+      this.db
+        .prepare("UPDATE coop_rooms SET status = 'closed', version = version + 1, updated_at = ? WHERE room_code = ?")
+        .run(now, code);
+      this.db
+        .prepare('UPDATE coop_room_members SET connected = 0, last_seen_at = ? WHERE room_code = ?')
+        .run(now, code);
+      this.appendEventSync(code, 'room_closed', { version: current.version + 1 }, now);
+      this.db.exec('COMMIT;');
+    } catch (err) {
+      try {
+        this.db.exec('ROLLBACK;');
+      } catch {
+        // already rolled back
+      }
+      throw err;
+    }
+    return this.hydrate(code);
+  }
+
+  listRoomEventsSince(
+    roomCode: string,
+    afterEventId: number,
+    limit = 50,
+  ): StoredCoopRoomEvent[] {
+    const safeLimit = Math.max(1, Math.min(200, limit));
+    const safeAfter = Math.max(0, Math.floor(afterEventId));
+    const rows = this.db
+      .prepare(
+        `SELECT event_id, room_code, event_type, payload_json, created_at
+         FROM coop_room_events
+         WHERE room_code = ? AND event_id > ?
+         ORDER BY event_id ASC
+         LIMIT ?`,
+      )
+      .all(roomCode.toUpperCase(), safeAfter, safeLimit) as unknown as EventRow[];
+    return rows.map((r) => ({
+      eventId: Number(r.event_id),
+      roomCode: r.room_code,
+      eventType: r.event_type,
+      payload: safeParse<Record<string, unknown>>(r.payload_json, {}),
+      createdAt: r.created_at,
+    }));
+  }
+
+  pruneExpiredRooms(): number {
+    const now = new Date().toISOString();
+    const res = this.db.prepare('DELETE FROM coop_rooms WHERE expires_at <= ?').run(now);
+    return Number(res.changes ?? 0);
   }
 }
 

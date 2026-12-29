@@ -10,6 +10,11 @@ import {
   isValidOpaqueHexToken,
   requireSameOriginOnUnsafe,
 } from '../auth/cookies.js';
+import {
+  GoogleAuthError,
+  defaultGoogleIdTokenVerifier,
+  type GoogleIdTokenVerifier,
+} from '../auth/googleAuth.js';
 import type { GuestMigrationSummary } from '../auth/guestMigration.js';
 import {
   MAX_PASSWORD_LENGTH,
@@ -33,6 +38,7 @@ import { createIpRateLimiter } from '../middleware/rateLimit.js';
 import {
   AccountNotFoundError,
   DuplicateEmailError,
+  DuplicateIdentityError,
   DuplicateUsernameError,
   GuestAlreadyLinkedError,
   toPublicAccount,
@@ -187,13 +193,19 @@ async function safeAppendAudit(entry: {
   }
 }
 
+export interface AuthRouterOptions {
+  /** Optional injected Google ID-token verifier for isolated unit/integration tests. */
+  googleVerifier?: GoogleIdTokenVerifier;
+}
+
 /**
  * Factory creating isolated Express auth routes with fresh per-instance rate-limit buckets.
  * Public registration unconditionally assigns `role: 'player'`.
  * Guest migration is strictly opt-in (`migrateGuest: true`) or via POST /api/auth/migrate-guest.
  */
-export function createAuthRouter(): Router {
+export function createAuthRouter(options?: AuthRouterOptions): Router {
   const router = Router();
+  const googleVerifier = options?.googleVerifier ?? defaultGoogleIdTokenVerifier;
   const window15m = 15 * 60_000;
 
   const registerLimiter = createIpRateLimiter({
@@ -230,20 +242,228 @@ export function createAuthRouter(): Router {
   /**
    * GET /api/auth/providers
    * Reports which authentication providers are genuinely configured server-side.
-   * Never fabricates Google Sign-In when Firebase credentials/SDK are absent.
+   * Never fabricates Google Sign-In when `GOOGLE_CLIENT_ID` is absent.
    */
   router.get('/providers', meLimiter, (_req: Request, res: Response) => {
-    const firebaseProjectId = (process.env.FIREBASE_PROJECT_ID || '').trim();
-    const configured = Boolean(firebaseProjectId);
+    const clientId = googleVerifier.getClientId();
+    const configured = Boolean(clientId);
     res.json({
       local: { enabled: true },
       google: {
-        enabled: false,
+        enabled: configured,
         configured,
-        reason: configured ? 'firebase_sdk_not_installed' : 'firebase_not_configured',
+        clientId: clientId || null,
+        provider: 'google_oauth_gis',
+        reason: configured ? null : 'google_client_id_not_configured',
       },
     });
   });
+
+  /**
+   * POST /api/auth/google
+   * Verifies a Google Identity Services RS256 ID token against Google's public JWKS.
+   * Security invariant: NEVER silently links a Google identity onto an existing local
+   * email account (prevents account takeover) — returns 409 ACCOUNT_LINK_REQUIRED instead.
+   */
+  router.post(
+    '/google',
+    loginLimiter,
+    requireSameOriginOnUnsafe,
+    async (req: Request, res: Response) => {
+      if (!isPlainObject(req.body) || typeof req.body.credential !== 'string') {
+        res.status(400).json({
+          error: 'VALIDATION_ERROR',
+          message: 'A Google sign-in credential token is required.',
+        });
+        return;
+      }
+
+      const migrateGuest = req.body.migrateGuest === true;
+
+      try {
+        const identity = await googleVerifier.verifyIdToken(req.body.credential);
+        const accountRepo = getAccountRepository();
+
+        const existingByIdentity = await accountRepo.findByIdentity(
+          'google',
+          identity.providerSubject,
+        );
+
+        let account = existingByIdentity;
+        let isNewAccount = false;
+
+        if (account) {
+          if (account.status !== 'active') {
+            await safeAppendAudit({
+              actorAccountId: null,
+              action: 'login_failed',
+              targetAccountId: account.id,
+              metadata: { reason: 'disabled', provider: 'google' },
+            });
+            res.status(401).json({
+              error: 'INVALID_CREDENTIALS',
+              message: 'This account is currently disabled.',
+            });
+            return;
+          }
+        } else {
+          const existingByEmail = await accountRepo.findByEmail(identity.email);
+          if (existingByEmail) {
+            await safeAppendAudit({
+              actorAccountId: null,
+              action: 'google_link_required',
+              targetAccountId: existingByEmail.id,
+              metadata: { reason: 'email_exists_unlinked' },
+            });
+            res.status(409).json({
+              error: 'ACCOUNT_LINK_REQUIRED',
+              message:
+                'An account already exists for this email. Sign in with your email and password first, then link Google in Account Settings.',
+            });
+            return;
+          }
+
+          account = await accountRepo.createExternalAccount({
+            provider: 'google',
+            providerSubject: identity.providerSubject,
+            email: identity.email,
+            emailVerified: identity.emailVerified,
+            displayName: identity.displayName || identity.email.split('@')[0],
+            photoUrl: identity.photoUrl ?? null,
+          });
+          isNewAccount = true;
+        }
+
+        await accountRepo.clearFailedLoginsAndTouchLogin(account.id);
+        const rawAuthToken = createOpaqueToken();
+        await accountRepo.createAuthSession({
+          authTokenHash: hashOpaqueToken(rawAuthToken),
+          accountId: account.id,
+          ttlMs: config.authSessionTtlMs,
+          userAgentHash: hashUserAgent(req),
+        });
+        appendSetCookie(res, buildAuthCookieHeader(rawAuthToken, isSecureRequest(req)));
+
+        await safeAppendAudit({
+          actorAccountId: account.id,
+          action: isNewAccount ? 'google_signup_succeeded' : 'login_succeeded',
+          targetAccountId: account.id,
+          metadata: { provider: 'google' },
+        });
+
+        const migration = await runOptionalGuestMigration(req, account.id, migrateGuest);
+        const refreshedAccount = (await accountRepo.findById(account.id)) ?? account;
+        const providers = await accountRepo.getProvidersForAccount(account.id);
+        const profile = await getOrCreateProfile(account.ownerTokenHash);
+
+        res.status(isNewAccount ? 201 : 200).json({
+          account: toPublicAccount(refreshedAccount, providers),
+          profile: toPublicProfile(profile),
+          migration,
+          isNewAccount,
+        });
+      } catch (err) {
+        if (err instanceof GoogleAuthError) {
+          res.status(err.status).json({
+            error: err.code,
+            message: err.message,
+          });
+          return;
+        }
+        if (err instanceof DuplicateEmailError) {
+          res.status(409).json({
+            error: 'ACCOUNT_LINK_REQUIRED',
+            message:
+              'An account already exists for this email. Sign in with your password first, then link Google from your dossier.',
+          });
+          return;
+        }
+        if (err instanceof DuplicateIdentityError) {
+          res.status(409).json({
+            error: 'IDENTITY_EXISTS',
+            message: 'This Google account is already linked to another investigator dossier.',
+          });
+          return;
+        }
+        console.error(
+          '[POST /api/auth/google] failed:',
+          err instanceof Error ? err.message : 'unknown error',
+        );
+        res.status(500).json({
+          error: 'INTERNAL_ERROR',
+          message: 'Unable to complete Google sign-in right now.',
+        });
+      }
+    },
+  );
+
+  /**
+   * POST /api/auth/google/link
+   * Explicit authenticated linking of a verified Google identity onto the signed-in account.
+   */
+  router.post(
+    '/google/link',
+    loginLimiter,
+    requireSameOriginOnUnsafe,
+    requireAuth,
+    async (req: Request, res: Response) => {
+      const ctx = getAuthContext(req);
+      if (ctx.kind !== 'account') {
+        res.status(401).json({
+          error: 'AUTH_REQUIRED',
+          message: 'Sign in first before linking a Google account.',
+        });
+        return;
+      }
+
+      if (!isPlainObject(req.body) || typeof req.body.credential !== 'string') {
+        res.status(400).json({
+          error: 'VALIDATION_ERROR',
+          message: 'A Google sign-in credential token is required.',
+        });
+        return;
+      }
+
+      try {
+        const identity = await googleVerifier.verifyIdToken(req.body.credential);
+        const accountRepo = getAccountRepository();
+        const updated = await accountRepo.linkExternalIdentity({
+          accountId: ctx.account.id,
+          provider: 'google',
+          providerSubject: identity.providerSubject,
+          photoUrl: identity.photoUrl ?? null,
+          markEmailVerified: identity.email === ctx.account.email && identity.emailVerified,
+        });
+        const providers = await accountRepo.getProvidersForAccount(updated.id);
+        res.status(200).json({
+          account: toPublicAccount(updated, providers),
+        });
+      } catch (err) {
+        if (err instanceof GoogleAuthError) {
+          res.status(err.status).json({
+            error: err.code,
+            message: err.message,
+          });
+          return;
+        }
+        if (err instanceof DuplicateIdentityError) {
+          res.status(409).json({
+            error: 'IDENTITY_EXISTS',
+            message: 'This Google account is already linked to a different investigator account.',
+          });
+          return;
+        }
+        console.error(
+          '[POST /api/auth/google/link] failed:',
+          err instanceof Error ? err.message : 'unknown error',
+        );
+        res.status(500).json({
+          error: 'INTERNAL_ERROR',
+          message: 'Unable to link Google account right now.',
+        });
+      }
+    },
+  );
 
   router.post(
     '/register',

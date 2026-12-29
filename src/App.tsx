@@ -164,6 +164,7 @@ export default function App() {
   const [intelligence, setIntelligence] = useState<EvidenceIntelligenceSnapshot | null>(null);
   const [isLoadingIntelligence, setIsLoadingIntelligence] = useState(false);
   const [coopOpen, setCoopOpen] = useState(false);
+  const [inviteRoomCode, setInviteRoomCode] = useState('');
   const [activeEvidenceId, setActiveEvidenceId] = useState<EvidenceId>('');
 
   const [activeWitnessId, setActiveWitnessId] = useState<WitnessId>('');
@@ -529,6 +530,12 @@ export default function App() {
 
     void boot();
 
+    const initialRoomMatch = window.location.hash.match(/[?&]room=([A-Za-z2-9]{6})(?:&|$)/);
+    if (initialRoomMatch) {
+      setInviteRoomCode(initialRoomMatch[1].toUpperCase());
+      setCoopOpen(true);
+    }
+
     return () => {
       active = false;
     };
@@ -570,6 +577,11 @@ export default function App() {
       }
       if (resolved.evidenceId) {
         setActiveEvidenceId(resolved.evidenceId);
+      }
+      const roomMatch = window.location.hash.match(/[?&]room=([A-Za-z2-9]{6})(?:&|$)/);
+      if (roomMatch) {
+        setInviteRoomCode(roomMatch[1].toUpperCase());
+        setCoopOpen(true);
       }
       setErrorNotice(null);
       setScreen(resolved.screen);
@@ -1479,6 +1491,7 @@ export default function App() {
             revealedHints={revealedHints}
             isRequestingHint={isRequestingHint}
             onRequestHint={(stmtId) => void handleRequestHint(stmtId)}
+            onOpenCoopRooms={() => setCoopOpen(true)}
           />
         )}
 
@@ -1655,8 +1668,13 @@ export default function App() {
             sessionId={sessionId}
             caseNumber={caseInfo?.caseNumber ?? null}
             witnesses={caseInfo?.witnesses ?? []}
+            evidence={evidence}
             defaultDisplayName={account?.displayName}
-            onClose={() => setCoopOpen(false)}
+            initialJoinCode={inviteRoomCode}
+            onClose={() => {
+              setCoopOpen(false);
+              setInviteRoomCode('');
+            }}
           />
         </Suspense>
       )}

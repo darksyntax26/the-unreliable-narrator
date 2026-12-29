@@ -1,4 +1,4 @@
-export type AuthIdentityProvider = 'local' | 'firebase_google';
+export type AuthIdentityProvider = 'local' | 'google' | 'firebase_google';
 
 export interface VerifiedExternalIdentity {
   provider: Exclude<AuthIdentityProvider, 'local'>;

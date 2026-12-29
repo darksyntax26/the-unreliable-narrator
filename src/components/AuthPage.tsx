@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -13,6 +13,7 @@ import { ASSETS } from '../lib/assets';
 import { ApiClientError } from '../lib/api';
 import { audioEngine } from '../lib/audio';
 import { authApi, type AuthSessionResponse } from '../lib/authApi';
+import { loadGoogleIdentityScript } from '../lib/googleGis';
 import {
   MAX_DISPLAY_NAME_LENGTH,
   MAX_PASSWORD_LENGTH,
@@ -64,8 +65,104 @@ export function AuthPage({
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [cooldownSeconds, setCooldownSeconds] = useState(0);
+  const [googleProvider, setGoogleProvider] = useState<{
+    loaded: boolean;
+    enabled: boolean;
+    clientId: string | null;
+    reason: string | null;
+  }>({ loaded: false, enabled: false, clientId: null, reason: null });
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const googleBtnRef = useRef<HTMLDivElement | null>(null);
+  const migrateGuestRef = useRef(migrateGuest);
+  migrateGuestRef.current = migrateGuest;
 
   const isRegister = mode === 'register';
+
+  useEffect(() => {
+    let active = true;
+    authApi
+      .getProviders()
+      .then((res) => {
+        if (!active) return;
+        setGoogleProvider({
+          loaded: true,
+          enabled: Boolean(res.google.enabled && res.google.clientId),
+          clientId: res.google.clientId ?? null,
+          reason: res.google.reason,
+        });
+      })
+      .catch(() => {
+        if (!active) return;
+        setGoogleProvider({
+          loaded: true,
+          enabled: false,
+          clientId: null,
+          reason: 'provider_check_failed',
+        });
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!googleProvider.enabled || !googleProvider.clientId || !googleBtnRef.current) return;
+    let active = true;
+    loadGoogleIdentityScript()
+      .then(() => {
+        if (!active || !googleBtnRef.current || !window.google?.accounts?.id) return;
+        googleBtnRef.current.innerHTML = '';
+        window.google.accounts.id.initialize({
+          client_id: googleProvider.clientId!,
+          cancel_on_tap_outside: true,
+          callback: (resp) => {
+            if (!resp?.credential) {
+              setFormError('Google sign-in was cancelled before completing verification.');
+              return;
+            }
+            setFormError(null);
+            setGoogleBusy(true);
+            void authApi
+              .googleSignIn({
+                credential: resp.credential,
+                migrateGuest: migrateGuestRef.current,
+              })
+              .then((res) => {
+                audioEngine.playSfx('open');
+                onAuthSuccess(res, res.isNewAccount ? 'register' : 'login');
+              })
+              .catch((err) => {
+                setFormError(
+                  err instanceof ApiClientError
+                    ? err.message
+                    : 'Unable to complete Google sign-in right now.',
+                );
+              })
+              .finally(() => {
+                setGoogleBusy(false);
+              });
+          },
+        });
+        window.google.accounts.id.renderButton(googleBtnRef.current, {
+          theme: 'filled_black',
+          size: 'large',
+          shape: 'rectangular',
+          text: isRegister ? 'signup_with' : 'continue_with',
+          width: Math.min(360, Math.max(240, googleBtnRef.current.clientWidth || 320)),
+        });
+      })
+      .catch(() => {
+        if (!active) return;
+        setGoogleProvider((prev) => ({
+          ...prev,
+          enabled: false,
+          reason: 'script_load_failed',
+        }));
+      });
+    return () => {
+      active = false;
+    };
+  }, [googleProvider.enabled, googleProvider.clientId, isRegister, onAuthSuccess]);
 
   useEffect(() => {
     setFieldErrors({});
@@ -547,31 +644,54 @@ export function AuthPage({
               <div className="h-px flex-1 bg-[#e8dbc6]/12" />
             </div>
 
-            {/* Disabled Google Sign-In slot (Firebase deferred) */}
+            {/* Google Sign-In slot (live GIS when GOOGLE_CLIENT_ID configured; honest disabled state otherwise) */}
             <div>
-              <button
-                type="button"
-                disabled
-                aria-disabled="true"
-                aria-describedby="google-signin-note"
-                className="flex min-h-[44px] w-full items-center justify-between gap-3 border archival-rule bg-[#100e0c]/70 px-4 py-2.5 text-sm text-[#8c8273] opacity-75 cursor-not-allowed"
-              >
-                <span className="inline-flex items-center gap-2.5">
-                  <span
-                    className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-[#8c8273]/40 font-serif text-xs font-semibold text-[#bdb2a0]"
-                    aria-hidden="true"
+              {googleProvider.enabled && googleProvider.clientId ? (
+                <div className="space-y-2">
+                  <div
+                    className={`flex min-h-[44px] items-center justify-center ${
+                      googleBusy ? 'pointer-events-none opacity-60' : ''
+                    }`}
+                    ref={googleBtnRef}
+                  />
+                  {googleBusy && (
+                    <p className="flex items-center justify-center gap-2 text-xs text-[#dbc28c]">
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                      <span>Verifying Google credentials…</span>
+                    </p>
+                  )}
+                  <p id="google-signin-note" className="text-center text-[11px] text-[#8c8273]">
+                    Uses Google Identity Services with strict server-side RS256 verification.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    disabled
+                    aria-disabled="true"
+                    aria-describedby="google-signin-note"
+                    className="flex min-h-[44px] w-full items-center justify-between gap-3 border archival-rule bg-[#100e0c]/70 px-4 py-2.5 text-sm text-[#8c8273] opacity-75 cursor-not-allowed"
                   >
-                    G
-                  </span>
-                  <span>Continue with Google</span>
-                </span>
-                <span className="border border-[#c6a564]/35 bg-[#1b1712] px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[#c6a564]">
-                  Coming Soon
-                </span>
-              </button>
-              <p id="google-signin-note" className="mt-1.5 text-center text-[11px] text-[#7a7164]">
-                Google Sign-In will be enabled once Firebase Authentication is configured.
-              </p>
+                    <span className="inline-flex items-center gap-2.5">
+                      <span
+                        className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-[#8c8273]/40 font-serif text-xs font-semibold text-[#bdb2a0]"
+                        aria-hidden="true"
+                      >
+                        G
+                      </span>
+                      <span>Continue with Google</span>
+                    </span>
+                    <span className="border border-[#c6a564]/35 bg-[#1b1712] px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[#c6a564]">
+                      Coming Soon
+                    </span>
+                  </button>
+                  <p id="google-signin-note" className="mt-1.5 text-center text-[11px] text-[#7a7164]">
+                    Google Sign-In activates automatically once{' '}
+                    <code className="font-mono text-[#9d9281]">GOOGLE_CLIENT_ID</code> is configured server-side.
+                  </p>
+                </>
+              )}
             </div>
 
             <div className="mt-6 border-t archival-rule pt-5 text-center">

@@ -169,6 +169,8 @@ function createStatefulMockPool() {
   const auditLogs: any[] = [];
   const rooms = new Map<string, any>();
   const roomMembers = new Map<string, any[]>();
+  const roomEvents: Array<{ event_id: number; room_code: string; event_type: string; payload_json: any; created_at: any }> = [];
+  let nextRoomEventId = 1;
 
   let roomLockQueue: Promise<void> = Promise.resolve();
   const snapshotAll = () => ({
@@ -184,6 +186,7 @@ function createStatefulMockPool() {
     auditLogs: structuredClone(auditLogs),
     rooms: structuredClone(rooms),
     roomMembers: structuredClone(roomMembers),
+    roomEvents: structuredClone(roomEvents),
   });
   const restoreSnapshot = (s: any) => {
     players.clear(); for (const [k, v] of s.players) players.set(k, v);
@@ -198,6 +201,7 @@ function createStatefulMockPool() {
     auditLogs.length = 0; auditLogs.push(...s.auditLogs);
     rooms.clear(); for (const [k, v] of s.rooms) rooms.set(k, v);
     roomMembers.clear(); for (const [k, v] of s.roomMembers) roomMembers.set(k, v);
+    roomEvents.length = 0; roomEvents.push(...s.roomEvents);
   };
 
   let failNextQuery = false;
@@ -574,6 +578,32 @@ function createStatefulMockPool() {
       roomMembers.set(code, list);
       return { rows: [], rowCount: 1 };
     }
+    if (sql.startsWith('INSERT INTO coop_room_events')) {
+      roomEvents.push({
+        event_id: nextRoomEventId++,
+        room_code: String(values[0]),
+        event_type: String(values[1]),
+        payload_json: values[2],
+        created_at: values[3],
+      });
+      return { rows: [], rowCount: 1 };
+    }
+    if (sql.startsWith('DELETE FROM coop_room_events')) {
+      return { rows: [], rowCount: 0 };
+    }
+    if (sql.startsWith('SELECT COALESCE(MAX(event_id), 0) AS latest_id FROM coop_room_events')) {
+      const code = String(values[0]);
+      const matching = roomEvents.filter((e) => e.room_code === code);
+      const maxId = matching.length > 0 ? Math.max(...matching.map((e) => e.event_id)) : 0;
+      return { rows: [{ latest_id: maxId }], rowCount: 1 };
+    }
+    if (sql.includes('FROM coop_room_events') && sql.includes('event_id > $2')) {
+      const code = String(values[0]);
+      const after = Number(values[1]);
+      const lim = Number(values[2] ?? 50);
+      const matching = roomEvents.filter((e) => e.room_code === code && e.event_id > after).slice(0, lim);
+      return { rows: structuredClone(matching), rowCount: matching.length };
+    }
     if (sql.startsWith('SELECT * FROM coop_rooms WHERE room_code = $1')) {
       if (sql.includes('FOR UPDATE') && !ctx.releaseTxLock) {
         let release!: () => void;
@@ -594,8 +624,18 @@ function createStatefulMockPool() {
       const list = roomMembers.get(String(values[0])) ?? [];
       const m = list.find((item) => item.member_token_hash === values[1]);
       if (!m) return { rows: [], rowCount: 0 };
-      m.connected = true; m.display_name = values[2]; m.last_seen_at = values[3];
+      if (values.length >= 4) {
+        m.connected = Boolean(values[2]);
+        if (sql.includes('display_name')) m.display_name = values[2];
+        if (sql.includes('display_name')) m.connected = true;
+        m.last_seen_at = values[3];
+      }
       return { rows: [], rowCount: 1 };
+    }
+    if (sql.includes('SELECT display_name, connected, last_seen_at') && sql.includes('FROM coop_room_members')) {
+      const list = roomMembers.get(String(values[0])) ?? [];
+      const m = list.find((item) => item.member_token_hash === values[1]);
+      return { rows: m ? [structuredClone(m)] : [], rowCount: m ? 1 : 0 };
     }
     if (sql.startsWith('UPDATE coop_rooms SET version = version + 1, updated_at = $2')) {
       const row = rooms.get(String(values[0]));
@@ -798,15 +838,15 @@ async function runMockedPostgresTests() {
   // 3. Migrations: empty DB, repeated startup idempotency, advisory lock serialization, rollback
   const migMock = createStatefulMockPool();
   const m1 = await runPostgresMigrations(migMock.pool);
-  assert.deepEqual(m1.appliedVersions, [1, 2, 3, 4, 5]);
-  assert.deepEqual(m1.currentVersions, [1, 2, 3, 4, 5]);
+  assert.deepEqual(m1.appliedVersions, [1, 2, 3, 4, 5, 6]);
+  assert.deepEqual(m1.currentVersions, [1, 2, 3, 4, 5, 6]);
   const m2 = await runPostgresMigrations(migMock.pool);
   assert.deepEqual(m2.appliedVersions, []);
-  assert.deepEqual(m2.skippedVersions, [1, 2, 3, 4, 5]);
+  assert.deepEqual(m2.skippedVersions, [1, 2, 3, 4, 5, 6]);
 
   const lockMock = createMockPgPool(async (sql) => {
     if (sql.includes('SELECT version FROM schema_migrations')) {
-      return { rows: POSTGRES_MIGRATIONS.map((m) => ({ version: m.version })), rowCount: 5 };
+      return { rows: POSTGRES_MIGRATIONS.map((m) => ({ version: m.version })), rowCount: 6 };
     }
     return { rows: [], rowCount: 0 };
   });
@@ -1008,7 +1048,7 @@ async function runOptionalRealPostgresIntegrationTests() {
 
   try {
     const mig = await runPostgresMigrations(migrationPool);
-    assert.ok([1, 2, 3, 4, 5].every((v) => mig.currentVersions.includes(v)));
+    assert.ok([1, 2, 3, 4, 5, 6].every((v) => mig.currentVersions.includes(v)));
     const repeatMig = await runPostgresMigrations(migrationPool);
     assert.deepEqual(repeatMig.appliedVersions, []);
 

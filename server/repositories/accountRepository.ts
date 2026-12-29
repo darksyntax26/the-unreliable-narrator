@@ -92,6 +92,23 @@ export interface CreateLocalAccountInput {
   photoUrl?: string | null;
 }
 
+export interface CreateExternalAccountInput {
+  provider: Exclude<AuthIdentityProvider, 'local'>;
+  providerSubject: string;
+  email: string;
+  emailVerified: boolean;
+  displayName: string;
+  photoUrl?: string | null;
+}
+
+export interface LinkExternalIdentityInput {
+  accountId: string;
+  provider: Exclude<AuthIdentityProvider, 'local'>;
+  providerSubject: string;
+  photoUrl?: string | null;
+  markEmailVerified?: boolean;
+}
+
 export interface UpdateProfileInput {
   displayName?: string;
   username?: string | null;
@@ -168,6 +185,18 @@ export interface AccountRepository {
    * `auth_identities.provider_subject` to the immutable `account.id` (never email).
    */
   createLocalAccount(input: CreateLocalAccountInput): Promise<AccountRecord>;
+
+  /**
+   * External OAuth account creation (e.g. Google Sign-In): unconditionally assigns
+   * `role: 'player'` and binds immutable external `providerSubject` (never email).
+   */
+  createExternalAccount(input: CreateExternalAccountInput): Promise<AccountRecord>;
+
+  /**
+   * Explicitly binds an external identity (e.g. Google `sub`) to an existing
+   * authenticated account. Rejects if already bound to a different account.
+   */
+  linkExternalIdentity(input: LinkExternalIdentityInput): Promise<AccountRecord>;
 
   /**
    * Privileged provisioning path strictly for offline CLI tooling (never public HTTP).

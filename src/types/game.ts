@@ -321,19 +321,41 @@ export interface CoopSharedDiscovery {
   sharedAt: string;
 }
 
+export type CoopRoomEventType =
+  | 'room_created'
+  | 'member_joined'
+  | 'member_presence'
+  | 'state_synced'
+  | 'witness_asked'
+  | 'phase_changed'
+  | 'room_closed';
+
+export interface CoopAccusationSummary {
+  totalScore: number;
+  maxPossibleScore: number;
+  liesIdentified: number;
+  totalLies: number;
+  passed: boolean;
+  rankTitle: string;
+}
+
 export interface CoopRoomSnapshot {
   roomCode: string;
   caseId: CaseId;
   caseNumber: string;
+  phase: 'investigating' | 'accused' | 'revealed';
   status: 'active' | 'closed';
   version: number;
+  latestEventId: number;
   isHost: boolean;
   members: CoopRoomMember[];
   sharedFlags: StatementId[];
   sharedNotes: string;
   sharedRationales: Partial<Record<StatementId, EvidenceId | ''>>;
   sharedDiscoveries: CoopSharedDiscovery[];
+  inspectedEvidenceIds: EvidenceId[];
   recentTranscript: InterrogationMessage[];
+  accusationSummary: CoopAccusationSummary | null;
   updatedAt: string;
   expiresAt: string;
 }
@@ -345,6 +367,8 @@ export interface AuthProvidersResponse {
   google: {
     enabled: boolean;
     configured: boolean;
+    clientId?: string | null;
+    provider?: 'google_oauth_gis';
     reason: string | null;
   };
 }
@@ -592,7 +616,7 @@ export interface CompletedCaseSummary {
   completedAt: string;
 }
 
-export type AuthIdentityProvider = 'local' | 'firebase_google';
+export type AuthIdentityProvider = 'local' | 'google' | 'firebase_google';
 export type AccountRole = 'player' | 'admin';
 export type AccountStatus = 'active' | 'disabled';
 export type AuthStatus = 'loading' | 'guest' | 'authenticated' | 'expired' | 'error';

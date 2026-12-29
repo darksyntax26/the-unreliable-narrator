@@ -14,6 +14,7 @@ import type { PlayerProfile } from '../types.js';
 import {
   AccountNotFoundError,
   DuplicateEmailError,
+  DuplicateIdentityError,
   DuplicateUsernameError,
   GuestAlreadyLinkedError,
   LastAdminProtectionError,
@@ -23,8 +24,10 @@ import {
   type AccountStatus,
   type AuditLogEntry,
   type AuthSessionRecord,
+  type CreateExternalAccountInput,
   type CreateLocalAccountInput,
   type GuestLinkResult,
+  type LinkExternalIdentityInput,
   type ProvisionAdminInput,
   type UpdateProfileInput,
   type ValidAuthSessionContext,
@@ -223,6 +226,76 @@ export class InMemoryAccountRepository implements AccountRepository {
         auditAction: 'account_registered',
       }),
     );
+  }
+
+  async createExternalAccount(input: CreateExternalAccountInput): Promise<AccountRecord> {
+    return this.runSerialized(async () => {
+      const email = normalizeEmail(input.email);
+      const idKey = this.identityKey(input.provider, input.providerSubject);
+      if (this.identities.has(idKey)) throw new DuplicateIdentityError();
+      if (this.emailToId.has(email)) throw new DuplicateEmailError();
+
+      const id = crypto.randomUUID();
+      const ownerTokenHash = deriveAccountOwnerTokenHash(id);
+      const nowIso = new Date().toISOString();
+
+      await this.profileRepo.getOrCreateByTokenHash(ownerTokenHash, () =>
+        emptyProfile(ownerTokenHash, nowIso),
+      );
+
+      const record: AccountRecord = {
+        id,
+        ownerTokenHash,
+        email,
+        username: null,
+        displayName: input.displayName.trim().slice(0, 80) || 'Investigator',
+        photoUrl: input.photoUrl ?? null,
+        passwordHash: null,
+        role: 'player',
+        status: 'active',
+        emailVerified: input.emailVerified,
+        failedLoginAttempts: 0,
+        lockedUntil: null,
+        lastLoginAt: null,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+
+      this.accounts.set(id, record);
+      this.emailToId.set(email, id);
+      this.identities.set(idKey, id);
+      this.pushAudit({
+        actorAccountId: id,
+        action: 'account_registered',
+        targetAccountId: id,
+        metadata: { role: 'player', provider: input.provider },
+      });
+      return structuredClone(record);
+    });
+  }
+
+  async linkExternalIdentity(input: LinkExternalIdentityInput): Promise<AccountRecord> {
+    return this.runSerialized(() => {
+      const acc = this.accounts.get(input.accountId);
+      if (!acc) throw new AccountNotFoundError();
+      const idKey = this.identityKey(input.provider, input.providerSubject);
+      const existingOwner = this.identities.get(idKey);
+      if (existingOwner) {
+        if (existingOwner !== input.accountId) throw new DuplicateIdentityError();
+        return structuredClone(acc);
+      }
+      this.identities.set(idKey, input.accountId);
+      if (!acc.photoUrl && input.photoUrl) acc.photoUrl = input.photoUrl;
+      if (input.markEmailVerified) acc.emailVerified = true;
+      acc.updatedAt = new Date().toISOString();
+      this.pushAudit({
+        actorAccountId: input.accountId,
+        action: 'identity_linked',
+        targetAccountId: input.accountId,
+        metadata: { provider: input.provider },
+      });
+      return structuredClone(acc);
+    });
   }
 
   async provisionAdminAccount(input: ProvisionAdminInput): Promise<AccountRecord> {
