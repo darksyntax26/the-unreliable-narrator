@@ -211,26 +211,43 @@ async function runPhase2aStep2Verification() {
   });
   assert.equal(rootReturning.screen, 'hq');
 
-  // Reserved auth routes redirect to HQ without fake auth
-  for (const authHash of ['#/login', '#/account']) {
-    const authRes = resolveGuardedRoute({
-      route: parseHash(authHash).route,
-      routeValid: true,
-      preferences: basePrefs,
-      hasActiveSession: true,
-      activeCaseId: 'case_0427',
-      caseInfo: MOCK_CASE_INFO,
-      evidence: MOCK_EVIDENCE,
-      hasScore: false,
-      hasReveal: false,
-      activeWitnessId: 'priya',
-      activeEvidenceId: 'ev_clock',
-    });
-    assert.equal(authRes.screen, 'hq');
-    assert.equal(authRes.canonicalHash, '#/hq');
-    assert.equal(authRes.redirected, true);
-    assert.equal(authRes.reason, 'reserved_auth_route');
-  }
+  // Auth route guards: unauthenticated #/account redirects to #/login; #/login renders cleanly
+  const accountUnauth = resolveGuardedRoute({
+    route: parseHash('#/account').route,
+    routeValid: true,
+    preferences: basePrefs,
+    authStatus: 'guest',
+    hasActiveSession: true,
+    activeCaseId: 'case_0427',
+    caseInfo: MOCK_CASE_INFO,
+    evidence: MOCK_EVIDENCE,
+    hasScore: false,
+    hasReveal: false,
+    activeWitnessId: 'priya',
+    activeEvidenceId: 'ev_clock',
+  });
+  assert.equal(accountUnauth.screen, 'login');
+  assert.equal(accountUnauth.canonicalHash, '#/login');
+  assert.equal(accountUnauth.redirected, true);
+  assert.equal(accountUnauth.reason, 'auth_required');
+
+  const loginGuest = resolveGuardedRoute({
+    route: parseHash('#/login').route,
+    routeValid: true,
+    preferences: basePrefs,
+    authStatus: 'guest',
+    hasActiveSession: true,
+    activeCaseId: 'case_0427',
+    caseInfo: MOCK_CASE_INFO,
+    evidence: MOCK_EVIDENCE,
+    hasScore: false,
+    hasReveal: false,
+    activeWitnessId: 'priya',
+    activeEvidenceId: 'ev_clock',
+  });
+  assert.equal(loginGuest.screen, 'login');
+  assert.equal(loginGuest.canonicalHash, '#/login');
+  assert.equal(loginGuest.redirected, false);
 
   // Deep link without session -> HQ (never auto-starts a case)
   const deepNoSess = resolveGuardedRoute({
@@ -437,7 +454,7 @@ async function runPhase2aStep2Verification() {
   console.log('ALL V3 PHASE 2A STEP 2 HASH ROUTING CHECKS PASSED:');
   console.log('- Round-trip parsing & formatting across intro, hq, classic, and all 9 case routes');
   console.log('- Strict rejection of malformed, traversal, uppercase, XSS, and oversized hashes');
-  console.log('- Reserved #/login and #/account routes fall back safely to #/hq (zero fake auth)');
+  console.log('- Auth route guards (#/login, #/account) verified without fake auth');
   console.log('- Deterministic guards verified (no auto-start, case mismatch, missing scene, results locks, witness/evidence clamping)');
   console.log('- Transient network/5xx/429 resume errors preserve sessionStorage token (only 401/403/404 clear)');
   console.log('- App.tsx resumeCancelledRef race guard and hashchange Back/Forward listener confirmed');

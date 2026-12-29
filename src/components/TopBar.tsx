@@ -1,23 +1,57 @@
-import { useState } from 'react';
-import { Menu, Settings, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Menu, Settings, User, X } from 'lucide-react';
 import { audioEngine } from '../lib/audio';
-import type { Screen } from '../types/game';
+import { getDisplayInitials } from '../lib/profileValidation';
+import type { AuthStatus, PublicAccount, Screen } from '../types/game';
 import { AudioControls } from './AudioControls';
 
 interface TopBarProps {
   screen: Screen;
   hasActiveSession: boolean;
   hasResults: boolean;
+  authStatus?: AuthStatus;
+  account?: PublicAccount | null;
   onNavigate: (target: Screen) => void;
   onOpenSettings: () => void;
   onStartNew: () => void;
   isStarting: boolean;
 }
 
+function TopBarAvatar({ account }: { account: PublicAccount }) {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [account.photoUrl]);
+
+  if (!account.photoUrl || failed) {
+    return (
+      <span
+        aria-hidden="true"
+        className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#c6a564]/50 bg-[#241d17] font-serif text-[10px] font-semibold text-[#dbc28c]"
+      >
+        {getDisplayInitials(account.displayName, account.email)}
+      </span>
+    );
+  }
+
+  return (
+    <img
+      src={account.photoUrl}
+      alt=""
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+      className="h-6 w-6 shrink-0 rounded-full border border-[#c6a564]/50 object-cover object-center"
+    />
+  );
+}
+
 export function TopBar({
   screen,
   hasActiveSession,
   hasResults,
+  authStatus = 'guest',
+  account = null,
   onNavigate,
   onOpenSettings,
   onStartNew,
@@ -29,7 +63,10 @@ export function TopBar({
     hasActiveSession &&
     screen !== 'landing' &&
     screen !== 'hq' &&
-    screen !== 'cinematic';
+    screen !== 'cinematic' &&
+    screen !== 'login' &&
+    screen !== 'register' &&
+    screen !== 'account';
 
   const navItems: Array<{ label: string; target: Screen; active: boolean }> = inCase
     ? [
@@ -105,7 +142,7 @@ export function TopBar({
           ))}
         </nav>
 
-        {/* Right actions: audio + settings + primary CTA */}
+        {/* Right actions: audio + settings + account + primary CTA */}
         <div className="hidden lg:flex items-center gap-2.5 shrink-0">
           <AudioControls compact={inCase} />
           <button
@@ -119,6 +156,45 @@ export function TopBar({
           >
             <Settings className="h-4 w-4" aria-hidden="true" />
           </button>
+          {authStatus === 'loading' ? (
+            <span
+              aria-hidden="true"
+              className="inline-flex h-9 w-[84px] items-center justify-center rounded-sm border archival-rule bg-[#151311]/70 animate-pulse"
+            />
+          ) : authStatus === 'authenticated' && account ? (
+            <button
+              type="button"
+              onClick={() => {
+                audioEngine.playSfx('click');
+                onNavigate('account');
+              }}
+              aria-label="Open investigator account"
+              className={`inline-flex h-9 max-w-[168px] items-center gap-2 rounded-sm border px-2.5 text-xs whitespace-nowrap shrink-0 cursor-pointer ${
+                screen === 'account'
+                  ? 'border-[#c6a564] bg-[#221c16] text-[#f5efe6]'
+                  : 'archival-rule bg-[#151311]/90 text-[#dfd5c5] hover:border-[#c6a564]/60 hover:text-[#f5efe6]'
+              }`}
+            >
+              <TopBarAvatar account={account} />
+              <span className="truncate">{account.displayName}</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                audioEngine.playSfx('click');
+                onNavigate('login');
+              }}
+              className={`inline-flex h-9 items-center gap-1.5 rounded-sm border px-3 text-xs whitespace-nowrap shrink-0 cursor-pointer ${
+                screen === 'login' || screen === 'register'
+                  ? 'border-[#c6a564] bg-[#221c16] text-[#dbc28c]'
+                  : 'archival-rule bg-[#151311]/90 text-[#dbc28c] hover:border-[#c6a564]/60 hover:text-[#f5efe6]'
+              }`}
+            >
+              <User className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Sign In</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={handleAction}
@@ -174,6 +250,44 @@ export function TopBar({
                 {item.label}
               </button>
             ))}
+            {authStatus === 'authenticated' && account ? (
+              <button
+                type="button"
+                onClick={() => {
+                  audioEngine.playSfx('click');
+                  setMobileOpen(false);
+                  onNavigate('account');
+                }}
+                className={`mt-2 flex min-h-[44px] w-full items-center gap-2.5 border px-3 py-2 text-left text-sm cursor-pointer ${
+                  screen === 'account'
+                    ? 'border-[#c6a564] bg-[#221c16] text-[#dbc28c]'
+                    : 'archival-rule bg-[#100e0c] text-[#dfd5c5]'
+                }`}
+              >
+                <TopBarAvatar account={account} />
+                <span className="truncate">{account.displayName}</span>
+                <span className="ml-auto font-mono text-[10px] uppercase tracking-[0.14em] text-[#8c8273]">
+                  Dossier
+                </span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  audioEngine.playSfx('click');
+                  setMobileOpen(false);
+                  onNavigate('login');
+                }}
+                className={`mt-2 flex min-h-[44px] w-full items-center justify-center gap-2 border px-3 py-2.5 text-sm cursor-pointer ${
+                  screen === 'login' || screen === 'register'
+                    ? 'border-[#c6a564] bg-[#221c16] text-[#dbc28c]'
+                    : 'archival-rule bg-[#100e0c] text-[#dbc28c]'
+                }`}
+              >
+                <User className="h-4 w-4" aria-hidden="true" />
+                <span>Sign In / Create Account</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={handleAction}

@@ -22,19 +22,63 @@ import type {
   WitnessId,
 } from '../types/game';
 
+const MAX_RETRY_AFTER_SECONDS = 86_400;
+
+export function parseRetryAfterSeconds(
+  headerValue: string | null,
+  payloadValue?: unknown,
+): number | undefined {
+  if (typeof payloadValue === 'number' && Number.isFinite(payloadValue) && payloadValue > 0) {
+    return Math.min(MAX_RETRY_AFTER_SECONDS, Math.ceil(payloadValue));
+  }
+  if (!headerValue) return undefined;
+  const trimmed = headerValue.trim();
+  if (!trimmed) return undefined;
+
+  if (/^\d+$/.test(trimmed)) {
+    const seconds = Number(trimmed);
+    if (Number.isFinite(seconds) && seconds > 0) {
+      return Math.min(MAX_RETRY_AFTER_SECONDS, Math.ceil(seconds));
+    }
+    return undefined;
+  }
+
+  const parsedDateMs = Date.parse(trimmed);
+  if (Number.isFinite(parsedDateMs)) {
+    const deltaSeconds = Math.ceil((parsedDateMs - Date.now()) / 1000);
+    if (deltaSeconds > 0) {
+      return Math.min(MAX_RETRY_AFTER_SECONDS, deltaSeconds);
+    }
+  }
+  return undefined;
+}
+
 export class ApiClientError extends Error {
   public readonly status: number;
   public readonly code: string;
+  public readonly retryAfterSeconds?: number;
 
-  constructor(status: number, code: string, message: string) {
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    retryAfterSeconds?: number,
+  ) {
     super(message);
     this.name = 'ApiClientError';
     this.status = status;
     this.code = code;
+    if (retryAfterSeconds !== undefined) {
+      this.retryAfterSeconds = retryAfterSeconds;
+    }
   }
 }
 
-async function requestJson<T>(url: string, options: RequestInit = {}, sessionToken?: string | null): Promise<T> {
+export async function requestJson<T>(
+  url: string,
+  options: RequestInit = {},
+  sessionToken?: string | null,
+): Promise<T> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     ...((options.headers as Record<string, string>) || {}),
@@ -68,7 +112,11 @@ async function requestJson<T>(url: string, options: RequestInit = {}, sessionTok
       typeof payload.message === 'string'
         ? payload.message
         : `Request failed with status ${response.status}.`;
-    throw new ApiClientError(response.status, code, message);
+    const retryAfterSeconds = parseRetryAfterSeconds(
+      response.headers?.get('Retry-After') ?? null,
+      payload.retryAfterSeconds,
+    );
+    throw new ApiClientError(response.status, code, message, retryAfterSeconds);
   }
 
   return payload as T;

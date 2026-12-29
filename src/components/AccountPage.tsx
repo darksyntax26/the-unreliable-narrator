@@ -1,0 +1,872 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import {
+  ArrowLeft,
+  Award,
+  Check,
+  GitMerge,
+  Lightbulb,
+  Loader2,
+  LogOut,
+  Mail,
+  Radar,
+  RotateCcw,
+  Save,
+  Shield,
+  ShieldAlert,
+  ShieldCheck,
+  Sparkles,
+  Wrench,
+  X,
+} from 'lucide-react';
+import { ASSETS } from '../lib/assets';
+import { ApiClientError } from '../lib/api';
+import { audioEngine } from '../lib/audio';
+import {
+  authApi,
+  type MigrateGuestResponse,
+  type UpdateProfilePayload,
+} from '../lib/authApi';
+import {
+  CURATED_AVATAR_PRESETS,
+  MAX_DISPLAY_NAME_LENGTH,
+  MAX_PHOTO_URL_LENGTH,
+  MAX_USERNAME_LENGTH,
+  getDisplayInitials,
+  validateDisplayNameInput,
+  validatePhotoUrlInput,
+  validateUsernameInput,
+} from '../lib/profileValidation';
+import type {
+  AuthStatus,
+  GuestMigrationState,
+  PublicAccount,
+  PublicPlayerProfile,
+} from '../types/game';
+import { NoticeBanner } from './NoticeBanner';
+import { SafeImage } from './SafeImage';
+
+export interface AccountPageProps {
+  authStatus: AuthStatus;
+  account: PublicAccount | null;
+  profile: PublicPlayerProfile | null;
+  hasActiveSession?: boolean;
+  externalNotice?: { tone: 'error' | 'info'; message: string } | null;
+  reducedMotion?: boolean;
+  onAccountUpdated: (account: PublicAccount) => void;
+  onMigrationComplete: (result: MigrateGuestResponse) => void;
+  onLoggedOut: () => void;
+  onAuthExpired?: () => void;
+  onReturnToHq: () => void;
+  onContinueSession?: () => void;
+}
+
+interface ProfileFieldErrors {
+  displayName?: string;
+  username?: string;
+  photoUrl?: string;
+}
+
+function AvatarFrame({
+  src,
+  displayName,
+  email,
+  sizeClass = 'h-20 w-20',
+}: {
+  src: string | null;
+  displayName: string;
+  email: string;
+  sizeClass?: string;
+}) {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
+  const initials = getDisplayInitials(displayName, email);
+
+  if (!src || failed) {
+    return (
+      <div
+        role="img"
+        aria-label={`${displayName} initials avatar`}
+        className={`flex shrink-0 items-center justify-center rounded-sm border border-[#c6a564]/50 bg-[#221c16] font-serif text-2xl font-semibold tracking-wider text-[#dbc28c] ${sizeClass}`}
+      >
+        {initials}
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={src}
+      alt={`${displayName} profile picture`}
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+      className={`shrink-0 rounded-sm border border-[#c6a564]/50 bg-[#1b1815] object-cover object-center ${sizeClass}`}
+    />
+  );
+}
+
+function formatProviderLabel(provider: string): string {
+  if (provider === 'firebase_google') return 'Google';
+  return 'Email & Password';
+}
+
+function formatMemberDate(iso: string): string {
+  const parsed = Date.parse(iso);
+  if (Number.isNaN(parsed)) return 'Unknown';
+  return new Date(parsed).toLocaleDateString(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
+export function AccountPage({
+  authStatus,
+  account,
+  profile,
+  hasActiveSession = false,
+  externalNotice = null,
+  reducedMotion = false,
+  onAccountUpdated,
+  onMigrationComplete,
+  onLoggedOut,
+  onAuthExpired,
+  onReturnToHq,
+  onContinueSession,
+}: AccountPageProps) {
+  const [displayName, setDisplayName] = useState(account?.displayName ?? '');
+  const [username, setUsername] = useState(account?.username ?? '');
+  const [photoUrl, setPhotoUrl] = useState(account?.photoUrl ?? '');
+
+  const [fieldErrors, setFieldErrors] = useState<ProfileFieldErrors>({});
+  const [saveNotice, setSaveNotice] = useState<{ tone: 'error' | 'info'; message: string } | null>(
+    null,
+  );
+  const [isSaving, setIsSaving] = useState(false);
+  const [cooldownSeconds, setCooldownSeconds] = useState(0);
+
+  const [isMigrating, setIsMigrating] = useState(false);
+  const [migrationState, setMigrationState] = useState<GuestMigrationState | null>(null);
+  const [migrationError, setMigrationError] = useState<string | null>(null);
+
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!account) return;
+    setDisplayName(account.displayName);
+    setUsername(account.username ?? '');
+    setPhotoUrl(account.photoUrl ?? '');
+    setFieldErrors({});
+  }, [account?.id, account?.displayName, account?.username, account?.photoUrl]);
+
+  useEffect(() => {
+    if (cooldownSeconds <= 0) return;
+    const timer = window.setInterval(() => {
+      setCooldownSeconds((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [cooldownSeconds]);
+
+  // Archival loading skeleton while GET /api/auth/me resolves (never flashes login prematurely)
+  if (authStatus === 'loading' || !account) {
+    return (
+      <div
+        className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8"
+        aria-busy="true"
+        aria-label="Loading investigator dossier"
+      >
+        <div className="border archival-rule bg-[#12100e] p-8 sm:p-10">
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+            <div className="h-20 w-20 rounded-sm bg-[#1f1b17] animate-pulse" />
+            <div className="flex-1 space-y-3">
+              <div className="h-3 w-40 bg-[#1f1b17] animate-pulse" />
+              <div className="h-8 w-64 bg-[#241f1a] animate-pulse" />
+              <div className="h-3 w-48 bg-[#1f1b17] animate-pulse" />
+            </div>
+          </div>
+          <div className="mt-8 grid gap-4 sm:grid-cols-4">
+            {[0, 1, 2, 3].map((idx) => (
+              <div key={idx} className="h-20 border archival-rule bg-[#181512] animate-pulse" />
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const normalizedDraftName = displayName.trim();
+  const normalizedDraftUsername = username.trim().toLowerCase() || null;
+  const normalizedDraftPhoto = photoUrl.trim() || null;
+
+  const isDirty =
+    normalizedDraftName !== account.displayName ||
+    normalizedDraftUsername !== (account.username ?? null) ||
+    normalizedDraftPhoto !== (account.photoUrl ?? null);
+
+  const previewPhotoCheck = validatePhotoUrlInput(photoUrl);
+  const previewSrc = previewPhotoCheck.valid ? previewPhotoCheck.value : null;
+
+  const handleSaveProfile = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!isDirty || isSaving || cooldownSeconds > 0) return;
+
+    const payload: UpdateProfilePayload = {};
+    const errors: ProfileFieldErrors = {};
+
+    if (normalizedDraftName !== account.displayName) {
+      const check = validateDisplayNameInput(displayName);
+      if (!check.valid) errors.displayName = check.reason;
+      else payload.displayName = check.value;
+    }
+    if (normalizedDraftUsername !== (account.username ?? null)) {
+      const check = validateUsernameInput(username);
+      if (!check.valid) errors.username = check.reason;
+      else payload.username = check.value;
+    }
+    if (normalizedDraftPhoto !== (account.photoUrl ?? null)) {
+      const check = validatePhotoUrlInput(photoUrl);
+      if (!check.valid) errors.photoUrl = check.reason;
+      else payload.photoUrl = check.value;
+    }
+
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0 || Object.keys(payload).length === 0) {
+      return;
+    }
+
+    setSaveNotice(null);
+    setIsSaving(true);
+    try {
+      const res = await authApi.updateProfile(payload);
+      audioEngine.playSfx('click');
+      onAccountUpdated(res.account);
+      setSaveNotice({ tone: 'info', message: 'Investigator dossier updated.' });
+    } catch (err) {
+      if (err instanceof ApiClientError) {
+        if (err.status === 401) {
+          onAuthExpired?.();
+          return;
+        }
+        if (err.retryAfterSeconds && err.status === 429) {
+          setCooldownSeconds(err.retryAfterSeconds);
+        }
+        if (err.code === 'USERNAME_EXISTS') {
+          setFieldErrors({ username: 'That username is already taken.' });
+        }
+        setSaveNotice({ tone: 'error', message: err.message });
+      } else {
+        setSaveNotice({ tone: 'error', message: 'Unable to save profile changes right now.' });
+      }
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleMigrateGuest = async () => {
+    if (isMigrating) return;
+    setIsMigrating(true);
+    setMigrationError(null);
+    setMigrationState(null);
+    try {
+      const res = await authApi.migrateGuest();
+      audioEngine.playSfx('open');
+      setMigrationState(res);
+      onMigrationComplete(res);
+    } catch (err) {
+      if (err instanceof ApiClientError) {
+        if (err.status === 401) {
+          onAuthExpired?.();
+          return;
+        }
+        setMigrationError(err.message);
+      } else {
+        setMigrationError('Unable to migrate guest progress right now. Please try again.');
+      }
+    } finally {
+      setIsMigrating(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
+    setLogoutError(null);
+    try {
+      await authApi.logout();
+      audioEngine.playSfx('click');
+      onLoggedOut();
+    } catch (err) {
+      setLogoutError(
+        err instanceof ApiClientError
+          ? err.message
+          : 'Unable to sign out right now. Please try again.',
+      );
+    } finally {
+      setIsLoggingOut(false);
+    }
+  };
+
+  const unlockedAchievements = profile?.achievements.filter((a) => a.unlocked).length ?? 0;
+  const totalAchievements = profile?.achievements.length ?? 0;
+  const unlockedTools = profile?.unlockedTools?.length ?? 0;
+
+  return (
+    <div
+      className={`mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8 ${
+        reducedMotion ? '' : 'animate-fade-in'
+      }`}
+    >
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={() => {
+            audioEngine.playSfx('click');
+            onReturnToHq();
+          }}
+          className="inline-flex min-h-[44px] items-center gap-2 font-mono text-xs uppercase tracking-[0.16em] text-[#bdb2a0] hover:text-[#dbc28c] cursor-pointer"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Back to Headquarters</span>
+        </button>
+
+        {hasActiveSession && onContinueSession && (
+          <button
+            type="button"
+            onClick={() => {
+              audioEngine.playSfx('open');
+              onContinueSession();
+            }}
+            className="min-h-[44px] border border-[#c6a564]/45 bg-[#1b1712] px-4 text-xs font-mono uppercase tracking-[0.14em] text-[#dbc28c] hover:border-[#c6a564] cursor-pointer"
+          >
+            Resume Active Case
+          </button>
+        )}
+      </div>
+
+      {externalNotice && (
+        <NoticeBanner tone={externalNotice.tone} message={externalNotice.message} />
+      )}
+      {logoutError && (
+        <NoticeBanner tone="error" message={logoutError} onDismiss={() => setLogoutError(null)} />
+      )}
+
+      {/* Hero Dossier Header */}
+      <section className="relative overflow-hidden border archival-rule bg-[#12100e]">
+        <div className="absolute inset-0">
+          <SafeImage
+            src={ASSETS.hqArchiveHero}
+            alt="Archival division hall"
+            fallbackLabel="Investigator Dossier"
+            className="h-full w-full object-cover object-center opacity-28"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#0d0c0b]/96 via-[#100e0c]/88 to-[#12100e]/82" />
+        </div>
+
+        <div className="relative z-10 flex flex-col gap-6 p-6 sm:p-8 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+            <AvatarFrame
+              src={account.photoUrl}
+              displayName={account.displayName}
+              email={account.email}
+              sizeClass="h-20 w-20 sm:h-24 sm:w-24"
+            />
+            <div className="min-w-0">
+              <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#c6a564]">
+                Investigator Dossier · Read-Only Identity
+              </p>
+              <h1 className="mt-1 truncate font-serif text-3xl font-semibold text-[#f5efe6] sm:text-4xl">
+                {account.displayName}
+              </h1>
+              <p className="mt-0.5 font-mono text-xs text-[#bdb2a0]">
+                {account.username ? `@${account.username}` : 'No username set'}
+              </p>
+
+              <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px] font-mono">
+                <span className="inline-flex items-center gap-1.5 border archival-rule bg-[#181512]/90 px-2.5 py-1 text-[#dfd5c5]">
+                  <Mail className="h-3 w-3 text-[#c6a564]" aria-hidden="true" />
+                  <span className="truncate max-w-[240px]">{account.email}</span>
+                </span>
+                <span
+                  className={`inline-flex items-center gap-1 border px-2.5 py-1 ${
+                    account.emailVerified
+                      ? 'border-[#5d7d6e]/65 bg-[#131f1a]/80 text-[#a7d2be]'
+                      : 'border-[#c6a564]/35 bg-[#1b1712]/80 text-[#cdb992]'
+                  }`}
+                >
+                  {account.emailVerified ? (
+                    <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                  ) : (
+                    <ShieldAlert className="h-3 w-3" aria-hidden="true" />
+                  )}
+                  <span>{account.emailVerified ? 'Verified' : 'Unverified'}</span>
+                </span>
+                <span className="inline-flex items-center gap-1 border border-[#c6a564]/45 bg-[#201914]/90 px-2.5 py-1 text-[#dbc28c]">
+                  <Shield className="h-3 w-3" aria-hidden="true" />
+                  <span>{account.role === 'admin' ? 'Administrator' : 'Investigator'}</span>
+                </span>
+              </div>
+
+              <p className="mt-2.5 text-xs text-[#8c8273]">
+                Signed in via{' '}
+                <span className="text-[#cfc6b8]">
+                  {account.providers.map(formatProviderLabel).join(', ')}
+                </span>{' '}
+                · Member since {formatMemberDate(account.createdAt)}
+              </p>
+            </div>
+          </div>
+
+          <div className="shrink-0">
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              disabled={isLoggingOut}
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 border border-[#8a2835]/65 bg-[#2a1216]/90 px-5 py-2.5 font-mono text-xs uppercase tracking-[0.16em] text-[#f3d6da] hover:bg-[#3a171d] disabled:opacity-60 sm:w-auto cursor-pointer"
+            >
+              {isLoggingOut ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+              )}
+              <span>{isLoggingOut ? 'Signing Out…' : 'Sign Out'}</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* Campaign Statistics (read-only, server-authoritative) */}
+      <section className="mt-6 border archival-rule bg-[#151311] p-6" aria-labelledby="career-stats-heading">
+        <div className="flex flex-col gap-3 border-b archival-rule pb-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#c6a564]">
+              Server-Verified Record · Read-Only
+            </p>
+            <h2 id="career-stats-heading" className="mt-1 font-serif text-2xl font-semibold text-[#f5efe6]">
+              {profile?.careerRank.title ?? 'Rookie Detective'}
+            </h2>
+          </div>
+          <p className="font-mono text-xs text-[#dbc28c] tabular-nums">
+            Level {profile?.careerRank.level ?? 1} · {profile?.xp ?? 0} XP
+            {profile?.careerRank.nextRankXp !== null && profile?.careerRank.nextRankXp !== undefined
+              ? ` / ${profile.careerRank.nextRankXp} XP`
+              : ' (Max Rank)'}
+          </p>
+        </div>
+
+        <div className="mt-4 h-1.5 w-full overflow-hidden bg-[#0e0d0c]">
+          <div
+            className="h-full bg-[#c6a564] transition-all duration-300"
+            style={{ width: `${profile?.careerRank.progressPercent ?? 0}%` }}
+            role="progressbar"
+            aria-valuenow={profile?.careerRank.progressPercent ?? 0}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label="Career rank XP progress"
+          />
+        </div>
+
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="border archival-rule bg-[#100e0c] p-4">
+            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#8c8273]">
+              Cases Solved
+            </p>
+            <p className="mt-1 font-serif text-2xl text-[#f5efe6] tabular-nums">
+              {profile?.totalCasesCompleted ?? 0}
+              <span className="ml-1.5 font-mono text-xs text-[#8c8273]">/ 7</span>
+            </p>
+          </div>
+          <div className="border archival-rule bg-[#100e0c] p-4">
+            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#8c8273]">
+              Perfect Clears
+            </p>
+            <p className="mt-1 flex items-center gap-1.5 font-serif text-2xl text-[#dbc28c] tabular-nums">
+              <Sparkles className="h-4 w-4 text-[#c6a564]" aria-hidden="true" />
+              <span>{profile?.perfectCaseIds.length ?? 0}</span>
+            </p>
+          </div>
+          <div className="border archival-rule bg-[#100e0c] p-4">
+            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#8c8273]">
+              Achievements
+            </p>
+            <p className="mt-1 flex items-center gap-1.5 font-serif text-2xl text-[#f5efe6] tabular-nums">
+              <Award className="h-4 w-4 text-[#c6a564]" aria-hidden="true" />
+              <span>
+                {unlockedAchievements}
+                <span className="ml-1 font-mono text-xs text-[#8c8273]">/ {totalAchievements}</span>
+              </span>
+            </p>
+          </div>
+          <div className="border archival-rule bg-[#100e0c] p-4">
+            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#8c8273]">
+              Forensic Tools
+            </p>
+            <p className="mt-1 flex items-center gap-1.5 font-serif text-2xl text-[#f5efe6] tabular-nums">
+              <Wrench className="h-4 w-4 text-[#c6a564]" aria-hidden="true" />
+              <span>{unlockedTools}</span>
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-4 flex flex-wrap gap-3 text-xs font-mono text-[#cfc6b8]">
+          <span className="inline-flex items-center gap-1.5 border archival-rule bg-[#0e0d0c] px-3 py-1.5 tabular-nums">
+            <Lightbulb className="h-3.5 w-3.5 text-[#c6a564]" aria-hidden="true" />
+            <span>Hints: {profile?.inventory.hintTokens ?? 0}</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5 border archival-rule bg-[#0e0d0c] px-3 py-1.5 tabular-nums">
+            <Radar className="h-3.5 w-3.5 text-[#c6a564]" aria-hidden="true" />
+            <span>Scanners: {profile?.inventory.scannerCharges ?? 0}</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5 border archival-rule bg-[#0e0d0c] px-3 py-1.5 tabular-nums">
+            <RotateCcw className="h-3.5 w-3.5 text-[#c6a564]" aria-hidden="true" />
+            <span>Retries: {profile?.inventory.retryTokens ?? 0}</span>
+          </span>
+        </div>
+      </section>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-12">
+        {/* Editable Profile Form */}
+        <section
+          className="border archival-rule bg-[#151311] p-6 lg:col-span-7"
+          aria-labelledby="edit-profile-heading"
+        >
+          <div className="border-b archival-rule pb-4">
+            <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#c6a564]">
+              Identity Preferences
+            </p>
+            <h2 id="edit-profile-heading" className="mt-1 font-serif text-2xl font-semibold text-[#f5efe6]">
+              Edit Profile
+            </h2>
+            <p className="mt-1 text-xs text-[#8c8273]">
+              Email, role, XP, and verification status are read-only and managed by the server.
+            </p>
+          </div>
+
+          {saveNotice && (
+            <div className="mt-4">
+              <NoticeBanner
+                tone={saveNotice.tone}
+                message={
+                  cooldownSeconds > 0 && saveNotice.tone === 'error'
+                    ? `${saveNotice.message} (Retry available in ${cooldownSeconds}s.)`
+                    : saveNotice.message
+                }
+                onDismiss={() => setSaveNotice(null)}
+              />
+            </div>
+          )}
+
+          <form onSubmit={(e) => void handleSaveProfile(e)} noValidate className="mt-5 space-y-5">
+            <div>
+              <label
+                htmlFor="profile-display-name"
+                className="block font-mono text-[11px] uppercase tracking-[0.15em] text-[#c6a564]"
+              >
+                Display Name
+              </label>
+              <input
+                id="profile-display-name"
+                type="text"
+                maxLength={MAX_DISPLAY_NAME_LENGTH}
+                value={displayName}
+                onChange={(e) => {
+                  setDisplayName(e.target.value);
+                  if (fieldErrors.displayName) {
+                    setFieldErrors((prev) => ({ ...prev, displayName: undefined }));
+                  }
+                }}
+                aria-invalid={Boolean(fieldErrors.displayName)}
+                aria-describedby={
+                  fieldErrors.displayName ? 'profile-display-name-error' : undefined
+                }
+                className="mt-1.5 min-h-[44px] w-full border archival-rule bg-[#0e0d0c] px-3.5 text-sm text-[#f0eae0] focus:border-[#c6a564]/75 focus:outline-none"
+              />
+              {fieldErrors.displayName && (
+                <p id="profile-display-name-error" role="alert" className="mt-1 text-xs text-[#e69ca6]">
+                  {fieldErrors.displayName}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="profile-username"
+                  className="block font-mono text-[11px] uppercase tracking-[0.15em] text-[#c6a564]"
+                >
+                  Username
+                </label>
+                {username && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setUsername('');
+                      setFieldErrors((prev) => ({ ...prev, username: undefined }));
+                    }}
+                    className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.14em] text-[#8c8273] hover:text-[#dbc28c] cursor-pointer"
+                  >
+                    <X className="h-3 w-3" aria-hidden="true" />
+                    <span>Clear</span>
+                  </button>
+                )}
+              </div>
+              <div className="relative mt-1.5">
+                <span
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-mono text-xs text-[#8c8273]"
+                  aria-hidden="true"
+                >
+                  @
+                </span>
+                <input
+                  id="profile-username"
+                  type="text"
+                  maxLength={MAX_USERNAME_LENGTH}
+                  value={username}
+                  onChange={(e) => {
+                    setUsername(e.target.value);
+                    if (fieldErrors.username) {
+                      setFieldErrors((prev) => ({ ...prev, username: undefined }));
+                    }
+                  }}
+                  aria-invalid={Boolean(fieldErrors.username)}
+                  aria-describedby={
+                    fieldErrors.username ? 'profile-username-error' : 'profile-username-hint'
+                  }
+                  placeholder="noir_sleuth"
+                  className="min-h-[44px] w-full border archival-rule bg-[#0e0d0c] pl-7 pr-3.5 text-sm text-[#f0eae0] placeholder:text-[#6f6659] focus:border-[#c6a564]/75 focus:outline-none"
+                />
+              </div>
+              {fieldErrors.username ? (
+                <p id="profile-username-error" role="alert" className="mt-1 text-xs text-[#e69ca6]">
+                  {fieldErrors.username}
+                </p>
+              ) : (
+                <p id="profile-username-hint" className="mt-1 text-[11px] text-[#8c8273]">
+                  Optional unique handle (3–24 lowercase letters, numbers, or underscores).
+                </p>
+              )}
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="profile-photo-url"
+                  className="block font-mono text-[11px] uppercase tracking-[0.15em] text-[#c6a564]"
+                >
+                  Profile Picture
+                </label>
+                {photoUrl && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPhotoUrl('');
+                      setFieldErrors((prev) => ({ ...prev, photoUrl: undefined }));
+                    }}
+                    className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.14em] text-[#8c8273] hover:text-[#dbc28c] cursor-pointer"
+                  >
+                    <X className="h-3 w-3" aria-hidden="true" />
+                    <span>Clear</span>
+                  </button>
+                )}
+              </div>
+
+              <div className="mt-2 flex items-center gap-4">
+                <AvatarFrame
+                  src={previewSrc}
+                  displayName={displayName || account.displayName}
+                  email={account.email}
+                  sizeClass="h-14 w-14"
+                />
+                <input
+                  id="profile-photo-url"
+                  type="url"
+                  maxLength={MAX_PHOTO_URL_LENGTH}
+                  value={photoUrl}
+                  onChange={(e) => {
+                    setPhotoUrl(e.target.value);
+                    if (fieldErrors.photoUrl) {
+                      setFieldErrors((prev) => ({ ...prev, photoUrl: undefined }));
+                    }
+                  }}
+                  aria-invalid={Boolean(fieldErrors.photoUrl)}
+                  aria-describedby={
+                    fieldErrors.photoUrl ? 'profile-photo-error' : 'profile-photo-hint'
+                  }
+                  placeholder="https://example.com/portrait.jpg"
+                  className="min-h-[44px] min-w-0 flex-1 border archival-rule bg-[#0e0d0c] px-3.5 text-sm text-[#f0eae0] placeholder:text-[#6f6659] focus:border-[#c6a564]/75 focus:outline-none"
+                />
+              </div>
+              {fieldErrors.photoUrl ? (
+                <p id="profile-photo-error" role="alert" className="mt-1 text-xs text-[#e69ca6]">
+                  {fieldErrors.photoUrl}
+                </p>
+              ) : (
+                <p id="profile-photo-hint" className="mt-1 text-[11px] text-[#8c8273]">
+                  Use an HTTPS image URL or select a built-in archival portrait below.
+                </p>
+              )}
+
+              {/* Built-in archival avatar presets */}
+              <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6" role="group" aria-label="Archival portrait presets">
+                {CURATED_AVATAR_PRESETS.map((preset) => {
+                  const selected = photoUrl.trim() === preset.src;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => {
+                        setPhotoUrl(preset.src);
+                        setFieldErrors((prev) => ({ ...prev, photoUrl: undefined }));
+                      }}
+                      aria-label={`Use ${preset.label}`}
+                      aria-pressed={selected}
+                      className={`relative aspect-square overflow-hidden border p-0.5 cursor-pointer ${
+                        selected
+                          ? 'border-[#c6a564] ring-1 ring-[#c6a564]/70'
+                          : 'archival-rule opacity-80 hover:opacity-100 hover:border-[#c6a564]/50'
+                      }`}
+                    >
+                      <img
+                        src={preset.src}
+                        alt={preset.label}
+                        className="h-full w-full object-cover object-top"
+                      />
+                      {selected && (
+                        <span
+                          className="absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#c6a564] text-[#0e0d0c]"
+                          aria-hidden="true"
+                        >
+                          <Check className="h-2.5 w-2.5" />
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={!isDirty || isSaving || cooldownSeconds > 0}
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 bg-[#6e1d27] px-5 py-2.5 font-mono text-xs uppercase tracking-[0.16em] text-[#f5efe6] hover:bg-[#8a2835] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto cursor-pointer"
+            >
+              {isSaving ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  <span>Saving…</span>
+                </>
+              ) : cooldownSeconds > 0 ? (
+                <span>Wait {cooldownSeconds}s</span>
+              ) : (
+                <>
+                  <Save className="h-4 w-4" aria-hidden="true" />
+                  <span>Save Changes</span>
+                </>
+              )}
+            </button>
+          </form>
+        </section>
+
+        {/* Guest Progress Migration Card */}
+        <section
+          className="flex flex-col justify-between border archival-rule bg-[#151311] p-6 lg:col-span-5"
+          aria-labelledby="guest-migration-heading"
+        >
+          <div>
+            <div className="border-b archival-rule pb-4">
+              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#c6a564]">
+                Progress Consolidation
+              </p>
+              <h2
+                id="guest-migration-heading"
+                className="mt-1 font-serif text-2xl font-semibold text-[#f5efe6]"
+              >
+                Guest Progress Migration
+              </h2>
+            </div>
+
+            <p className="mt-4 text-sm leading-relaxed text-[#cfc6b8]">
+              Played earlier in this browser before signing in? Link your current guest dossier to merge unlocked cases, clues, achievements, and career XP into this account.
+            </p>
+            <p className="mt-2 text-xs leading-relaxed text-[#8c8273]">
+              Merges use conservative maximum values so higher scores and tokens are always preserved. Each guest record can only be linked to one account.
+            </p>
+
+            {migrationError && (
+              <div className="mt-4">
+                <NoticeBanner
+                  tone="error"
+                  message={migrationError}
+                  onDismiss={() => setMigrationError(null)}
+                />
+              </div>
+            )}
+
+            {migrationState && (
+              <div
+                role="status"
+                className="mt-4 border border-[#c6a564]/35 bg-[#1b1712] p-4 text-xs leading-relaxed text-[#dfd1b5]"
+              >
+                {migrationState.status === 'migrated' && (
+                  <>
+                    <p className="font-mono uppercase tracking-[0.14em] text-[#c6a564]">
+                      Migration Complete
+                    </p>
+                    <p className="mt-1.5">
+                      Guest progress merged cleanly into your investigator dossier.
+                    </p>
+                    {migrationState.summary && (
+                      <ul className="mt-2.5 space-y-1 font-mono text-[11px] text-[#cfc6b8] tabular-nums">
+                        <li>
+                          XP: {migrationState.summary.xpBefore} → {migrationState.summary.xpAfter}
+                        </li>
+                        <li>Cases merged: {migrationState.summary.casesMerged}</li>
+                        <li>Achievements added: {migrationState.summary.achievementsAdded}</li>
+                        <li>
+                          Active cases transferred: {migrationState.reboundSessionsCount}
+                        </li>
+                      </ul>
+                    )}
+                  </>
+                )}
+                {migrationState.status === 'already_linked' && (
+                  <p>This browser’s guest progress is already linked to your account.</p>
+                )}
+                {migrationState.status === 'no_guest_data' && (
+                  <p>No unlinked guest progress was found in this browser.</p>
+                )}
+                {migrationState.status === 'failed' && (
+                  <p className="text-[#f3d6da]">
+                    {migrationState.message ?? 'Guest progress could not be linked.'}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => void handleMigrateGuest()}
+            disabled={isMigrating}
+            className="mt-6 inline-flex min-h-[44px] w-full items-center justify-center gap-2 border border-[#c6a564]/50 bg-[#1e1913] px-4 py-2.5 font-mono text-xs uppercase tracking-[0.16em] text-[#dbc28c] hover:border-[#c6a564] hover:bg-[#272017] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
+          >
+            {isMigrating ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                <span>Linking Progress…</span>
+              </>
+            ) : (
+              <>
+                <GitMerge className="h-4 w-4" aria-hidden="true" />
+                <span>Link Guest Progress</span>
+              </>
+            )}
+          </button>
+        </section>
+      </div>
+    </div>
+  );
+}

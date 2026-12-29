@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AccountPage } from './components/AccountPage';
 import { AccusationView } from './components/AccusationView';
+import { AuthPage } from './components/AuthPage';
 import { CaseIntroPage } from './components/CaseIntroPage';
 import { CinematicIntro } from './components/CinematicIntro';
 import { CrimeSceneView } from './components/CrimeSceneView';
@@ -16,6 +18,7 @@ import { TopBar } from './components/TopBar';
 import { WorkspacePage } from './components/WorkspacePage';
 import { ApiClientError, gameApi } from './lib/api';
 import { audioEngine } from './lib/audio';
+import { authApi, type AuthSessionResponse, type MigrateGuestResponse } from './lib/authApi';
 import {
   loadPreferences,
   recordCompletedCase,
@@ -34,6 +37,7 @@ import {
 } from './lib/router';
 import type {
   AccusationRationale,
+  AuthStatus,
   CampaignCaseSummary,
   CaseId,
   DetectiveToolId,
@@ -41,6 +45,7 @@ import type {
   EvidenceItem,
   InterrogationMessage,
   InvestigationStateSnapshot,
+  PublicAccount,
   PublicCaseInfo,
   PublicPlayerProfile,
   PublicStatement,
@@ -53,12 +58,43 @@ import type {
   WitnessId,
 } from './types/game';
 
+// Strictly non-secret boolean UX hint to distinguish an expired cookie from a brand-new guest.
+const WAS_SIGNED_IN_KEY = 'un_was_signed_in';
+
+function readWasSignedInFlag(): boolean {
+  try {
+    return window.localStorage.getItem(WAS_SIGNED_IN_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function setWasSignedInFlag(): void {
+  try {
+    window.localStorage.setItem(WAS_SIGNED_IN_KEY, '1');
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function clearWasSignedInFlag(): void {
+  try {
+    window.localStorage.removeItem(WAS_SIGNED_IN_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export default function App() {
   const initialPrefs = loadPreferences();
+  const initialPrefsRef = useRef(initialPrefs);
   const initialParsedRef = useRef(
     typeof window !== 'undefined' ? parseHash(window.location.hash) : parseHash(''),
   );
   const resumeCancelledRef = useRef(false);
+  const userNavigatedRef = useRef(false);
+  const pendingAuthRedirectRef = useRef<'account' | 'hq' | null>(null);
+  const lastKnownAccountIdRef = useRef<string | null>(null);
   const [preferences, setPreferences] = useState<StoredPreferences>(initialPrefs);
   const [screen, setScreen] = useState<Screen>(() => {
     const parsed = initialParsedRef.current;
@@ -71,10 +107,19 @@ export default function App() {
       return 'cinematic';
     }
     if (parsed.route.screen === 'landing') return 'landing';
+    if (parsed.route.screen === 'login') return 'login';
+    if (parsed.route.screen === 'register') return 'register';
+    if (parsed.route.screen === 'account') return 'account';
     return 'hq';
   });
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [aiConfigured, setAiConfigured] = useState<boolean | null>(null);
+
+  const [authStatus, setAuthStatus] = useState<AuthStatus>('loading');
+  const [account, setAccount] = useState<PublicAccount | null>(null);
+  const [authNotice, setAuthNotice] = useState<{ tone: 'error' | 'info'; message: string } | null>(
+    null,
+  );
 
   const [campaignCases, setCampaignCases] = useState<CampaignCaseSummary[]>([]);
   const [profile, setProfile] = useState<PublicPlayerProfile | null>(null);
@@ -127,6 +172,7 @@ export default function App() {
 
   const routeStateRef = useRef({
     preferences,
+    authStatus,
     sessionId,
     activeCaseId,
     caseInfo,
@@ -138,6 +184,7 @@ export default function App() {
   });
   routeStateRef.current = {
     preferences,
+    authStatus,
     sessionId,
     activeCaseId,
     caseInfo,
@@ -159,6 +206,7 @@ export default function App() {
         scrollTop?: boolean;
       },
     ) => {
+      userNavigatedRef.current = true;
       const targetCaseId = opts?.caseId ?? routeStateRef.current.activeCaseId;
       const targetWitnessId = opts?.witnessId ?? routeStateRef.current.activeWitnessId;
       const targetEvidenceId = opts?.evidenceId ?? routeStateRef.current.activeEvidenceId;
@@ -177,6 +225,35 @@ export default function App() {
     [],
   );
 
+  const clearActiveInvestigationState = useCallback(() => {
+    resumeCancelledRef.current = true;
+    try {
+      window.sessionStorage.removeItem('un_active_session_id');
+    } catch {
+      // ignore storage errors
+    }
+    setSessionId(null);
+    setActiveCaseId('case_0427');
+    setCaseInfo(null);
+    setStatements([]);
+    setEvidence([]);
+    setInspectedEvidenceIds([]);
+    setDiscoveredHotspotIds([]);
+    setInvestigationState(null);
+    setActiveEvidenceId('');
+    setActiveWitnessId('');
+    setInterrogationHistory({});
+    setFlaggedLieIds([]);
+    setRationales({});
+    setGeneralNote('');
+    setRevealedHints([]);
+    setScannerUsed(false);
+    setScannerLinks([]);
+    setScore(null);
+    setReveal(null);
+    setNewlyUnlockedCaseIds([]);
+  }, []);
+
   const refreshCampaign = useCallback(async () => {
     try {
       const res = await gameApi.getCases();
@@ -186,6 +263,103 @@ export default function App() {
       // non-blocking
     }
   }, []);
+
+  const applyResumePayload = useCallback(
+    (
+      res: Awaited<ReturnType<typeof gameApi.resumeSession>>,
+      storedSessionId: string,
+      opts?: { applyRoute?: boolean; routeParsed?: ReturnType<typeof parseHash>; authStatus?: AuthStatus },
+    ) => {
+      const fallbackWitnessId = res.caseInfo.witnesses[0]?.id ?? '';
+      const fallbackEvidenceId = res.evidence[0]?.id ?? '';
+
+      setSessionId(storedSessionId);
+      setActiveCaseId(res.caseId);
+      setCaseInfo(res.caseInfo);
+      setStatements(res.statements);
+      setEvidence(res.evidence);
+      setInspectedEvidenceIds(res.inspectedEvidenceIds);
+      setInterrogationHistory(res.interrogationHistory);
+      setRevealedHints(res.revealedHints);
+      setScannerUsed(res.scannerUsed);
+      setScannerLinks(res.scannerLinks);
+      setFlaggedLieIds(res.submittedLieIds);
+      setRationales(res.submittedRationales);
+      setGeneralNote(res.generalNote);
+      setScore(res.score);
+      setReveal(res.reveal);
+      setInvestigationState(res.investigationState ?? null);
+      setDiscoveredHotspotIds(res.investigationState?.inspectedHotspotIds ?? []);
+      setProfile(res.profile);
+      setAiConfigured(res.aiConfigured);
+      if (res.aiNotice) {
+        setInfoNotice(res.aiNotice);
+      }
+
+      if (!opts?.applyRoute || !opts.routeParsed) {
+        setActiveWitnessId(fallbackWitnessId);
+        setActiveEvidenceId(fallbackEvidenceId);
+        return;
+      }
+
+      const initialParsed = opts.routeParsed;
+      const effectiveAuthStatus = opts.authStatus ?? routeStateRef.current.authStatus;
+
+      if (isCaseRoute(initialParsed.route)) {
+        const resolved = resolveGuardedRoute({
+          route: initialParsed.route,
+          routeValid: initialParsed.valid,
+          preferences: routeStateRef.current.preferences,
+          authStatus: effectiveAuthStatus,
+          hasActiveSession: true,
+          activeCaseId: res.caseId,
+          caseInfo: res.caseInfo,
+          evidence: res.evidence,
+          hasScore: Boolean(res.score),
+          hasReveal: Boolean(res.reveal),
+          activeWitnessId: fallbackWitnessId,
+          activeEvidenceId: fallbackEvidenceId,
+        });
+        setActiveWitnessId(resolved.witnessId ?? fallbackWitnessId);
+        setActiveEvidenceId(resolved.evidenceId ?? fallbackEvidenceId);
+        setScreen(resolved.screen);
+        applyHash(resolved.canonicalHash, 'replace');
+      } else if (
+        initialParsed.route.screen === 'cinematic' &&
+        initialParsed.route.isRootEmpty
+      ) {
+        const landingScreen: Screen =
+          res.phase === 'revealed' && res.reveal ? 'results' : 'workspace';
+        setActiveWitnessId(fallbackWitnessId);
+        setActiveEvidenceId(fallbackEvidenceId);
+        setScreen(landingScreen);
+        applyHash(
+          buildHashForScreen({ screen: landingScreen, caseId: res.caseId }),
+          'replace',
+        );
+      } else {
+        const resolved = resolveGuardedRoute({
+          route: initialParsed.route,
+          routeValid: initialParsed.valid,
+          preferences: routeStateRef.current.preferences,
+          authStatus: effectiveAuthStatus,
+          hasActiveSession: true,
+          activeCaseId: res.caseId,
+          caseInfo: res.caseInfo,
+          evidence: res.evidence,
+          hasScore: Boolean(res.score),
+          hasReveal: Boolean(res.reveal),
+          activeWitnessId: fallbackWitnessId,
+          activeEvidenceId: fallbackEvidenceId,
+        });
+        setActiveWitnessId(fallbackWitnessId);
+        setActiveEvidenceId(fallbackEvidenceId);
+        setScreen(resolved.screen);
+        applyHash(resolved.canonicalHash, 'replace');
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     let active = true;
@@ -198,111 +372,96 @@ export default function App() {
         if (active) setAiConfigured(false);
       });
 
-    gameApi
-      .getCases()
-      .then((res) => {
-        if (!active) return;
-        setCampaignCases(res.cases);
-        setProfile(res.profile);
-      })
-      .catch(() => {
-        // non-blocking
-      });
-
-    let storedSessionId: string | null = null;
-    try {
-      storedSessionId = window.sessionStorage.getItem('un_active_session_id');
-    } catch {
-      storedSessionId = null;
-    }
-
     const initialParsed = initialParsedRef.current;
 
-    if (storedSessionId) {
+    const boot = async () => {
+      // 1. Resolve authentication status BEFORE authenticated campaign/session requests.
+      let resolvedAuthStatus: AuthStatus = 'guest';
+      try {
+        const me = await authApi.getMe();
+        if (!active) return;
+        resolvedAuthStatus = 'authenticated';
+        lastKnownAccountIdRef.current = me.account.id;
+        setAccount(me.account);
+        setProfile(me.profile);
+        setAuthStatus('authenticated');
+        setWasSignedInFlag();
+      } catch (err) {
+        if (!active) return;
+        const status = err instanceof ApiClientError ? err.status : 0;
+        if (status === 401) {
+          // 401 from GET /api/auth/me is a normal guest state (or expired prior session).
+          // Do NOT erase active investigation state here; resumeSession owns that decision.
+          const wasSignedIn = readWasSignedInFlag();
+          clearWasSignedInFlag();
+          lastKnownAccountIdRef.current = null;
+          setAccount(null);
+          resolvedAuthStatus = wasSignedIn ? 'expired' : 'guest';
+          setAuthStatus(resolvedAuthStatus);
+          if (wasSignedIn) {
+            setAuthNotice({
+              tone: 'info',
+              message:
+                'Your previous session expired. Sign in again to restore your dossier, or continue as a guest.',
+            });
+          }
+        } else {
+          // Temporary network/429/5xx failure: never treat as expired auth or clear storage.
+          resolvedAuthStatus = 'error';
+          setAuthStatus('error');
+          setErrorNotice(
+            'Unable to verify your account status right now. Your progress is safe—please refresh in a moment.',
+          );
+        }
+      }
+
+      if (!active) return;
+
+      // 2. Apply auth route guards if the user has not manually navigated during boot.
+      if (!userNavigatedRef.current) {
+        if (initialParsed.route.screen === 'account' && resolvedAuthStatus !== 'authenticated') {
+          pendingAuthRedirectRef.current = 'account';
+          setScreen('login');
+          applyHash('#/login', 'replace');
+        } else if (
+          (initialParsed.route.screen === 'login' || initialParsed.route.screen === 'register') &&
+          resolvedAuthStatus === 'authenticated'
+        ) {
+          setScreen('account');
+          applyHash('#/account', 'replace');
+        }
+      }
+
+      // 3. Load campaign dossiers (non-blocking).
       gameApi
-        .resumeSession(storedSessionId)
+        .getCases()
         .then((res) => {
-          if (!active || resumeCancelledRef.current) return;
-
-          const fallbackWitnessId = res.caseInfo.witnesses[0]?.id ?? '';
-          const fallbackEvidenceId = res.evidence[0]?.id ?? '';
-
-          setSessionId(storedSessionId);
-          setActiveCaseId(res.caseId);
-          setCaseInfo(res.caseInfo);
-          setStatements(res.statements);
-          setEvidence(res.evidence);
-          setInspectedEvidenceIds(res.inspectedEvidenceIds);
-          setInterrogationHistory(res.interrogationHistory);
-          setRevealedHints(res.revealedHints);
-          setScannerUsed(res.scannerUsed);
-          setScannerLinks(res.scannerLinks);
-          setFlaggedLieIds(res.submittedLieIds);
-          setRationales(res.submittedRationales);
-          setGeneralNote(res.generalNote);
-          setScore(res.score);
-          setReveal(res.reveal);
-          setInvestigationState(res.investigationState ?? null);
-          setDiscoveredHotspotIds(res.investigationState?.inspectedHotspotIds ?? []);
+          if (!active) return;
+          setCampaignCases(res.cases);
           setProfile(res.profile);
-          setAiConfigured(res.aiConfigured);
-          if (res.aiNotice) {
-            setInfoNotice(res.aiNotice);
-          }
-
-          if (isCaseRoute(initialParsed.route)) {
-            const resolved = resolveGuardedRoute({
-              route: initialParsed.route,
-              routeValid: initialParsed.valid,
-              preferences: routeStateRef.current.preferences,
-              hasActiveSession: true,
-              activeCaseId: res.caseId,
-              caseInfo: res.caseInfo,
-              evidence: res.evidence,
-              hasScore: Boolean(res.score),
-              hasReveal: Boolean(res.reveal),
-              activeWitnessId: fallbackWitnessId,
-              activeEvidenceId: fallbackEvidenceId,
-            });
-            setActiveWitnessId(resolved.witnessId ?? fallbackWitnessId);
-            setActiveEvidenceId(resolved.evidenceId ?? fallbackEvidenceId);
-            setScreen(resolved.screen);
-            applyHash(resolved.canonicalHash, 'replace');
-          } else if (
-            initialParsed.route.screen === 'cinematic' &&
-            initialParsed.route.isRootEmpty
-          ) {
-            const landingScreen: Screen =
-              res.phase === 'revealed' && res.reveal ? 'results' : 'workspace';
-            setActiveWitnessId(fallbackWitnessId);
-            setActiveEvidenceId(fallbackEvidenceId);
-            setScreen(landingScreen);
-            applyHash(
-              buildHashForScreen({ screen: landingScreen, caseId: res.caseId }),
-              'replace',
-            );
-          } else {
-            // Explicit non-case hash (#/hq, #/classic, #/intro) or reserved auth route.
-            const resolved = resolveGuardedRoute({
-              route: initialParsed.route,
-              routeValid: initialParsed.valid,
-              preferences: routeStateRef.current.preferences,
-              hasActiveSession: true,
-              activeCaseId: res.caseId,
-              caseInfo: res.caseInfo,
-              evidence: res.evidence,
-              hasScore: Boolean(res.score),
-              hasReveal: Boolean(res.reveal),
-              activeWitnessId: fallbackWitnessId,
-              activeEvidenceId: fallbackEvidenceId,
-            });
-            setActiveWitnessId(fallbackWitnessId);
-            setActiveEvidenceId(fallbackEvidenceId);
-            setScreen(resolved.screen);
-            applyHash(resolved.canonicalHash, 'replace');
-          }
         })
-        .catch((err: unknown) => {
+        .catch(() => {
+          // non-blocking
+        });
+
+      // 4. Restore active investigation session durably if a tab token is present.
+      let storedSessionId: string | null = null;
+      try {
+        storedSessionId = window.sessionStorage.getItem('un_active_session_id');
+      } catch {
+        storedSessionId = null;
+      }
+
+      if (storedSessionId) {
+        try {
+          const res = await gameApi.resumeSession(storedSessionId);
+          if (!active || resumeCancelledRef.current) return;
+          applyResumePayload(res, storedSessionId, {
+            applyRoute: !userNavigatedRef.current,
+            routeParsed: initialParsed,
+            authStatus: resolvedAuthStatus,
+          });
+        } catch (err) {
           if (!active || resumeCancelledRef.current) return;
           const status = err instanceof ApiClientError ? err.status : 0;
           if (shouldClearSessionOnResumeError(status)) {
@@ -312,7 +471,7 @@ export default function App() {
               // ignore storage errors
             }
             setSessionId(null);
-            if (isCaseRoute(initialParsed.route) || !initialParsed.valid) {
+            if (!userNavigatedRef.current && (isCaseRoute(initialParsed.route) || !initialParsed.valid)) {
               setScreen('hq');
               applyHash('#/hq', 'replace');
             }
@@ -321,33 +480,40 @@ export default function App() {
             setErrorNotice(
               'Unable to resume your active case right now. Your progress is safe—please refresh in a moment.',
             );
-            if (isCaseRoute(initialParsed.route)) {
+            if (!userNavigatedRef.current && isCaseRoute(initialParsed.route)) {
               setScreen('hq');
             }
           }
-        });
-    } else if (
-      isCaseRoute(initialParsed.route) ||
-      initialParsed.route.screen === 'login' ||
-      initialParsed.route.screen === 'account' ||
-      !initialParsed.valid
-    ) {
-      // Never auto-start a case from an arbitrary deep link.
-      setScreen('hq');
-      applyHash('#/hq', 'replace');
-    } else if (initialParsed.route.screen === 'cinematic' && initialParsed.route.isRootEmpty) {
-      const initialScreen: Screen =
-        initialPrefs.hasCompletedMainIntro || initialPrefs.skipIntroOnReturn ? 'hq' : 'cinematic';
-      applyHash(buildHashForScreen({ screen: initialScreen }), 'replace');
-    }
+        }
+      } else if (!userNavigatedRef.current) {
+        if (isCaseRoute(initialParsed.route) || !initialParsed.valid) {
+          // Never auto-start a case from an arbitrary deep link.
+          setScreen('hq');
+          applyHash('#/hq', 'replace');
+        } else if (
+          initialParsed.route.screen === 'cinematic' &&
+          initialParsed.route.isRootEmpty
+        ) {
+          const initialScreen: Screen =
+            initialPrefsRef.current.hasCompletedMainIntro ||
+            initialPrefsRef.current.skipIntroOnReturn
+              ? 'hq'
+              : 'cinematic';
+          applyHash(buildHashForScreen({ screen: initialScreen }), 'replace');
+        }
+      }
+    };
+
+    void boot();
 
     return () => {
       active = false;
     };
-  }, []);
+  }, [applyResumePayload]);
 
   useEffect(() => {
     const onHashChange = () => {
+      userNavigatedRef.current = true;
       const parsed = parseHash(window.location.hash);
       const current = routeStateRef.current;
 
@@ -359,6 +525,7 @@ export default function App() {
         route: parsed.route,
         routeValid: parsed.valid,
         preferences: current.preferences,
+        authStatus: current.authStatus,
         hasActiveSession: Boolean(current.sessionId && current.caseInfo),
         activeCaseId: current.caseInfo ? current.activeCaseId : null,
         caseInfo: current.caseInfo,
@@ -369,6 +536,12 @@ export default function App() {
         activeEvidenceId: current.activeEvidenceId,
       });
 
+      if (resolved.reason === 'auth_required') {
+        pendingAuthRedirectRef.current = 'account';
+        if (current.authStatus === 'guest') {
+          setAuthNotice(null);
+        }
+      }
       if (resolved.witnessId) {
         setActiveWitnessId(resolved.witnessId);
       }
@@ -873,6 +1046,128 @@ export default function App() {
     }
   }, [activeCaseId, sessionId, isRevealing, refreshCampaign, syncScreenAndHash]);
 
+  const handleAuthSuccess = useCallback(
+    (response: AuthSessionResponse, mode: 'login' | 'register') => {
+      const previousAccountId = lastKnownAccountIdRef.current;
+      const switchedAccounts = Boolean(previousAccountId && previousAccountId !== response.account.id);
+      const reboundActiveSession =
+        !switchedAccounts &&
+        Boolean(
+          response.migration.migrated &&
+            response.migration.reboundSessionsCount > 0 &&
+            sessionId,
+        );
+
+      lastKnownAccountIdRef.current = response.account.id;
+      setAccount(response.account);
+      setProfile(response.profile);
+      setAuthStatus('authenticated');
+      setWasSignedInFlag();
+      setErrorNotice(null);
+
+      if (response.migration.status === 'migrated' && response.migration.summary) {
+        const s = response.migration.summary;
+        setAuthNotice({
+          tone: 'info',
+          message: `Guest progress merged (${s.xpBefore} → ${s.xpAfter} XP, ${s.casesMerged} case record(s), ${response.migration.reboundSessionsCount} active case(s) transferred).`,
+        });
+      } else if (response.migration.status === 'already_linked') {
+        setAuthNotice({
+          tone: 'info',
+          message: 'Signed in. Your guest progress was already linked to this account.',
+        });
+      } else if (response.migration.status === 'no_guest_data') {
+        setAuthNotice({
+          tone: 'info',
+          message:
+            mode === 'register'
+              ? 'Account created. No unlinked guest progress was found in this browser.'
+              : 'Signed in. No unlinked guest progress was found in this browser.',
+        });
+      } else if (response.migration.status === 'failed') {
+        setAuthNotice({
+          tone: 'error',
+          message:
+            response.migration.message ??
+            'Your account is signed in, but guest progress could not be linked.',
+        });
+      } else {
+        setAuthNotice(null);
+      }
+
+      if (!reboundActiveSession) {
+        clearActiveInvestigationState();
+      } else if (sessionId) {
+        void gameApi
+          .resumeSession(sessionId)
+          .then((res) => applyResumePayload(res, sessionId, { applyRoute: false }))
+          .catch(() => {
+            // Leave session token intact on transient error; user can resume manually.
+          });
+      }
+
+      void refreshCampaign();
+
+      // Safe internal post-login redirect only; never auto-start a case.
+      const safeTarget =
+        pendingAuthRedirectRef.current === 'hq' || pendingAuthRedirectRef.current === 'account'
+          ? pendingAuthRedirectRef.current
+          : 'account';
+      pendingAuthRedirectRef.current = null;
+      syncScreenAndHash(safeTarget, { mode: 'replace' });
+    },
+    [applyResumePayload, clearActiveInvestigationState, refreshCampaign, sessionId, syncScreenAndHash],
+  );
+
+  const handleAccountUpdated = useCallback((updatedAccount: PublicAccount) => {
+    setAccount(updatedAccount);
+  }, []);
+
+  const handleMigrationComplete = useCallback(
+    (result: MigrateGuestResponse) => {
+      setProfile(result.profile);
+      void refreshCampaign();
+      if (result.migrated && result.reboundSessionsCount > 0 && sessionId) {
+        void gameApi
+          .resumeSession(sessionId)
+          .then((res) => applyResumePayload(res, sessionId, { applyRoute: false }))
+          .catch(() => {
+            // Preserve rebound session handle on transient errors.
+          });
+      }
+    },
+    [applyResumePayload, refreshCampaign, sessionId],
+  );
+
+  const handleLoggedOut = useCallback(() => {
+    clearWasSignedInFlag();
+    lastKnownAccountIdRef.current = null;
+    pendingAuthRedirectRef.current = null;
+    setAccount(null);
+    setAuthStatus('guest');
+    clearActiveInvestigationState();
+    setAuthNotice({
+      tone: 'info',
+      message: 'Signed out. You can continue playing in guest mode anytime.',
+    });
+    void refreshCampaign();
+    syncScreenAndHash('hq', { mode: 'replace' });
+  }, [clearActiveInvestigationState, refreshCampaign, syncScreenAndHash]);
+
+  const handleAuthExpired = useCallback(() => {
+    clearWasSignedInFlag();
+    lastKnownAccountIdRef.current = null;
+    pendingAuthRedirectRef.current = 'account';
+    setAccount(null);
+    setAuthStatus('expired');
+    // Preserve active investigation state — a 401 from an auth endpoint must not wipe it.
+    setAuthNotice({
+      tone: 'info',
+      message: 'Your session expired. Sign in again to restore your dossier, or continue as a guest.',
+    });
+    syncScreenAndHash('login', { mode: 'replace' });
+  }, [syncScreenAndHash]);
+
   const handleNavigate = useCallback(
     (target: Screen) => {
       if (target === 'hq') {
@@ -886,6 +1181,30 @@ export default function App() {
         resumeCancelledRef.current = true;
         setErrorNotice(null);
         syncScreenAndHash(target);
+        return;
+      }
+      if (target === 'account') {
+        resumeCancelledRef.current = true;
+        setErrorNotice(null);
+        if (authStatus === 'authenticated' || authStatus === 'loading') {
+          syncScreenAndHash('account');
+        } else {
+          pendingAuthRedirectRef.current = 'account';
+          if (authStatus === 'guest') {
+            setAuthNotice(null);
+          }
+          syncScreenAndHash('login');
+        }
+        return;
+      }
+      if (target === 'login' || target === 'register') {
+        resumeCancelledRef.current = true;
+        setErrorNotice(null);
+        if (authStatus === 'authenticated') {
+          syncScreenAndHash('account');
+        } else {
+          syncScreenAndHash(target);
+        }
         return;
       }
       if (!sessionId || !caseInfo) {
@@ -919,6 +1238,7 @@ export default function App() {
     [
       activeCaseId,
       activeWitnessId,
+      authStatus,
       caseInfo,
       sessionId,
       reveal,
@@ -955,6 +1275,8 @@ export default function App() {
         screen={screen}
         hasActiveSession={Boolean(sessionId && caseInfo)}
         hasResults={Boolean(reveal || score)}
+        authStatus={authStatus}
+        account={account}
         onNavigate={handleNavigate}
         onOpenSettings={() => setSettingsOpen(true)}
         onStartNew={() => void handleStartCase('case_0427')}
@@ -962,7 +1284,14 @@ export default function App() {
       />
 
       <main className="flex-1">
-        {(errorNotice || (screen !== 'landing' && screen !== 'hq' && infoNotice)) && (
+        {(errorNotice ||
+          (screen === 'hq' && authNotice) ||
+          (screen !== 'landing' &&
+            screen !== 'hq' &&
+            screen !== 'login' &&
+            screen !== 'register' &&
+            screen !== 'account' &&
+            infoNotice)) && (
           <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6 lg:px-8">
             {errorNotice && (
               <NoticeBanner
@@ -971,14 +1300,72 @@ export default function App() {
                 onDismiss={() => setErrorNotice(null)}
               />
             )}
-            {screen !== 'landing' && screen !== 'hq' && infoNotice && (
+            {screen === 'hq' && authNotice && (
               <NoticeBanner
-                tone="info"
-                message={infoNotice}
-                onDismiss={() => setInfoNotice(null)}
+                tone={authNotice.tone}
+                message={authNotice.message}
+                onDismiss={() => setAuthNotice(null)}
               />
             )}
+            {screen !== 'landing' &&
+              screen !== 'hq' &&
+              screen !== 'login' &&
+              screen !== 'register' &&
+              screen !== 'account' &&
+              infoNotice && (
+                <NoticeBanner
+                  tone="info"
+                  message={infoNotice}
+                  onDismiss={() => setInfoNotice(null)}
+                />
+              )}
           </div>
+        )}
+
+        {(screen === 'login' || screen === 'register') && (
+          <AuthPage
+            mode={screen}
+            authStatus={authStatus}
+            initialNotice={authNotice}
+            reducedMotion={preferences.reducedMotionOverride}
+            onSwitchMode={(nextMode) => {
+              setAuthNotice(null);
+              syncScreenAndHash(nextMode);
+            }}
+            onAuthSuccess={handleAuthSuccess}
+            onContinueAsGuest={() => {
+              pendingAuthRedirectRef.current = null;
+              setAuthNotice(null);
+              handleNavigate('hq');
+            }}
+          />
+        )}
+
+        {screen === 'account' && (
+          <AccountPage
+            authStatus={authStatus}
+            account={account}
+            profile={profile}
+            hasActiveSession={Boolean(sessionId && caseInfo)}
+            externalNotice={authNotice}
+            reducedMotion={preferences.reducedMotionOverride}
+            onAccountUpdated={handleAccountUpdated}
+            onMigrationComplete={handleMigrationComplete}
+            onLoggedOut={handleLoggedOut}
+            onAuthExpired={handleAuthExpired}
+            onReturnToHq={() => {
+              setAuthNotice(null);
+              handleNavigate('hq');
+            }}
+            onContinueSession={
+              sessionId && caseInfo
+                ? () => {
+                    setAuthNotice(null);
+                    syncScreenAndHash('workspace', { caseId: activeCaseId });
+                  }
+                : undefined
+            }
+          />
         )}
 
         {screen === 'hq' && (

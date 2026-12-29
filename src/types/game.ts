@@ -56,6 +56,9 @@ export type Screen =
   | 'cinematic'
   | 'hq'
   | 'landing'
+  | 'login'
+  | 'register'
+  | 'account'
   | 'intro'
   | 'workspace'
   | 'scene'
@@ -484,4 +487,51 @@ export interface CompletedCaseSummary {
   liesIdentified: number;
   rankTitle: string;
   completedAt: string;
+}
+
+export type AuthIdentityProvider = 'local' | 'firebase_google';
+export type AccountRole = 'player' | 'admin';
+export type AccountStatus = 'active' | 'disabled';
+export type AuthStatus = 'loading' | 'guest' | 'authenticated' | 'expired' | 'error';
+
+export interface PublicAccount {
+  id: string;
+  email: string;
+  username: string | null;
+  displayName: string;
+  photoUrl: string | null;
+  role: AccountRole;
+  status: AccountStatus;
+  emailVerified: boolean;
+  providers: AuthIdentityProvider[];
+  lastLoginAt: string | null;
+  createdAt: string;
+}
+
+export interface GuestMigrationSummary {
+  xpBefore: number;
+  xpAfter: number;
+  casesMerged: number;
+  achievementsAdded: number;
+  cluesAdvanced: number;
+  puzzlesMerged: number;
+  reboundSessionsCount: number;
+}
+
+export type GuestMigrationStatus =
+  | 'skipped'
+  | 'migrated'
+  | 'already_linked'
+  | 'no_guest_data'
+  | 'failed';
+
+export interface GuestMigrationState {
+  attempted: boolean;
+  status: GuestMigrationStatus;
+  migrated: boolean;
+  alreadyLinked: boolean;
+  reboundSessionsCount: number;
+  summary: GuestMigrationSummary | null;
+  errorCode?: 'GUEST_ALREADY_LINKED' | 'MIGRATION_FAILED' | null;
+  message?: string | null;
 }

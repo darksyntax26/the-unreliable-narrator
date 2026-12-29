@@ -1,4 +1,12 @@
-import type { CaseId, EvidenceId, EvidenceItem, PublicCaseInfo, Screen, WitnessId } from '../types/game';
+import type {
+  AuthStatus,
+  CaseId,
+  EvidenceId,
+  EvidenceItem,
+  PublicCaseInfo,
+  Screen,
+  WitnessId,
+} from '../types/game';
 
 export type CaseScreen =
   | 'intro'
@@ -15,8 +23,9 @@ export type RouteDescriptor =
   | { screen: 'cinematic'; isRootEmpty?: boolean }
   | { screen: 'hq' }
   | { screen: 'landing' }
-  | { screen: 'login'; reserved: true }
-  | { screen: 'account'; reserved: true }
+  | { screen: 'login' }
+  | { screen: 'register' }
+  | { screen: 'account' }
   | {
       screen: 'intro' | 'workspace' | 'scene' | 'board' | 'timeline' | 'accusation' | 'results';
       caseId: CaseId;
@@ -32,7 +41,8 @@ export interface ParsedHashResult {
 
 export type RouteRedirectReason =
   | 'root_preference'
-  | 'reserved_auth_route'
+  | 'auth_required'
+  | 'already_authenticated'
   | 'no_session'
   | 'case_mismatch'
   | 'missing_scene'
@@ -46,6 +56,7 @@ export interface RouteGuardInput {
   route: RouteDescriptor;
   routeValid: boolean;
   preferences: { hasCompletedMainIntro: boolean; skipIntroOnReturn: boolean };
+  authStatus?: AuthStatus;
   hasActiveSession: boolean;
   activeCaseId: CaseId | null;
   caseInfo: PublicCaseInfo | null;
@@ -112,6 +123,8 @@ export function formatHash(route: RouteDescriptor): string {
       return '#/classic';
     case 'login':
       return '#/login';
+    case 'register':
+      return '#/register';
     case 'account':
       return '#/account';
     case 'interrogation': {
@@ -137,6 +150,9 @@ export function buildHashForScreen(params: {
   if (screen === 'cinematic') return formatHash({ screen: 'cinematic' });
   if (screen === 'hq') return formatHash({ screen: 'hq' });
   if (screen === 'landing') return formatHash({ screen: 'landing' });
+  if (screen === 'login') return formatHash({ screen: 'login' });
+  if (screen === 'register') return formatHash({ screen: 'register' });
+  if (screen === 'account') return formatHash({ screen: 'account' });
   if (!caseId || !isValidRouteCaseId(caseId)) return formatHash({ screen: 'hq' });
 
   if (screen === 'interrogation') {
@@ -196,10 +212,13 @@ export function parseHash(rawHash: string): ParsedHashResult {
       return { route: { screen: 'landing' }, valid: true, normalizedHash: '#/classic' };
     }
     if (seg === 'login') {
-      return { route: { screen: 'login', reserved: true }, valid: true, normalizedHash: '#/login' };
+      return { route: { screen: 'login' }, valid: true, normalizedHash: '#/login' };
+    }
+    if (seg === 'register') {
+      return { route: { screen: 'register' }, valid: true, normalizedHash: '#/register' };
     }
     if (seg === 'account') {
-      return { route: { screen: 'account', reserved: true }, valid: true, normalizedHash: '#/account' };
+      return { route: { screen: 'account' }, valid: true, normalizedHash: '#/account' };
     }
     return { route: { screen: 'hq' }, valid: false, normalizedHash: '#/hq' };
   }
@@ -268,6 +287,7 @@ export function resolveGuardedRoute(input: RouteGuardInput): GuardedRouteResolut
     route,
     routeValid,
     preferences,
+    authStatus = 'guest',
     hasActiveSession,
     activeCaseId,
     caseInfo,
@@ -278,13 +298,37 @@ export function resolveGuardedRoute(input: RouteGuardInput): GuardedRouteResolut
     activeEvidenceId,
   } = input;
 
-  // Reserved auth routes stay cleanly routed to HQ without fake auth screens.
-  if (route.screen === 'login' || route.screen === 'account') {
+  // Protected account route: keep loading state stable; redirect non-authenticated users to login.
+  if (route.screen === 'account') {
+    if (authStatus === 'loading' || authStatus === 'authenticated') {
+      return {
+        screen: 'account',
+        canonicalHash: '#/account',
+        redirected: false,
+      };
+    }
     return {
-      screen: 'hq',
-      canonicalHash: '#/hq',
+      screen: 'login',
+      canonicalHash: '#/login',
       redirected: true,
-      reason: 'reserved_auth_route',
+      reason: 'auth_required',
+    };
+  }
+
+  // Auth entry routes redirect already-authenticated users to their account dossier.
+  if (route.screen === 'login' || route.screen === 'register') {
+    if (authStatus === 'authenticated') {
+      return {
+        screen: 'account',
+        canonicalHash: '#/account',
+        redirected: true,
+        reason: 'already_authenticated',
+      };
+    }
+    return {
+      screen: route.screen,
+      canonicalHash: formatHash(route),
+      redirected: false,
     };
   }
 
