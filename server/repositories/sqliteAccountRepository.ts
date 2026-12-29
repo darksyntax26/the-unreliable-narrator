@@ -17,6 +17,7 @@ import {
   AccountNotFoundError,
   DuplicateEmailError,
   DuplicateIdentityError,
+  DuplicateUsernameError,
   GuestAlreadyLinkedError,
   LastAdminProtectionError,
   type AccountRecord,
@@ -28,6 +29,7 @@ import {
   type CreateLocalAccountInput,
   type GuestLinkResult,
   type ProvisionAdminInput,
+  type UpdateProfileInput,
   type ValidAuthSessionContext,
 } from './accountRepository.js';
 import type { SqliteProfileRepository } from './sqliteProfileRepository.js';
@@ -36,6 +38,7 @@ interface AccountRow {
   id: string;
   owner_token_hash: string;
   email: string;
+  username: string | null;
   display_name: string;
   photo_url: string | null;
   password_hash: string | null;
@@ -80,6 +83,7 @@ function mapAccountRow(row: AccountRow): AccountRecord {
     id: row.id,
     ownerTokenHash: row.owner_token_hash,
     email: row.email,
+    username: row.username ?? null,
     displayName: row.display_name,
     photoUrl: row.photo_url,
     passwordHash: row.password_hash,
@@ -138,6 +142,11 @@ function createEmptyPlayerProfile(ownerTokenHash: string, nowIso: string): Playe
 function isUniqueConstraintError(err: unknown): boolean {
   const msg = err instanceof Error ? err.message : String(err ?? '');
   return /UNIQUE constraint failed/i.test(msg);
+}
+
+function isUsernameUniqueConstraintError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err ?? '');
+  return /UNIQUE constraint failed.*username/i.test(msg);
 }
 
 /**
@@ -214,6 +223,7 @@ export class SqliteAccountRepository implements AccountRepository {
 
   private createAccountInternalSync(params: {
     email: string;
+    username: string | null;
     displayName: string;
     passwordHash: string;
     photoUrl: string | null;
@@ -233,6 +243,15 @@ export class SqliteAccountRepository implements AccountRepository {
       throw new DuplicateEmailError();
     }
 
+    if (params.username !== null) {
+      const existingUsername = this.db
+        .prepare('SELECT id FROM accounts WHERE username = ?')
+        .get(params.username);
+      if (existingUsername) {
+        throw new DuplicateUsernameError();
+      }
+    }
+
     const accountId = crypto.randomUUID();
     const ownerTokenHash = deriveAccountOwnerTokenHash(accountId);
     const nowIso = new Date().toISOString();
@@ -245,15 +264,16 @@ export class SqliteAccountRepository implements AccountRepository {
       this.db
         .prepare(
           `INSERT INTO accounts (
-            id, owner_token_hash, email, display_name, photo_url, password_hash,
+            id, owner_token_hash, email, username, display_name, photo_url, password_hash,
             role, status, email_verified, failed_login_attempts, locked_until,
             last_login_at, created_at, updated_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, 'active', 0, 0, NULL, NULL, ?, ?)`,
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active', 0, 0, NULL, NULL, ?, ?)`,
         )
         .run(
           accountId,
           ownerTokenHash,
           normalizedEmail,
+          params.username,
           cleanName,
           params.photoUrl,
           params.passwordHash,
@@ -262,6 +282,9 @@ export class SqliteAccountRepository implements AccountRepository {
           nowIso,
         );
     } catch (err) {
+      if (isUsernameUniqueConstraintError(err)) {
+        throw new DuplicateUsernameError();
+      }
       if (isUniqueConstraintError(err)) {
         throw new DuplicateEmailError();
       }
@@ -302,6 +325,7 @@ export class SqliteAccountRepository implements AccountRepository {
       this.runInTransactionSync(() =>
         this.createAccountInternalSync({
           email: input.email,
+          username: input.username ?? null,
           displayName: input.displayName,
           passwordHash: input.passwordHash,
           photoUrl: input.photoUrl ?? null,
@@ -319,6 +343,7 @@ export class SqliteAccountRepository implements AccountRepository {
       this.runInTransactionSync(() =>
         this.createAccountInternalSync({
           email: input.email,
+          username: null,
           displayName: input.displayName,
           passwordHash: input.passwordHash,
           photoUrl: null,
@@ -386,6 +411,74 @@ export class SqliteAccountRepository implements AccountRepository {
           .prepare('SELECT * FROM accounts WHERE id = ?')
           .get(accountId) as unknown as AccountRow;
         return mapAccountRow(row);
+      }),
+    );
+  }
+
+  async updateProfile(accountId: string, input: UpdateProfileInput): Promise<AccountRecord> {
+    return this.profileRepo.runSerializedShared(() =>
+      this.runInTransactionSync(() => {
+        const current = this.db
+          .prepare('SELECT * FROM accounts WHERE id = ?')
+          .get(accountId) as AccountRow | undefined;
+        if (!current) {
+          throw new AccountNotFoundError();
+        }
+
+        const updatedFields: string[] = [];
+        const nextDisplayName =
+          input.displayName !== undefined
+            ? input.displayName.trim().slice(0, 80)
+            : current.display_name;
+        if (input.displayName !== undefined) {
+          updatedFields.push('displayName');
+        }
+
+        const nextUsername =
+          input.username !== undefined ? input.username : (current.username ?? null);
+        if (input.username !== undefined) {
+          if (nextUsername !== null && nextUsername !== current.username) {
+            const collision = this.db
+              .prepare('SELECT id FROM accounts WHERE username = ? AND id != ?')
+              .get(nextUsername, accountId);
+            if (collision) {
+              throw new DuplicateUsernameError();
+            }
+          }
+          updatedFields.push('username');
+        }
+
+        const nextPhotoUrl = input.photoUrl !== undefined ? input.photoUrl : current.photo_url;
+        if (input.photoUrl !== undefined) {
+          updatedFields.push('photoUrl');
+        }
+
+        const nowIso = new Date().toISOString();
+        try {
+          this.db
+            .prepare(
+              'UPDATE accounts SET display_name = ?, username = ?, photo_url = ?, updated_at = ? WHERE id = ?',
+            )
+            .run(nextDisplayName, nextUsername, nextPhotoUrl, nowIso, accountId);
+        } catch (err) {
+          if (isUsernameUniqueConstraintError(err)) {
+            throw new DuplicateUsernameError();
+          }
+          throw err;
+        }
+
+        this.insertAuditSync({
+          actorAccountId: accountId,
+          action: 'profile_updated',
+          targetAccountId: accountId,
+          metadata: { updatedFields: updatedFields.join(',') },
+          createdAt: nowIso,
+        });
+
+        const updated = this.db
+          .prepare('SELECT * FROM accounts WHERE id = ?')
+          .get(accountId) as unknown as AccountRow;
+        return mapAccountRow(updated);
       }),
     );
   }

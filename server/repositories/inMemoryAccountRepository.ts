@@ -14,6 +14,7 @@ import type { PlayerProfile } from '../types.js';
 import {
   AccountNotFoundError,
   DuplicateEmailError,
+  DuplicateUsernameError,
   GuestAlreadyLinkedError,
   LastAdminProtectionError,
   type AccountRecord,
@@ -25,6 +26,7 @@ import {
   type CreateLocalAccountInput,
   type GuestLinkResult,
   type ProvisionAdminInput,
+  type UpdateProfileInput,
   type ValidAuthSessionContext,
 } from './accountRepository.js';
 
@@ -67,6 +69,7 @@ export class InMemoryAccountRepository implements AccountRepository {
   private readonly sessionRepo?: InMemorySessionRepository;
   private readonly accounts = new Map<string, AccountRecord>();
   private readonly emailToId = new Map<string, string>();
+  private readonly usernameToId = new Map<string, string>();
   private readonly identities = new Map<string, string>(); // `${provider}::${subject}` -> accountId
   private readonly sessions = new Map<string, AuthSessionRecord>();
   private readonly linkedGuests = new Map<
@@ -150,6 +153,7 @@ export class InMemoryAccountRepository implements AccountRepository {
 
   private async createInternal(params: {
     email: string;
+    username: string | null;
     displayName: string;
     passwordHash: string;
     photoUrl: string | null;
@@ -160,6 +164,9 @@ export class InMemoryAccountRepository implements AccountRepository {
     const email = normalizeEmail(params.email);
     if (this.emailToId.has(email)) {
       throw new DuplicateEmailError();
+    }
+    if (params.username !== null && this.usernameToId.has(params.username)) {
+      throw new DuplicateUsernameError();
     }
     const id = crypto.randomUUID();
     const ownerTokenHash = deriveAccountOwnerTokenHash(id);
@@ -173,6 +180,7 @@ export class InMemoryAccountRepository implements AccountRepository {
       id,
       ownerTokenHash,
       email,
+      username: params.username,
       displayName: params.displayName.trim().slice(0, 80) || 'Investigator',
       photoUrl: params.photoUrl,
       passwordHash: params.passwordHash,
@@ -188,6 +196,9 @@ export class InMemoryAccountRepository implements AccountRepository {
 
     this.accounts.set(id, record);
     this.emailToId.set(email, id);
+    if (params.username !== null) {
+      this.usernameToId.set(params.username, id);
+    }
     // Stable immutable accountId used as provider_subject (NOT mutable email).
     this.identities.set(this.identityKey('local', id), id);
     this.pushAudit({
@@ -203,6 +214,7 @@ export class InMemoryAccountRepository implements AccountRepository {
     return this.runSerialized(() =>
       this.createInternal({
         email: input.email,
+        username: input.username ?? null,
         displayName: input.displayName,
         passwordHash: input.passwordHash,
         photoUrl: input.photoUrl ?? null,
@@ -217,6 +229,7 @@ export class InMemoryAccountRepository implements AccountRepository {
     return this.runSerialized(() =>
       this.createInternal({
         email: input.email,
+        username: null,
         displayName: input.displayName,
         passwordHash: input.passwordHash,
         photoUrl: null,
@@ -259,6 +272,53 @@ export class InMemoryAccountRepository implements AccountRepository {
       if (!acc) throw new AccountNotFoundError();
       acc.displayName = displayName.trim().slice(0, 80);
       acc.updatedAt = new Date().toISOString();
+      return structuredClone(acc);
+    });
+  }
+
+  async updateProfile(accountId: string, input: UpdateProfileInput): Promise<AccountRecord> {
+    return this.runSerialized(() => {
+      const acc = this.accounts.get(accountId);
+      if (!acc) throw new AccountNotFoundError();
+
+      const updatedFields: string[] = [];
+      if (input.username !== undefined) {
+        const nextUsername = input.username;
+        if (nextUsername !== null) {
+          const existingOwner = this.usernameToId.get(nextUsername);
+          if (existingOwner && existingOwner !== accountId) {
+            throw new DuplicateUsernameError();
+          }
+        }
+        if (acc.username && acc.username !== nextUsername) {
+          this.usernameToId.delete(acc.username);
+        }
+        if (nextUsername !== null) {
+          this.usernameToId.set(nextUsername, accountId);
+        }
+        acc.username = nextUsername;
+        updatedFields.push('username');
+      }
+
+      if (input.displayName !== undefined) {
+        acc.displayName = input.displayName.trim().slice(0, 80);
+        updatedFields.push('displayName');
+      }
+
+      if (input.photoUrl !== undefined) {
+        acc.photoUrl = input.photoUrl;
+        updatedFields.push('photoUrl');
+      }
+
+      const nowIso = new Date().toISOString();
+      acc.updatedAt = nowIso;
+      this.pushAudit({
+        actorAccountId: accountId,
+        action: 'profile_updated',
+        targetAccountId: accountId,
+        metadata: { updatedFields: updatedFields.join(',') },
+        createdAt: nowIso,
+      });
       return structuredClone(acc);
     });
   }
@@ -606,6 +666,7 @@ export class InMemoryAccountRepository implements AccountRepository {
   clear(): void {
     this.accounts.clear();
     this.emailToId.clear();
+    this.usernameToId.clear();
     this.identities.clear();
     this.sessions.clear();
     this.linkedGuests.clear();

@@ -8,6 +8,7 @@ export interface AccountRecord {
   id: string;
   ownerTokenHash: string;
   email: string;
+  username: string | null;
   displayName: string;
   photoUrl: string | null;
   passwordHash: string | null;
@@ -28,6 +29,7 @@ export interface AccountRecord {
 export interface PublicAccount {
   id: string;
   email: string;
+  username: string | null;
   displayName: string;
   photoUrl: string | null;
   role: AccountRole;
@@ -45,6 +47,7 @@ export function toPublicAccount(
   return {
     id: record.id,
     email: record.email,
+    username: record.username,
     displayName: record.displayName,
     photoUrl: record.photoUrl,
     role: record.role,
@@ -85,6 +88,13 @@ export interface CreateLocalAccountInput {
   email: string;
   displayName: string;
   passwordHash: string;
+  username?: string | null;
+  photoUrl?: string | null;
+}
+
+export interface UpdateProfileInput {
+  displayName?: string;
+  username?: string | null;
   photoUrl?: string | null;
 }
 
@@ -107,6 +117,14 @@ export class DuplicateEmailError extends Error {
   constructor(message = 'An account with this email already exists.') {
     super(message);
     this.name = 'DuplicateEmailError';
+  }
+}
+
+export class DuplicateUsernameError extends Error {
+  public readonly code = 'USERNAME_EXISTS';
+  constructor(message = 'That username is already taken.') {
+    super(message);
+    this.name = 'DuplicateUsernameError';
   }
 }
 
@@ -165,6 +183,7 @@ export interface AccountRepository {
   getProvidersForAccount(accountId: string): Promise<AuthIdentityProvider[]>;
 
   updateDisplayName(accountId: string, displayName: string): Promise<AccountRecord>;
+  updateProfile(accountId: string, input: UpdateProfileInput): Promise<AccountRecord>;
   updatePasswordHash(
     accountId: string,
     passwordHash: string,

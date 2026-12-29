@@ -21,14 +21,22 @@ import {
   validatePasswordPolicy,
   verifyPassword,
 } from '../auth/password.js';
+import {
+  validateDisplayName,
+  validatePhotoUrl,
+  validateUsername,
+} from '../auth/profileFields.js';
 import { config } from '../config.js';
 import { getOrCreateProfile, hashPlayerToken, toPublicProfile } from '../game/profileStore.js';
 import { getAuthContext, requireAuth } from '../middleware/authMiddleware.js';
 import { createIpRateLimiter } from '../middleware/rateLimit.js';
 import {
+  AccountNotFoundError,
   DuplicateEmailError,
+  DuplicateUsernameError,
   GuestAlreadyLinkedError,
   toPublicAccount,
+  type UpdateProfileInput,
 } from '../repositories/accountRepository.js';
 
 interface MigrationResponseState {
@@ -61,13 +69,10 @@ const FORBIDDEN_MIGRATION_BODY_KEYS = [
   'status',
 ] as const;
 
+const ALLOWED_PROFILE_UPDATE_KEYS = new Set<string>(['displayName', 'username', 'photoUrl']);
+
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return Boolean(value && typeof value === 'object' && !Array.isArray(value));
-}
-
-function sanitizeDisplayName(raw: unknown): string {
-  if (typeof raw !== 'string') return '';
-  return raw.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 80);
 }
 
 function hashUserAgent(req: Request): string | null {
@@ -216,6 +221,11 @@ export function createAuthRouter(): Router {
     maxRequests: 15,
     label: 'guest migration',
   });
+  const profileUpdateLimiter = createIpRateLimiter({
+    windowMs: window15m,
+    maxRequests: 20,
+    label: 'profile update',
+  });
 
   router.post(
     '/register',
@@ -248,11 +258,20 @@ export function createAuthRouter(): Router {
         return;
       }
 
-      const displayName = sanitizeDisplayName(req.body.displayName);
-      if (!displayName) {
+      const displayCheck = validateDisplayName(req.body.displayName);
+      if (!displayCheck.valid) {
         res.status(400).json({
           error: 'VALIDATION_ERROR',
-          message: 'Display name must be between 1 and 80 characters.',
+          message: displayCheck.reason,
+        });
+        return;
+      }
+
+      const usernameCheck = validateUsername(req.body.username);
+      if (!usernameCheck.valid) {
+        res.status(400).json({
+          error: 'VALIDATION_ERROR',
+          message: usernameCheck.reason,
         });
         return;
       }
@@ -264,7 +283,8 @@ export function createAuthRouter(): Router {
         const passwordHash = await hashPassword(req.body.password as string);
         const created = await accountRepo.createLocalAccount({
           email,
-          displayName,
+          username: usernameCheck.value,
+          displayName: displayCheck.value,
           passwordHash,
         });
 
@@ -295,6 +315,13 @@ export function createAuthRouter(): Router {
           res.status(409).json({
             error: 'EMAIL_EXISTS',
             message: 'An account with this email already exists.',
+          });
+          return;
+        }
+        if (err instanceof DuplicateUsernameError) {
+          res.status(409).json({
+            error: 'USERNAME_EXISTS',
+            message: 'That username is already taken.',
           });
           return;
         }
@@ -540,6 +567,118 @@ export function createAuthRouter(): Router {
       });
     }
   });
+
+  router.patch(
+    '/profile',
+    profileUpdateLimiter,
+    requireSameOriginOnUnsafe,
+    requireAuth,
+    async (req: Request, res: Response) => {
+      const ctx = getAuthContext(req);
+      if (ctx.kind !== 'account') {
+        res.status(401).json({
+          error: 'AUTH_REQUIRED',
+          message: 'Authentication is required to update your profile.',
+        });
+        return;
+      }
+
+      if (!isPlainObject(req.body)) {
+        res.status(400).json({
+          error: 'VALIDATION_ERROR',
+          message: 'Profile update payload must be a JSON object.',
+        });
+        return;
+      }
+
+      const keys = Object.keys(req.body);
+      if (keys.length === 0) {
+        res.status(400).json({
+          error: 'VALIDATION_ERROR',
+          message: 'Provide at least one profile field to update.',
+        });
+        return;
+      }
+
+      for (const key of keys) {
+        if (!ALLOWED_PROFILE_UPDATE_KEYS.has(key)) {
+          res.status(400).json({
+            error: 'VALIDATION_ERROR',
+            message: 'Only displayName, username, and photoUrl can be updated.',
+          });
+          return;
+        }
+      }
+
+      const updates: UpdateProfileInput = {};
+
+      if ('displayName' in req.body) {
+        const displayCheck = validateDisplayName(req.body.displayName);
+        if (!displayCheck.valid) {
+          res.status(400).json({
+            error: 'VALIDATION_ERROR',
+            message: displayCheck.reason,
+          });
+          return;
+        }
+        updates.displayName = displayCheck.value;
+      }
+
+      if ('username' in req.body) {
+        const usernameCheck = validateUsername(req.body.username);
+        if (!usernameCheck.valid) {
+          res.status(400).json({
+            error: 'VALIDATION_ERROR',
+            message: usernameCheck.reason,
+          });
+          return;
+        }
+        updates.username = usernameCheck.value;
+      }
+
+      if ('photoUrl' in req.body) {
+        const photoCheck = validatePhotoUrl(req.body.photoUrl);
+        if (!photoCheck.valid) {
+          res.status(400).json({
+            error: 'VALIDATION_ERROR',
+            message: photoCheck.reason,
+          });
+          return;
+        }
+        updates.photoUrl = photoCheck.value;
+      }
+
+      try {
+        const updated = await getAccountRepository().updateProfile(ctx.account.id, updates);
+        res.status(200).json({
+          account: toPublicAccount(updated, ctx.providers),
+        });
+      } catch (err) {
+        if (err instanceof DuplicateUsernameError) {
+          res.status(409).json({
+            error: 'USERNAME_EXISTS',
+            message: 'That username is already taken.',
+          });
+          return;
+        }
+        if (err instanceof AccountNotFoundError) {
+          res.status(401).json({
+            error: 'AUTH_REQUIRED',
+            message: 'Authentication is required to update your profile.',
+          });
+          return;
+        }
+        console.error(
+          '[PATCH /api/auth/profile] failed:',
+          err instanceof Error ? err.message : 'unknown error',
+        );
+        res.status(500).json({
+          error: 'INTERNAL_ERROR',
+          message: 'Unable to update profile right now.',
+        });
+      }
+    },
+  );
 
   router.post(
     '/migrate-guest',

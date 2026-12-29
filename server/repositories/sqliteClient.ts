@@ -251,4 +251,24 @@ function runSchemaMigrations(db: DatabaseSync): void {
       throw err;
     }
   }
+
+  if (!applied.has(4)) {
+    db.exec('BEGIN IMMEDIATE;');
+    try {
+      db.exec(`
+        ALTER TABLE accounts ADD COLUMN username TEXT;
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_accounts_username
+          ON accounts (username)
+          WHERE username IS NOT NULL;
+      `);
+
+      db.prepare(
+        'INSERT INTO schema_migrations (version, name, applied_at) VALUES (?, ?, ?)',
+      ).run(4, 'v3_phase2b_account_username', new Date().toISOString());
+      db.exec('COMMIT;');
+    } catch (err) {
+      db.exec('ROLLBACK;');
+      throw err;
+    }
+  }
 }

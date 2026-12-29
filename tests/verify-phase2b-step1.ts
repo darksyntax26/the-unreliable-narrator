@@ -304,7 +304,12 @@ async function runPhase2bStep1Verification() {
         version: number;
       }>
     ).map((r) => Number(r.version));
-    assert.deepEqual(versions, [1, 2, 3], 'Migrations v1, v2, v3 must all be recorded');
+    for (const requiredVersion of [1, 2, 3]) {
+      assert.ok(
+        versions.includes(requiredVersion),
+        `Migration v${requiredVersion} must be recorded (found: ${versions.join(',')})`,
+      );
+    }
 
     const tables = new Set(
       (
