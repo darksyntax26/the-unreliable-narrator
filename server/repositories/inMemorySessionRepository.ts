@@ -188,6 +188,53 @@ export class InMemorySessionRepository implements SessionRepository {
     return this.records.size;
   }
 
+  countActiveByOwner(ownerTokenHash: string, nowMs = Date.now()): number {
+    if (!ownerTokenHash) return 0;
+    let count = 0;
+    for (const rec of this.records.values()) {
+      if (rec.expiresAtMs > nowMs && rec.session.playerTokenHash === ownerTokenHash) {
+        count += 1;
+      }
+    }
+    return count;
+  }
+
+  rebindUnexpiredOwner(
+    fromOwnerTokenHash: string,
+    toOwnerTokenHash: string,
+    nowMs = Date.now(),
+  ): { reboundHashes: string[]; previousUpdatedAtMs: Map<string, number> } {
+    const reboundHashes: string[] = [];
+    const previousUpdatedAtMs = new Map<string, number>();
+    if (!fromOwnerTokenHash || !toOwnerTokenHash) {
+      return { reboundHashes, previousUpdatedAtMs };
+    }
+    for (const [key, rec] of this.records.entries()) {
+      if (rec.expiresAtMs > nowMs && rec.session.playerTokenHash === fromOwnerTokenHash) {
+        previousUpdatedAtMs.set(key, rec.updatedAtMs);
+        rec.session.playerTokenHash = toOwnerTokenHash;
+        rec.updatedAtMs = nowMs;
+        reboundHashes.push(key);
+      }
+    }
+    return { reboundHashes, previousUpdatedAtMs };
+  }
+
+  restoreReboundOwner(
+    undo: { reboundHashes: string[]; previousUpdatedAtMs: Map<string, number> },
+    originalOwnerTokenHash: string,
+  ): void {
+    for (const key of undo.reboundHashes) {
+      const rec = this.records.get(key);
+      if (!rec) continue;
+      rec.session.playerTokenHash = originalOwnerTokenHash;
+      const prevUpdated = undo.previousUpdatedAtMs.get(key);
+      if (prevUpdated !== undefined) {
+        rec.updatedAtMs = prevUpdated;
+      }
+    }
+  }
+
   clear(): void {
     this.records.clear();
   }

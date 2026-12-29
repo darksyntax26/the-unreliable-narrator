@@ -94,6 +94,27 @@ export class SqliteProfileRepository implements ManagedProfileRepository {
   }
 
   /**
+   * Synchronous helpers for cross-table atomic transactions (e.g. guest-to-account
+   * migration) sharing this repository's DatabaseSync handle.
+   */
+  readProfileInActiveTx(tokenHash: string): PlayerProfile | undefined {
+    const found = this.readProfileSync(tokenHash);
+    return found ? structuredClone(found) : undefined;
+  }
+
+  writeProfileInActiveTx(profile: PlayerProfile): void {
+    this.writeProfileSync(profile);
+  }
+
+  /**
+   * Shares the profile repository serialization queue across sibling repositories
+   * using the same SQLite handle so concurrent mutations never race.
+   */
+  async runSerializedShared<T>(operation: () => Promise<T> | T): Promise<T> {
+    return this.runSerialized(operation);
+  }
+
+  /**
    * Executes an atomic SQLite `BEGIN IMMEDIATE` transaction serialized behind
    * the repository queue, enabling cross-table atomic commits (e.g. reward grant
    * + session `reward_claimed_at` claim lock).
@@ -335,17 +356,36 @@ export class SqliteProfileRepository implements ManagedProfileRepository {
       insertClaim.run(sessionId, profile.tokenHash, profile.updatedAt);
     }
 
-    this.pruneIfNeededSync();
+    this.pruneIfNeededSync(profile.tokenHash);
   }
 
-  private pruneIfNeededSync(): void {
+  private pruneIfNeededSync(protectedTokenHash?: string): void {
     const countRow = this.db.prepare('SELECT COUNT(*) AS cnt FROM players').get() as { cnt: number };
     const excess = Number(countRow.cnt) - this.maxProfiles;
     if (excess <= 0) return;
 
-    const oldRows = this.db
-      .prepare('SELECT token_hash FROM players ORDER BY updated_at ASC LIMIT ?')
-      .all(excess) as Array<{ token_hash: string }>;
+    const oldRows = protectedTokenHash
+      ? (this.db
+          .prepare(
+            `SELECT token_hash FROM players
+             WHERE token_hash != ?
+               AND NOT EXISTS (
+                 SELECT 1 FROM accounts WHERE accounts.owner_token_hash = players.token_hash
+               )
+             ORDER BY updated_at ASC
+             LIMIT ?`,
+          )
+          .all(protectedTokenHash, excess) as Array<{ token_hash: string }>)
+      : (this.db
+          .prepare(
+            `SELECT token_hash FROM players
+             WHERE NOT EXISTS (
+               SELECT 1 FROM accounts WHERE accounts.owner_token_hash = players.token_hash
+             )
+             ORDER BY updated_at ASC
+             LIMIT ?`,
+          )
+          .all(excess) as Array<{ token_hash: string }>);
     const delStmt = this.db.prepare('DELETE FROM players WHERE token_hash = ?');
     for (const row of oldRows) {
       delStmt.run(row.token_hash);

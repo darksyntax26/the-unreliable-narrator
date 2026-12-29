@@ -22,11 +22,20 @@ interface ProfilesDiskFormat {
 export class JsonProfileRepository implements ProfileRepository {
   private readonly filePath: string;
   private readonly maxProfiles: number;
+  private protectedTokenHashProvider?: () => ReadonlySet<string>;
   private queue: Promise<void> = Promise.resolve();
 
   constructor(filePath: string, maxProfiles = 2000) {
     this.filePath = filePath;
     this.maxProfiles = maxProfiles;
+  }
+
+  /**
+   * Optional provider returning owner token hashes that must never be evicted
+   * by automatic guest profile pruning (wired to InMemoryAccountRepository in JSON mode).
+   */
+  setProtectedTokenHashProvider(provider?: () => ReadonlySet<string>): void {
+    this.protectedTokenHashProvider = provider;
   }
 
   private runSerialized<T>(operation: () => Promise<T> | T): Promise<T> {
@@ -71,21 +80,32 @@ export class JsonProfileRepository implements ProfileRepository {
     }
   }
 
-  private pruneIfNeeded(profiles: Record<string, PlayerProfile>): void {
+  private pruneIfNeeded(
+    profiles: Record<string, PlayerProfile>,
+    protectedTokenHash?: string,
+  ): void {
     const keys = Object.keys(profiles);
-    if (keys.length <= this.maxProfiles) return;
-    const sorted = keys.sort(
-      (a, b) => Date.parse(profiles[a].updatedAt) - Date.parse(profiles[b].updatedAt),
-    );
     const excess = keys.length - this.maxProfiles;
-    for (let i = 0; i < excess; i += 1) {
-      delete profiles[sorted[i]];
+    if (excess <= 0) return;
+
+    const protectedHashes = this.protectedTokenHashProvider?.();
+    const eligible = keys
+      .filter((key) => key !== protectedTokenHash && !protectedHashes?.has(key))
+      .sort(
+        (a, b) => Date.parse(profiles[a].updatedAt) - Date.parse(profiles[b].updatedAt),
+      );
+    const toDelete = Math.min(excess, eligible.length);
+    for (let i = 0; i < toDelete; i += 1) {
+      delete profiles[eligible[i]];
     }
   }
 
-  private writeAllAtomically(profiles: Record<string, PlayerProfile>): void {
+  private writeAllAtomically(
+    profiles: Record<string, PlayerProfile>,
+    protectedTokenHash?: string,
+  ): void {
     this.ensureParentDir();
-    this.pruneIfNeeded(profiles);
+    this.pruneIfNeeded(profiles, protectedTokenHash);
 
     const payload: ProfilesDiskFormat = {
       version: 2,
@@ -141,7 +161,7 @@ export class JsonProfileRepository implements ProfileRepository {
       }
       const created = factory();
       profiles[tokenHash] = created;
-      this.writeAllAtomically(profiles);
+      this.writeAllAtomically(profiles, tokenHash);
       return structuredClone(created);
     });
   }
@@ -160,7 +180,7 @@ export class JsonProfileRepository implements ProfileRepository {
       if (persist || !existed) {
         current.updatedAt = new Date().toISOString();
         profiles[tokenHash] = current;
-        this.writeAllAtomically(profiles);
+        this.writeAllAtomically(profiles, tokenHash);
       }
       return result;
     });

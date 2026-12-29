@@ -18,6 +18,7 @@ import {
   resetSessionsForTest,
   setSessionRepository,
 } from '../../server/game/sessionStore.js';
+import type { AccountRepository } from '../../server/repositories/accountRepository.js';
 import { createRepositories } from '../../server/repositories/createRepositories.js';
 import type { SessionRepository } from '../../server/repositories/sessionRepository.js';
 import { createGameRouter } from '../../server/routes/gameRoutes.js';
@@ -40,6 +41,7 @@ export interface IsolatedTestContext {
   dbPath: string;
   repo: ProfileRepository;
   sessionRepo: SessionRepository;
+  accountRepo: AccountRepository;
   app: Express;
   request: TestFetch;
 }
@@ -263,6 +265,7 @@ export async function withIsolatedTestEnv<T>(
       dbPath,
       repo: bundle.profileRepo,
       sessionRepo: bundle.sessionRepo,
+      accountRepo: bundle.accountRepo,
       app,
       request,
     });

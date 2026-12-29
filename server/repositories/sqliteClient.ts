@@ -168,4 +168,87 @@ function runSchemaMigrations(db: DatabaseSync): void {
       throw err;
     }
   }
+
+  if (!applied.has(3)) {
+    db.exec('BEGIN IMMEDIATE;');
+    try {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS accounts (
+          id TEXT PRIMARY KEY,
+          owner_token_hash TEXT NOT NULL UNIQUE,
+          email TEXT NOT NULL UNIQUE,
+          display_name TEXT NOT NULL,
+          photo_url TEXT,
+          password_hash TEXT,
+          role TEXT NOT NULL DEFAULT 'player' CHECK (role IN ('player', 'admin')),
+          status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'disabled')),
+          email_verified INTEGER NOT NULL DEFAULT 0,
+          failed_login_attempts INTEGER NOT NULL DEFAULT 0,
+          locked_until TEXT,
+          last_login_at TEXT,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          FOREIGN KEY (owner_token_hash) REFERENCES players (token_hash) ON DELETE RESTRICT
+        );
+
+        CREATE TABLE IF NOT EXISTS auth_identities (
+          provider TEXT NOT NULL,
+          provider_subject TEXT NOT NULL,
+          account_id TEXT NOT NULL,
+          created_at TEXT NOT NULL,
+          PRIMARY KEY (provider, provider_subject),
+          FOREIGN KEY (account_id) REFERENCES accounts (id) ON DELETE CASCADE
+        );
+
+        CREATE TABLE IF NOT EXISTS auth_sessions (
+          auth_token_hash TEXT PRIMARY KEY,
+          account_id TEXT NOT NULL,
+          user_agent_hash TEXT,
+          created_at TEXT NOT NULL,
+          last_seen_at TEXT NOT NULL,
+          expires_at TEXT NOT NULL,
+          revoked_at TEXT,
+          FOREIGN KEY (account_id) REFERENCES accounts (id) ON DELETE CASCADE
+        );
+
+        CREATE TABLE IF NOT EXISTS linked_guests (
+          guest_token_hash TEXT PRIMARY KEY,
+          account_id TEXT NOT NULL,
+          linked_at TEXT NOT NULL,
+          summary_json TEXT NOT NULL,
+          FOREIGN KEY (account_id) REFERENCES accounts (id) ON DELETE CASCADE
+        );
+
+        CREATE TABLE IF NOT EXISTS audit_logs (
+          id TEXT PRIMARY KEY,
+          actor_account_id TEXT,
+          action TEXT NOT NULL,
+          target_account_id TEXT,
+          metadata_json TEXT NOT NULL,
+          created_at TEXT NOT NULL
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_auth_identities_account
+          ON auth_identities (account_id);
+        CREATE INDEX IF NOT EXISTS idx_auth_sessions_account
+          ON auth_sessions (account_id);
+        CREATE INDEX IF NOT EXISTS idx_auth_sessions_expires
+          ON auth_sessions (expires_at);
+        CREATE INDEX IF NOT EXISTS idx_linked_guests_account
+          ON linked_guests (account_id);
+        CREATE INDEX IF NOT EXISTS idx_audit_logs_created
+          ON audit_logs (created_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_audit_logs_target
+          ON audit_logs (target_account_id);
+      `);
+
+      db.prepare(
+        'INSERT INTO schema_migrations (version, name, applied_at) VALUES (?, ?, ?)',
+      ).run(3, 'v3_phase2b_accounts_identity_rbac', new Date().toISOString());
+      db.exec('COMMIT;');
+    } catch (err) {
+      db.exec('ROLLBACK;');
+      throw err;
+    }
+  }
 }
