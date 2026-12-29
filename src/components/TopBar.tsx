@@ -76,6 +76,7 @@ export function TopBar({
         { label: 'Witnesses', target: 'interrogation', active: screen === 'interrogation' },
         { label: 'Evidence', target: 'evidence', active: screen === 'evidence' },
         { label: 'Board', target: 'board', active: screen === 'board' || screen === 'timeline' },
+        { label: 'Archive', target: 'archive', active: screen === 'archive' },
         { label: 'Accusation', target: hasResults ? 'results' : 'accusation', active: screen === 'accusation' || screen === 'results' },
       ]
     : [
@@ -116,13 +117,13 @@ export function TopBar({
             setMobileOpen(false);
             onNavigate('hq');
           }}
-          className="font-serif text-lg sm:text-xl font-semibold tracking-wide text-[#f0eae0] hover:text-[#dbc28c] whitespace-nowrap shrink-0 cursor-pointer"
+          className="font-serif text-base xl:text-xl font-semibold tracking-wide text-[#f0eae0] hover:text-[#dbc28c] whitespace-nowrap shrink-0 cursor-pointer"
         >
           The Unreliable Narrator
         </button>
 
         {/* Primary nav */}
-        <nav className="hidden lg:flex items-center gap-6 text-sm text-[#bdb2a0]" aria-label="Primary navigation">
+        <nav className="hidden lg:flex items-center gap-3.5 xl:gap-6 text-xs xl:text-sm text-[#bdb2a0]" aria-label="Primary navigation">
           {navItems.map((item) => (
             <button
               key={item.label}
@@ -143,7 +144,7 @@ export function TopBar({
         </nav>
 
         {/* Right actions: audio + settings + account + primary CTA */}
-        <div className="hidden lg:flex items-center gap-2.5 shrink-0">
+        <div className="hidden lg:flex items-center gap-2 shrink-0">
           <AudioControls compact={inCase} />
           <button
             type="button"

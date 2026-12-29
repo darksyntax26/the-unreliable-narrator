@@ -1,69 +1,136 @@
-import { ArrowRight } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowRight, Compass, Eye, FileSearch, Mic, Scale } from 'lucide-react';
 import { ASSETS } from '../lib/assets';
 import type { StoredPreferences } from '../lib/preferences';
+import { MagneticButton } from './CinematicMotion';
 import { SafeImage } from './SafeImage';
 
 interface LandingPageProps {
   onStartInvestigation: () => void;
+  onOpenCampaign?: () => void;
   isStarting: boolean;
   aiConfigured: boolean | null;
   preferences: StoredPreferences;
 }
 
+const CHAPTERS = [
+  { id: 'chapter-1', label: 'I · Premise' },
+  { id: 'chapter-2', label: 'II · The Briefing' },
+  { id: 'chapter-3', label: 'III · Protocol' },
+  { id: 'chapter-4', label: 'IV · Case 0427' },
+  { id: 'chapter-5', label: 'V · The Standard' },
+] as const;
+
 export function LandingPage({
   onStartInvestigation,
+  onOpenCampaign,
   isStarting,
   aiConfigured,
   preferences,
 }: LandingPageProps) {
+  const [activeChapter, setActiveChapter] = useState<number>(0);
+
+  const scrollToChapter = (index: number) => {
+    setActiveChapter(index);
+    const id = CHAPTERS[index]?.id;
+    if (!id || typeof document === 'undefined') return;
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   return (
-    <div className="animate-fade-in">
-      {/* Cinematic Hero */}
-      <section id="overview" className="relative min-h-[600px] lg:min-h-[680px] flex items-end overflow-hidden border-b archival-rule">
+    <div className="animate-fade-in relative">
+      {/* Sliding Chapter Option Pills */}
+      <nav
+        aria-label="Story chapters"
+        className="sticky top-16 z-30 border-b archival-rule bg-[#0e0d0c]/88 backdrop-blur-md"
+      >
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-2 sm:px-6 lg:px-8 overflow-x-auto">
+          <div className="relative inline-flex items-center gap-1 bg-[#151311] p-1 border archival-rule">
+            {CHAPTERS.map((chap, idx) => {
+              const active = idx === activeChapter;
+              return (
+                <button
+                  key={chap.id}
+                  type="button"
+                  onClick={() => scrollToChapter(idx)}
+                  className={`relative px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                    active
+                      ? 'bg-[#6e1d27] text-[#f5efe6]'
+                      : 'text-[#bdb2a0] hover:text-[#dbc28c]'
+                  }`}
+                >
+                  {chap.label}
+                </button>
+              );
+            })}
+          </div>
+          {onOpenCampaign && (
+            <button
+              type="button"
+              onClick={onOpenCampaign}
+              className="hidden sm:inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[#c6a564] hover:text-[#dbc28c] whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>7-Case Campaign HQ</span>
+            </button>
+          )}
+        </div>
+      </nav>
+
+      {/* Chapter I — Premise Hero */}
+      <section
+        id="chapter-1"
+        onPointerEnter={() => setActiveChapter(0)}
+        className="relative min-h-[580px] lg:min-h-[660px] flex items-end overflow-hidden border-b archival-rule"
+      >
         <div className="absolute inset-0">
           <SafeImage
             src={ASSETS.heroCourtyard}
             alt="Nighttime view of Suryagarh Haveli carved sandstone study and courtyard lit by brass lanterns"
             fallbackLabel="Suryagarh Haveli — Night Archive"
-            className="h-full w-full object-cover object-center"
+            className="h-full w-full object-cover object-center animate-ken-burns"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-[#0e0d0c] via-[#0e0d0c]/72 to-[#0e0d0c]/30" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#0e0d0c]/88 via-[#0e0d0c]/45 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#0e0d0c]/90 via-[#0e0d0c]/48 to-transparent" />
+          <div className="film-grain pointer-events-none absolute inset-0 opacity-[0.04]" />
         </div>
 
-        <div className="relative z-10 mx-auto w-full max-w-6xl px-4 pb-16 pt-28 sm:px-6 lg:px-8 lg:pb-20">
+        <div className="relative z-10 mx-auto w-full max-w-6xl px-4 pb-16 pt-24 sm:px-6 lg:px-8 lg:pb-20">
           <div className="max-w-2xl">
-            <p className="text-xs tracking-[0.18em] text-[#dbc28c]">
-              Case Archive 0427 · Suryagarh Haveli · Interactive Mystery
+            <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#dbc28c]">
+              Chapter I · Case Archive 0427 · Interactive AI Mystery
             </p>
-            <h1 className="mt-4 font-serif text-[clamp(2.5rem,5.4vw,4.5rem)] font-semibold leading-[1.04] tracking-tight text-[#f5efe6]">
+            <h1 className="mt-4 font-serif text-[clamp(2.6rem,5.6vw,4.7rem)] font-semibold leading-[1.03] tracking-tight text-[#f5efe6] animate-title-rise">
               The Unreliable Narrator
             </h1>
             <p className="mt-4 font-serif text-xl sm:text-2xl italic text-[#dbc28c]">
               “Every story has a truth. Every narrator has a secret.”
             </p>
             <p className="mt-5 max-w-xl text-base leading-relaxed text-[#cfc6b8]">
-              Six sentences summarize a suspicious death inside an old Indian haveli. Three statements
-              honor the record; three are deliberate lies planted to protect the truth. Examine the
-              physical evidence, press every witness, and expose what the storyteller altered.
+              Six statements summarize a suspicious death inside an old Indian haveli. Three honor
+              the archival record; three are deliberate lies planted to protect the truth. Here, the
+              narrator itself is your biggest suspect.
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center gap-5">
-              <button
+            <div className="mt-8 flex flex-wrap items-center gap-4">
+              <MagneticButton
                 type="button"
                 onClick={onStartInvestigation}
                 disabled={isStarting}
-                className="inline-flex items-center gap-2.5 rounded-sm bg-[#6e1d27] px-7 py-3.5 text-sm font-medium tracking-wide text-[#f5efe6] hover:bg-[#8a2835] disabled:opacity-60 whitespace-nowrap cursor-pointer"
+                className="inline-flex items-center gap-2.5 rounded-sm bg-[#6e1d27] px-7 py-3.5 text-sm font-medium tracking-wide text-[#f5efe6] hover:bg-[#8a2835] disabled:opacity-60 whitespace-nowrap cursor-pointer shadow-lg"
               >
                 <span>{isStarting ? 'Preparing Case File…' : 'Start Investigation'}</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </button>
-              <a
-                href="#how-to-play"
-                className="py-2 text-sm text-[#e0d6c7] underline decoration-[#c6a564]/50 underline-offset-4 hover:text-[#dbc28c] whitespace-nowrap"
-              >
-                How the investigation works
-              </a>
+              </MagneticButton>
+              {onOpenCampaign && (
+                <button
+                  type="button"
+                  onClick={onOpenCampaign}
+                  className="rounded-sm border border-[#c6a564]/55 px-5 py-3.5 text-sm text-[#dbc28c] hover:bg-[#c6a564]/10 whitespace-nowrap cursor-pointer"
+                >
+                  Open Campaign HQ
+                </button>
+              )}
             </div>
 
             {preferences.casesCompleted > 0 && (
@@ -76,11 +143,64 @@ export function LandingPage({
         </div>
       </section>
 
-      {/* How to Play */}
-      <section id="how-to-play" className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:px-8">
+      {/* Chapter II — The Six Statements */}
+      <section
+        id="chapter-2"
+        onPointerEnter={() => setActiveChapter(1)}
+        className="border-b archival-rule bg-[#12100e]"
+      >
+        <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:px-8">
+          <div className="max-w-2xl">
+            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#c6a564]">
+              Chapter II · The Briefing Mechanic
+            </p>
+            <h2 className="mt-2 font-serif text-3xl sm:text-4xl font-semibold text-[#f0eae0]">
+              Three Truths. Three Calculated Lies.
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-[#bdb2a0]">
+              Every campaign dossier opens with six crisp narrator sentences locked to a deterministic
+              server-side ledger. Even live Gemini narration can never invent facts or reveal which
+              three claims were falsified until your accusation is sealed.
+            </p>
+          </div>
+
+          <div className="mt-10 grid gap-5 md:grid-cols-3">
+            <div className="border archival-rule bg-[#161411] p-6 dossier-card-glow">
+              <Eye className="h-5 w-5 text-[#c6a564]" aria-hidden="true" />
+              <h3 className="mt-3 font-serif text-2xl text-[#f0eae0]">Explore Real Rooms</h3>
+              <p className="mt-2 text-xs leading-relaxed text-[#bdb2a0]">
+                Zoom into 2.5D crime scenes, apply forensic tools (UV, fingerprint, audio, document), and solve mechanical locks to uncover sealed clues.
+              </p>
+            </div>
+            <div className="border archival-rule bg-[#161411] p-6 dossier-card-glow">
+              <Mic className="h-5 w-5 text-[#c6a564]" aria-hidden="true" />
+              <h3 className="mt-3 font-serif text-2xl text-[#f0eae0]">Interrogate &amp; Confront</h3>
+              <p className="mt-2 text-xs leading-relaxed text-[#bdb2a0]">
+                Question knowledge-locked witnesses by text or optional microphone input, present physical exhibits directly, and press under heightened scrutiny.
+              </p>
+            </div>
+            <div className="border archival-rule bg-[#161411] p-6 dossier-card-glow">
+              <FileSearch className="h-5 w-5 text-[#c6a564]" aria-hidden="true" />
+              <h3 className="mt-3 font-serif text-2xl text-[#f0eae0]">Archive Forge &amp; Graph</h3>
+              <p className="mt-2 text-xs leading-relaxed text-[#bdb2a0]">
+                Synthesize uncovered clues, run deterministic Evidence Intelligence, and pin contradictions straight into your formal accusation filing.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Chapter III — Investigation Protocol */}
+      <section
+        id="chapter-3"
+        onPointerEnter={() => setActiveChapter(2)}
+        className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:px-8"
+      >
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between border-b archival-rule pb-6">
           <div>
-            <p className="text-xs tracking-[0.16em] text-[#c6a564]">Investigation Protocol</p>
+            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#c6a564]">
+              Chapter III · Investigation Protocol
+            </p>
             <h2 className="mt-1.5 font-serif text-3xl sm:text-4xl font-semibold text-[#f0eae0]">
               How to Play
             </h2>
@@ -97,8 +217,8 @@ export function LandingPage({
               Read the Six Statements
             </h3>
             <p className="mt-3 text-sm leading-relaxed text-[#bdb2a0]">
-              Open the narrator’s briefing for Case 0427. Exactly three sentences contain deliberate
-              falsehoods about time, weapon, or alibi. Flag every claim you doubt while taking notes.
+              Open the narrator’s briefing for any of the seven cases. Exactly three sentences contain
+              deliberate falsehoods about time, weapon, or alibi. Flag every claim you doubt.
             </p>
           </div>
           <div>
@@ -107,8 +227,8 @@ export function LandingPage({
               Cross-Check Evidence &amp; Witnesses
             </h3>
             <p className="mt-3 text-sm leading-relaxed text-[#bdb2a0]">
-              Inspect five archived exhibits and interview Priya Menon, Mohan Sharma, and Inspector
-              Rao directly. Ask follow-up questions to uncover what each witness really heard and logged.
+              Inspect physical exhibits, uncover hidden clues, and interview witnesses directly. Ask
+              adaptive follow-up questions to uncover what each witness really heard and logged.
             </p>
           </div>
           <div>
@@ -124,22 +244,26 @@ export function LandingPage({
         </div>
       </section>
 
-      {/* Featured Case Split */}
-      <section id="featured-case" className="border-t archival-rule bg-[#13110f]">
+      {/* Chapter IV — Featured Dossier */}
+      <section
+        id="chapter-4"
+        onPointerEnter={() => setActiveChapter(3)}
+        className="border-t archival-rule bg-[#13110f]"
+      >
         <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:px-8">
           <div className="grid gap-10 lg:grid-cols-12 items-stretch">
-            <div className="lg:col-span-5 overflow-hidden bg-[#1b1815]">
+            <div className="lg:col-span-5 overflow-hidden bg-[#1b1815] border archival-rule">
               <SafeImage
                 src={ASSETS.evidenceClock}
                 alt="Antique wall clock stopped inside Suryagarh Haveli"
                 fallbackLabel="Case 0427 — The Haveli Clock"
-                className="h-full min-h-[280px] w-full object-cover"
+                className="h-full min-h-[280px] w-full object-cover transition-transform duration-700 hover:scale-[1.03]"
               />
             </div>
 
             <div className="lg:col-span-7 flex flex-col justify-center">
-              <p className="font-mono text-xs tracking-[0.14em] text-[#c6a564]">
-                Case 0427 · Old Quarter, Udaipur
+              <p className="font-mono text-xs tracking-[0.16em] text-[#c6a564]">
+                Chapter IV · Case 0427 · Old Quarter, Udaipur
               </p>
               <h2 className="mt-2 font-serif text-3xl sm:text-4xl font-semibold text-[#f0eae0]">
                 The Haveli Clock
@@ -152,21 +276,21 @@ export function LandingPage({
 
               <dl className="mt-8 grid grid-cols-2 sm:grid-cols-3 gap-6 border-y archival-rule py-5 text-sm">
                 <div>
-                  <dt className="text-xs text-[#8c8273]">Briefing Length</dt>
-                  <dd className="mt-1 font-mono text-[#f0eae0] tabular-nums">6 statements</dd>
+                  <dt className="text-xs text-[#8c8273]">Campaign Depth</dt>
+                  <dd className="mt-1 font-mono text-[#f0eae0] tabular-nums">7 linked cases</dd>
                 </div>
                 <div>
                   <dt className="text-xs text-[#8c8273]">Hidden Lies</dt>
-                  <dd className="mt-1 font-mono text-[#dbc28c] tabular-nums">3 deliberate</dd>
+                  <dd className="mt-1 font-mono text-[#dbc28c] tabular-nums">3 per dossier</dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-[#8c8273]">Witnesses &amp; Exhibits</dt>
-                  <dd className="mt-1 font-mono text-[#f0eae0] tabular-nums">3 · 5 logged</dd>
+                  <dt className="text-xs text-[#8c8273]">Case 0427 Files</dt>
+                  <dd className="mt-1 font-mono text-[#f0eae0] tabular-nums">3 witnesses · 5 exhibits</dd>
                 </div>
               </dl>
 
               <div className="mt-8">
-                <button
+                <MagneticButton
                   type="button"
                   onClick={onStartInvestigation}
                   disabled={isStarting}
@@ -174,19 +298,26 @@ export function LandingPage({
                 >
                   <span>{isStarting ? 'Opening Dossier…' : 'Open Case 0427'}</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </button>
+                </MagneticButton>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Scoring Rules */}
-      <section id="scoring-rules" className="border-t archival-rule">
+      {/* Chapter V — The Archival Standard */}
+      <section
+        id="chapter-5"
+        onPointerEnter={() => setActiveChapter(4)}
+        className="border-t archival-rule"
+      >
         <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="text-xs tracking-[0.16em] text-[#c6a564]">Evaluation Standard</p>
+              <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#c6a564] inline-flex items-center gap-1.5">
+                <Scale className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Chapter V · Evaluation Standard</span>
+              </p>
               <h2 className="mt-1 font-serif text-3xl font-semibold text-[#f0eae0]">
                 Server-Verified Scoring
               </h2>
@@ -228,12 +359,12 @@ export function LandingPage({
           </div>
 
           <footer className="mt-14 flex flex-col gap-3 border-t archival-rule pt-6 text-xs text-[#8c8273] sm:flex-row sm:items-center sm:justify-between">
-            <span>The Unreliable Narrator · Case Archive V1.0</span>
+            <span>The Unreliable Narrator · V3 Archive Edition</span>
             <span>
               {aiConfigured === true
-                ? 'Witness & narration service connected'
+                ? 'Live Gemini witness & narration service connected'
                 : aiConfigured === false
-                  ? 'Archival fallback mode active (no API key configured on server)'
+                  ? 'Deterministic archival mode active (no API key configured)'
                   : 'Preparing archive connection'}
             </span>
           </footer>

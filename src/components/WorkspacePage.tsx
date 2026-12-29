@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Clock, Eye, Flag, LayoutGrid, Lightbulb, Loader2, Search } from 'lucide-react';
+import { Archive, ArrowRight, Check, Clock, Eye, Flag, LayoutGrid, Lightbulb, Loader2, Search } from 'lucide-react';
 import { ASSETS } from '../lib/assets';
 import { audioEngine } from '../lib/audio';
 import type {
@@ -170,6 +170,18 @@ export function WorkspacePage({
           type="button"
           onClick={() => {
             audioEngine.playSfx('click');
+            onNavigate('archive');
+          }}
+          className="inline-flex items-center gap-2 rounded-sm border archival-rule bg-[#151311] px-3.5 py-2 text-xs text-[#e0d6c7] hover:border-[#c6a564]/60 hover:text-[#dbc28c] cursor-pointer"
+        >
+          <Archive className="h-3.5 w-3.5 text-[#c6a564]" aria-hidden="true" />
+          <span>Archive Forge</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            audioEngine.playSfx('click');
             onNavigate('timeline');
           }}
           className="inline-flex items-center gap-2 rounded-sm border archival-rule bg-[#151311] px-3.5 py-2 text-xs text-[#e0d6c7] hover:border-[#c6a564]/60 hover:text-[#dbc28c] cursor-pointer"
@@ -194,7 +206,11 @@ export function WorkspacePage({
               <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
             )}
             <span>
-              {allHintsUsed ? 'All Hints Revealed' : `Use Hint Token (${hintTokens} left)`}
+              {isRequestingHint
+                ? 'Consulting dossier…'
+                : allHintsUsed
+                  ? 'All Hints Revealed'
+                  : `Use Hint Token (${hintTokens} left)`}
             </span>
           </button>
         )}
@@ -213,6 +229,11 @@ export function WorkspacePage({
                 <span>
                   {h.statementId && (
                     <span className="mr-1.5 font-mono text-[#f5efe6]">[{h.statementId}]</span>
+                  )}
+                  {h.stage && (
+                    <span className="mr-1.5 rounded-sm border border-[#c6a564]/35 bg-[#241c12] px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-[#c6a564]">
+                      {h.stage}
+                    </span>
                   )}
                   {h.hint}
                 </span>

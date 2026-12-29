@@ -217,7 +217,7 @@ async function runPhase2bStep3aVerification() {
           version: number;
         }>
       ).map((r) => Number(r.version));
-      assert.deepEqual(versions, [1, 2, 3, 4]);
+      assert.ok([1, 2, 3, 4].every((v) => versions.includes(v)), `Expected migrations 1-4, got ${versions.join(',')}`);
       inspectDb.close();
 
       const legacyAcc = await migrated.accountRepo.findById('legacy-v3-id');

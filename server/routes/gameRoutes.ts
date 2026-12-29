@@ -6,6 +6,8 @@ import {
   isSecureRequest,
 } from '../auth/cookies.js';
 import { agentOrchestrator } from '../agents/orchestrator.js';
+import { buildEvidenceIntelligence } from '../services/evidenceIntelligence.js';
+import { redactDatabaseError } from '../repositories/postgresClient.js';
 import {
   DEFAULT_CASE_ID,
   getCaseById,
@@ -62,6 +64,7 @@ import type { ManagedProfileRepository } from '../repositories/types.js';
 import { hashSessionId } from '../repositories/sessionRepository.js';
 import { createAdminRouter } from './adminRoutes.js';
 import { createAuthRouter } from './authRoutes.js';
+import { createRoomRouter } from './roomRoutes.js';
 import type {
   CaseDefinition,
   ClueDiscoveryState,
@@ -245,7 +248,7 @@ export function createGameRouter(): Router {
     } catch (err) {
       console.error(
         '[GET /api/ready] database check failed:',
-        err instanceof Error ? err.message : 'unknown error',
+        redactDatabaseError(err),
       );
     }
 
@@ -278,6 +281,7 @@ export function createGameRouter(): Router {
   gameRouter.use(attachAuthContext);
   gameRouter.use('/auth', createAuthRouter());
   gameRouter.use('/admin', createAdminRouter());
+  gameRouter.use('/rooms', createRoomRouter());
   // Fail closed when a stale/revoked/invalid auth cookie is presented to gameplay APIs.
   gameRouter.use(rejectInvalidAuthCookie);
 
@@ -572,13 +576,9 @@ gameRouter.post('/ask', askLimiter, async (req: Request, res: Response) => {
     const priorHistory = session.interrogationHistory[witnessId] ?? [];
     session.interrogationHistory[witnessId] = priorHistory;
     const tokenHash = session.playerTokenHash;
-    let discoveredClueTitles: string[] = [];
-    if (tokenHash) {
-      const snap = await getInvestigationSnapshotForProfile({ tokenHash, caseDef });
-      discoveredClueTitles = snap.clues
-        .filter((c) => c.revealDetail)
-        .map((c) => `${c.title}: ${c.revealDetail}`);
-    }
+    const snapshot = tokenHash
+      ? await getInvestigationSnapshotForProfile({ tokenHash, caseDef })
+      : null;
 
     const result = await agentOrchestrator.askWitness({
       session,
@@ -588,7 +588,7 @@ gameRouter.post('/ask', askLimiter, async (req: Request, res: Response) => {
       history: priorHistory,
       pressureMode: false,
       confrontedEvidenceId,
-      discoveredClues: discoveredClueTitles,
+      snapshot,
     });
 
     const timestamp = new Date().toLocaleTimeString('en-US', {
@@ -632,6 +632,7 @@ gameRouter.post('/ask', askLimiter, async (req: Request, res: Response) => {
       aiMode: result.aiMode,
       aiNotice: result.notice ?? null,
       confrontedEvidenceLabel: result.confrontedEvidenceLabel ?? null,
+      stage: result.stage ?? null,
       history: session.interrogationHistory[witnessId],
     });
   } catch (err) {
@@ -707,13 +708,9 @@ gameRouter.post('/retry-question', toolLimiter, async (req: Request, res: Respon
     const priorHistory = session.interrogationHistory[witnessId] ?? [];
     session.interrogationHistory[witnessId] = priorHistory;
 
-    let discoveredClueTitles: string[] = [];
-    if (tokenHash) {
-      const snap = await getInvestigationSnapshotForProfile({ tokenHash, caseDef });
-      discoveredClueTitles = snap.clues
-        .filter((c) => c.revealDetail)
-        .map((c) => `${c.title}: ${c.revealDetail}`);
-    }
+    const snapshot = tokenHash
+      ? await getInvestigationSnapshotForProfile({ tokenHash, caseDef })
+      : null;
 
     const result = await agentOrchestrator.askWitness({
       session,
@@ -723,7 +720,7 @@ gameRouter.post('/retry-question', toolLimiter, async (req: Request, res: Respon
       history: priorHistory,
       pressureMode: true,
       confrontedEvidenceId,
-      discoveredClues: discoveredClueTitles,
+      snapshot,
     });
 
     session.retryUsedCount += 1;
@@ -774,6 +771,7 @@ gameRouter.post('/retry-question', toolLimiter, async (req: Request, res: Respon
       aiMode: result.aiMode,
       aiNotice: result.notice ?? null,
       confrontedEvidenceLabel: result.confrontedEvidenceLabel ?? null,
+      stage: result.stage ?? null,
       history: session.interrogationHistory[witnessId],
       retryUsedCount: session.retryUsedCount,
       inventory,
@@ -827,16 +825,19 @@ gameRouter.post('/hint', toolLimiter, async (req: Request, res: Response) => {
   try {
     const inventory = await consumeHintToken(tokenHash);
     const caseDef = resolveSessionCase(session.caseId);
+    const snapshot = await getInvestigationSnapshotForProfile({ tokenHash, caseDef });
     const generated = await agentOrchestrator.createHint({
       session,
       caseDef,
       preferredStatementId,
+      snapshot,
     });
 
     const entry = {
       statementId: generated.statementId,
       hint: generated.hint,
       mode: generated.aiMode,
+      stage: generated.stage,
       createdAt: new Date().toISOString(),
     };
     session.hintsUsed += 1;
@@ -1085,9 +1086,14 @@ gameRouter.post('/reveal', revealLimiter, async (req: Request, res: Response) =>
       const selectedSet = new Set<StatementId>(session.submittedAccusation?.selectedLieIds ?? []);
       const evalById = new Map(session.score.statementEvaluations.map((ev) => [ev.statementId, ev]));
 
+      const snapshot = session.playerTokenHash
+        ? await getInvestigationSnapshotForProfile({ tokenHash: session.playerTokenHash, caseDef })
+        : null;
+
       const { confession, aiMode } = await agentOrchestrator.unsealConfession({
         session,
         caseDef,
+        snapshot,
       });
 
       const culpritWitness = caseDef.witnesses.find((w) => w.isCulprit);
@@ -1158,6 +1164,28 @@ gameRouter.post('/reveal', revealLimiter, async (req: Request, res: Response) =>
       });
     }
   });
+});
+
+/**
+ * GET /api/investigation/intelligence
+ * Returns deterministic, spoiler-free Evidence Intelligence computed strictly
+ * from player-discovered exhibits, revealed clues, completed deductions, timeline
+ * events, and interrogation progress. Never reads lieLedger or unrevealed secrets.
+ */
+gameRouter.get('/investigation/intelligence', investigateLimiter, async (req: Request, res: Response) => {
+  const session = await requireOwnedSession(req, res);
+  if (!session) return;
+
+  try {
+    const tokenHash = session.playerTokenHash ?? resolveOrIssuePlayerTokenHash(req, res);
+    const caseDef = resolveSessionCase(session.caseId);
+    const snapshot = await getInvestigationSnapshotForProfile({ tokenHash, caseDef });
+    const intelligence = buildEvidenceIntelligence({ session, caseDef, snapshot });
+    res.json({ intelligence });
+  } catch (err) {
+    console.error('[GET /api/investigation/intelligence] failed:', err instanceof Error ? err.message : 'unknown');
+    res.status(500).json({ error: 'INTELLIGENCE_ERROR', message: 'Unable to compute evidence intelligence.' });
+  }
 });
 
 /**

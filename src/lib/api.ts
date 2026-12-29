@@ -1,13 +1,17 @@
 import type {
   AccusationRationale,
   AiMode,
+  AuthProvidersResponse,
   CampaignCaseSummary,
   CaseId,
   ClueDiscoveryState,
+  CoopRoomSnapshot,
   DetectiveToolId,
   EvidenceId,
+  EvidenceIntelligenceSnapshot,
   EvidenceItem,
   InterrogationMessage,
+  InvestigationStage,
   InvestigationStateSnapshot,
   PublicCaseInfo,
   PublicCombinationState,
@@ -249,6 +253,7 @@ export interface AskResponse {
   aiMode: AiMode;
   aiNotice: string | null;
   confrontedEvidenceLabel?: string | null;
+  stage?: InvestigationStage | null;
   history: InterrogationMessage[];
 }
 
@@ -401,6 +406,18 @@ export const gameApi = {
     );
   },
 
+  getIntelligence(sessionToken: string): Promise<{ intelligence: EvidenceIntelligenceSnapshot }> {
+    return requestJson<{ intelligence: EvidenceIntelligenceSnapshot }>(
+      '/api/investigation/intelligence',
+      { method: 'GET' },
+      sessionToken,
+    );
+  },
+
+  getAuthProviders(): Promise<AuthProvidersResponse> {
+    return requestJson<AuthProvidersResponse>('/api/auth/providers', { method: 'GET' });
+  },
+
   visitLocation(
     sessionToken: string,
     locationId: string,
@@ -454,6 +471,81 @@ export const gameApi = {
       '/api/puzzle/solve',
       { method: 'POST', body: JSON.stringify(payload) },
       sessionToken,
+    );
+  },
+};
+
+export const roomApi = {
+  createRoom(
+    sessionToken: string,
+    displayName?: string,
+  ): Promise<{ room: CoopRoomSnapshot }> {
+    return requestJson<{ room: CoopRoomSnapshot }>(
+      '/api/rooms',
+      {
+        method: 'POST',
+        body: JSON.stringify(displayName ? { displayName } : {}),
+      },
+      sessionToken,
+    );
+  },
+
+  joinRoom(
+    roomCode: string,
+    displayName?: string,
+  ): Promise<{ room: CoopRoomSnapshot }> {
+    return requestJson<{ room: CoopRoomSnapshot }>(
+      `/api/rooms/${encodeURIComponent(roomCode.toUpperCase())}/join`,
+      {
+        method: 'POST',
+        body: JSON.stringify(displayName ? { displayName } : {}),
+      },
+    );
+  },
+
+  getRoom(roomCode: string): Promise<{ room: CoopRoomSnapshot }> {
+    return requestJson<{ room: CoopRoomSnapshot }>(
+      `/api/rooms/${encodeURIComponent(roomCode.toUpperCase())}`,
+      { method: 'GET' },
+    );
+  },
+
+  syncRoom(
+    roomCode: string,
+    payload: {
+      expectedVersion: number;
+      sharedFlags?: StatementId[];
+      sharedNotes?: string;
+      sharedRationales?: Partial<Record<StatementId, EvidenceId | ''>>;
+      discovery?: { kind: 'exhibit' | 'clue' | 'note'; id: string; label: string };
+    },
+  ): Promise<{ room: CoopRoomSnapshot }> {
+    return requestJson<{ room: CoopRoomSnapshot }>(
+      `/api/rooms/${encodeURIComponent(roomCode.toUpperCase())}/sync`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+    );
+  },
+
+  askInRoom(
+    roomCode: string,
+    payload: { witnessId: WitnessId; question: string; evidenceId?: EvidenceId },
+  ): Promise<{ room: CoopRoomSnapshot; reply: string }> {
+    return requestJson<{ room: CoopRoomSnapshot; reply: string }>(
+      `/api/rooms/${encodeURIComponent(roomCode.toUpperCase())}/ask`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+    );
+  },
+
+  leaveRoom(roomCode: string): Promise<{ ok: boolean }> {
+    return requestJson<{ ok: boolean }>(
+      `/api/rooms/${encodeURIComponent(roomCode.toUpperCase())}/leave`,
+      { method: 'POST', body: JSON.stringify({}) },
     );
   },
 };

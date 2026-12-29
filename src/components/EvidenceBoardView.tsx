@@ -4,6 +4,7 @@ import { audioEngine } from '../lib/audio';
 import type {
   AccusationRationale,
   EvidenceId,
+  EvidenceIntelligenceSnapshot,
   EvidenceItem,
   PublicStatement,
   ScannerLink,
@@ -40,6 +41,8 @@ interface EvidenceBoardViewProps {
   onOpenEvidence: (id: EvidenceId) => void;
   onOpenWitness: (id: WitnessId) => void;
   onOpenScene?: () => void;
+  onOpenArchive?: () => void;
+  intelligence?: EvidenceIntelligenceSnapshot | null;
   onGoToAccusation: () => void;
   onBack: () => void;
 }
@@ -71,6 +74,8 @@ export function EvidenceBoardView({
   onOpenEvidence,
   onOpenWitness,
   onOpenScene,
+  onOpenArchive,
+  intelligence = null,
   onGoToAccusation,
   onBack,
 }: EvidenceBoardViewProps) {
@@ -203,6 +208,16 @@ export function EvidenceBoardView({
               <span>Crime Scene</span>
             </button>
           )}
+          {onOpenArchive && (
+            <button
+              type="button"
+              onClick={onOpenArchive}
+              className="inline-flex items-center gap-1.5 border archival-rule bg-[#151311] px-3.5 py-2.5 text-xs text-[#dbc28c] hover:border-[#c6a564]/60 cursor-pointer"
+            >
+              <Link2 className="h-3.5 w-3.5 text-[#c6a564]" aria-hidden="true" />
+              <span>Archive Forge</span>
+            </button>
+          )}
           <button
             type="button"
             disabled={isScanning || (!scannerUsed && scannerCharges <= 0)}
@@ -234,6 +249,26 @@ export function EvidenceBoardView({
           </button>
         </div>
       </div>
+
+      {intelligence && (
+        <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border archival-rule bg-[#161310] px-4 py-3 text-xs">
+          <p className="text-[#cfc6b8]">
+            <span className="font-mono text-[#c6a564] mr-2">
+              {intelligence.coveragePercent}% COVERAGE
+            </span>
+            {intelligence.recommendedNextAction}
+          </p>
+          {intelligence.readyCombinations.length > 0 && onOpenArchive && (
+            <button
+              type="button"
+              onClick={onOpenArchive}
+              className="shrink-0 font-mono text-[10px] uppercase tracking-wider text-[#a7d2be] underline cursor-pointer"
+            >
+              {intelligence.readyCombinations.length} clue pair ready
+            </button>
+          )}
+        </div>
+      )}
 
       {selectedStmtId && (
         <div className="mt-5 flex items-center justify-between border border-[#c6a564]/50 bg-[#1f1811] px-4 py-3 text-xs text-[#ebd7b0]">
@@ -297,6 +332,12 @@ export function EvidenceBoardView({
               const scanHit = scannerUsed && scannedStatementIds.has(stmt.id);
               const theory = theoryTags[stmt.id] ?? (isFlagged ? 'contradiction' : 'unverified');
               const overlapsTimeline = linkedEvId ? sharesTimelineEvent(stmt.id, linkedEvId) : false;
+              const stmtIntel = intelligence?.statementLinks.find((l) => l.statementId === stmt.id);
+              const noPublicOverlap =
+                Boolean(linkedEvId) &&
+                Boolean(stmtIntel) &&
+                !overlapsTimeline &&
+                !(stmtIntel?.discoveredExhibitIds.includes(linkedEvId!) ?? false);
 
               return (
                 <div
@@ -350,6 +391,11 @@ export function EvidenceBoardView({
                         {overlapsTimeline && (
                           <span className="border archival-rule bg-[#12100e] px-1.5 py-0.5 font-mono text-[9px] uppercase text-[#a89d8c]">
                             Shared event
+                          </span>
+                        )}
+                        {noPublicOverlap && (
+                          <span className="border border-[#c6a564]/45 bg-[#211a10] px-1.5 py-0.5 font-mono text-[9px] uppercase text-[#ebd29a]">
+                            Check link
                           </span>
                         )}
                       </div>

@@ -271,4 +271,53 @@ function runSchemaMigrations(db: DatabaseSync): void {
       throw err;
     }
   }
+
+  if (!applied.has(5)) {
+    db.exec('BEGIN IMMEDIATE;');
+    try {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS coop_rooms (
+          room_code TEXT PRIMARY KEY,
+          case_id TEXT NOT NULL,
+          case_number TEXT NOT NULL,
+          host_token_hash TEXT NOT NULL,
+          session_id TEXT NOT NULL,
+          status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'closed')),
+          version INTEGER NOT NULL DEFAULT 1,
+          shared_flags_json TEXT NOT NULL,
+          shared_notes TEXT NOT NULL DEFAULT '',
+          shared_rationales_json TEXT NOT NULL,
+          shared_discoveries_json TEXT NOT NULL,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          expires_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS coop_room_members (
+          room_code TEXT NOT NULL,
+          member_token_hash TEXT NOT NULL,
+          display_name TEXT NOT NULL,
+          role TEXT NOT NULL DEFAULT 'investigator' CHECK (role IN ('host', 'investigator')),
+          connected INTEGER NOT NULL DEFAULT 1,
+          joined_at TEXT NOT NULL,
+          last_seen_at TEXT NOT NULL,
+          PRIMARY KEY (room_code, member_token_hash),
+          FOREIGN KEY (room_code) REFERENCES coop_rooms (room_code) ON DELETE CASCADE
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_coop_rooms_expires
+          ON coop_rooms (expires_at);
+        CREATE INDEX IF NOT EXISTS idx_coop_room_members_token
+          ON coop_room_members (member_token_hash);
+      `);
+
+      db.prepare(
+        'INSERT INTO schema_migrations (version, name, applied_at) VALUES (?, ?, ?)',
+      ).run(5, 'v3_phase7_coop_rooms', new Date().toISOString());
+      db.exec('COMMIT;');
+    } catch (err) {
+      db.exec('ROLLBACK;');
+      throw err;
+    }
+  }
 }

@@ -1,21 +1,39 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { AccountPage } from './components/AccountPage';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { AccusationView } from './components/AccusationView';
-import { AuthPage } from './components/AuthPage';
 import { CaseIntroPage } from './components/CaseIntroPage';
 import { CinematicIntro } from './components/CinematicIntro';
-import { CrimeSceneView } from './components/CrimeSceneView';
-import { EvidenceBoardView } from './components/EvidenceBoardView';
+import { CustomCursor, SkeletonDossier } from './components/CinematicMotion';
 import { EvidenceRoomView } from './components/EvidenceRoomView';
 import { HeadquartersPage } from './components/HeadquartersPage';
 import { InterrogationView } from './components/InterrogationView';
 import { LandingPage } from './components/LandingPage';
 import { NoticeBanner } from './components/NoticeBanner';
-import { ResultsPage } from './components/ResultsPage';
 import { SettingsModal } from './components/SettingsModal';
 import { TimelineView } from './components/TimelineView';
 import { TopBar } from './components/TopBar';
 import { WorkspacePage } from './components/WorkspacePage';
+
+const AccountPage = lazy(() =>
+  import('./components/AccountPage').then((m) => ({ default: m.AccountPage })),
+);
+const ArchiveForgeView = lazy(() =>
+  import('./components/ArchiveForgeView').then((m) => ({ default: m.ArchiveForgeView })),
+);
+const AuthPage = lazy(() =>
+  import('./components/AuthPage').then((m) => ({ default: m.AuthPage })),
+);
+const CoopRoomModal = lazy(() =>
+  import('./components/CoopRoomModal').then((m) => ({ default: m.CoopRoomModal })),
+);
+const CrimeSceneView = lazy(() =>
+  import('./components/CrimeSceneView').then((m) => ({ default: m.CrimeSceneView })),
+);
+const EvidenceBoardView = lazy(() =>
+  import('./components/EvidenceBoardView').then((m) => ({ default: m.EvidenceBoardView })),
+);
+const ResultsPage = lazy(() =>
+  import('./components/ResultsPage').then((m) => ({ default: m.ResultsPage })),
+);
 import { ApiClientError, gameApi } from './lib/api';
 import { audioEngine } from './lib/audio';
 import { authApi, type AuthSessionResponse, type MigrateGuestResponse } from './lib/authApi';
@@ -42,6 +60,7 @@ import type {
   CaseId,
   DetectiveToolId,
   EvidenceId,
+  EvidenceIntelligenceSnapshot,
   EvidenceItem,
   InterrogationMessage,
   InvestigationStateSnapshot,
@@ -142,6 +161,9 @@ export default function App() {
   const [inspectedEvidenceIds, setInspectedEvidenceIds] = useState<EvidenceId[]>([]);
   const [discoveredHotspotIds, setDiscoveredHotspotIds] = useState<string[]>([]);
   const [investigationState, setInvestigationState] = useState<InvestigationStateSnapshot | null>(null);
+  const [intelligence, setIntelligence] = useState<EvidenceIntelligenceSnapshot | null>(null);
+  const [isLoadingIntelligence, setIsLoadingIntelligence] = useState(false);
+  const [coopOpen, setCoopOpen] = useState(false);
   const [activeEvidenceId, setActiveEvidenceId] = useState<EvidenceId>('');
 
   const [activeWitnessId, setActiveWitnessId] = useState<WitnessId>('');
@@ -240,6 +262,7 @@ export default function App() {
     setInspectedEvidenceIds([]);
     setDiscoveredHotspotIds([]);
     setInvestigationState(null);
+    setIntelligence(null);
     setActiveEvidenceId('');
     setActiveWitnessId('');
     setInterrogationHistory({});
@@ -781,6 +804,25 @@ export default function App() {
     [sessionId],
   );
 
+  const refreshIntelligence = useCallback(async () => {
+    if (!sessionId) return;
+    setIsLoadingIntelligence(true);
+    try {
+      const res = await gameApi.getIntelligence(sessionId);
+      setIntelligence(res.intelligence);
+    } catch {
+      // Non-blocking: core investigation continues normally if intelligence fails temporarily.
+    } finally {
+      setIsLoadingIntelligence(false);
+    }
+  }, [sessionId]);
+
+  useEffect(() => {
+    if ((screen === 'archive' || screen === 'board') && sessionId && caseInfo) {
+      void refreshIntelligence();
+    }
+  }, [screen, sessionId, caseInfo, refreshIntelligence]);
+
   const handleCombineClues = useCallback(
     async (clueA: string, clueB: string) => {
       if (!sessionId) return { ok: false, message: 'No active session.' };
@@ -1271,6 +1313,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#0e0d0c] text-[#f0eae0] flex flex-col">
+      <CustomCursor disabled={preferences.reducedMotionOverride} />
       <TopBar
         screen={screen}
         hasActiveSession={Boolean(sessionId && caseInfo)}
@@ -1284,6 +1327,7 @@ export default function App() {
       />
 
       <main className="flex-1">
+        <Suspense fallback={<SkeletonDossier rows={3} />}>
         {(errorNotice ||
           (screen === 'hq' && authNotice) ||
           (screen !== 'landing' &&
@@ -1387,12 +1431,14 @@ export default function App() {
               resumeCancelledRef.current = true;
               syncScreenAndHash('landing');
             }}
+            onOpenCoopRooms={() => setCoopOpen(true)}
           />
         )}
 
         {screen === 'landing' && (
           <LandingPage
             onStartInvestigation={() => void handleStartCase('case_0427')}
+            onOpenCampaign={() => handleNavigate('hq')}
             isStarting={isStarting}
             aiConfigured={aiConfigured}
             preferences={preferences}
@@ -1521,7 +1567,33 @@ export default function App() {
                 ? () => syncScreenAndHash('scene', { caseId: activeCaseId })
                 : undefined
             }
+            onOpenArchive={() => syncScreenAndHash('archive', { caseId: activeCaseId })}
+            intelligence={intelligence}
             onGoToAccusation={() => syncScreenAndHash('accusation', { caseId: activeCaseId })}
+            onBack={() => syncScreenAndHash('workspace', { caseId: activeCaseId })}
+          />
+        )}
+
+        {screen === 'archive' && caseInfo && (
+          <ArchiveForgeView
+            caseInfo={caseInfo}
+            statements={statements}
+            evidence={evidence}
+            inspectedEvidenceIds={inspectedEvidenceIds}
+            interrogationHistory={interrogationHistory}
+            revealedHints={revealedHints}
+            flaggedLieIds={flaggedLieIds}
+            rationales={rationales}
+            investigationState={investigationState}
+            intelligence={intelligence}
+            isLoadingIntelligence={isLoadingIntelligence}
+            onRefreshIntelligence={() => void refreshIntelligence()}
+            onCombineClues={async (a, b) => {
+              await handleCombineClues(a, b);
+            }}
+            onOpenEvidence={(id) => void handleOpenEvidence(id)}
+            onOpenWitness={handleOpenWitness}
+            onOpenBoard={() => syncScreenAndHash('board', { caseId: activeCaseId })}
             onBack={() => syncScreenAndHash('workspace', { caseId: activeCaseId })}
           />
         )}
@@ -1574,7 +1646,20 @@ export default function App() {
             isRestarting={isStarting}
           />
         )}
+        </Suspense>
       </main>
+
+      {coopOpen && (
+        <Suspense fallback={null}>
+          <CoopRoomModal
+            sessionId={sessionId}
+            caseNumber={caseInfo?.caseNumber ?? null}
+            witnesses={caseInfo?.witnesses ?? []}
+            defaultDisplayName={account?.displayName}
+            onClose={() => setCoopOpen(false)}
+          />
+        </Suspense>
+      )}
 
       {settingsOpen && (
         <SettingsModal

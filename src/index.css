@@ -189,6 +189,53 @@
   pointer-events: none;
 }
 
+@keyframes shimmerArchival {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes toggleSquash {
+  0% {
+    transform: scale(1, 1);
+  }
+  35% {
+    transform: scale(1.16, 0.82);
+  }
+  70% {
+    transform: scale(0.94, 1.07);
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(24, 21, 18, 0.92) 25%,
+    rgba(58, 49, 36, 0.55) 50%,
+    rgba(24, 21, 18, 0.92) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmerArchival 1.5s ease-in-out infinite;
+}
+
+.animate-toggle-squash {
+  animation: toggleSquash 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dossier-card-glow {
+  background-image: radial-gradient(
+    420px circle at 50% 0%,
+    rgba(198, 165, 100, 0.08),
+    transparent 65%
+  );
+}
+
 .glass-panel {
   background: rgba(18, 16, 14, 0.84);
   backdrop-filter: blur(10px);
@@ -202,6 +249,8 @@
   .animate-push-slow,
   .animate-title-rise,
   .animate-unlock-pulse,
+  .animate-toggle-squash,
+  .skeleton-shimmer,
   .hotspot-pulse::after {
     animation: none;
   }

@@ -15,6 +15,7 @@ export type CaseScreen =
   | 'interrogation'
   | 'evidence'
   | 'board'
+  | 'archive'
   | 'timeline'
   | 'accusation'
   | 'results';
@@ -27,7 +28,7 @@ export type RouteDescriptor =
   | { screen: 'register' }
   | { screen: 'account' }
   | {
-      screen: 'intro' | 'workspace' | 'scene' | 'board' | 'timeline' | 'accusation' | 'results';
+      screen: 'intro' | 'workspace' | 'scene' | 'board' | 'archive' | 'timeline' | 'accusation' | 'results';
       caseId: CaseId;
     }
   | { screen: 'interrogation'; caseId: CaseId; witnessId?: WitnessId }
@@ -86,6 +87,7 @@ const SIMPLE_CASE_SEGMENTS = new Set<string>([
   'workspace',
   'scene',
   'board',
+  'archive',
   'timeline',
   'accusation',
   'results',

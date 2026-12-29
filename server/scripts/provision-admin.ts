@@ -7,7 +7,7 @@ import {
 } from '../auth/password.js';
 import { config } from '../config.js';
 import { DuplicateEmailError } from '../repositories/accountRepository.js';
-import { createRepositories } from '../repositories/createRepositories.js';
+import { createRepositoriesAsync } from '../repositories/createRepositories.js';
 
 function sanitizeDisplayName(raw: string): string {
   return raw.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 80);
@@ -83,7 +83,7 @@ async function main() {
 
   if (config.dbProvider === 'json') {
     console.error(
-      'Refusing to provision an admin account with DB_PROVIDER=json (in-memory accounts are not durable). Use DB_PROVIDER=sqlite.',
+      'Refusing to provision an admin account with DB_PROVIDER=json (in-memory accounts are not durable). Use DB_PROVIDER=sqlite or DB_PROVIDER=postgres.',
     );
     process.exit(1);
   }
@@ -116,7 +116,7 @@ async function main() {
     process.exit(1);
   }
 
-  const repositories = createRepositories();
+  const repositories = await createRepositoriesAsync();
   try {
     const passwordHash = await hashPassword(password);
     const created = await repositories.accountRepo.provisionAdminAccount({
@@ -148,7 +148,7 @@ async function main() {
     );
     process.exitCode = 1;
   } finally {
-    repositories.close();
+    await repositories.close();
   }
 }
 

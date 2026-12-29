@@ -6,17 +6,19 @@ import { setAccountRepository } from './server/auth/accountStore.js';
 import { createGracefulShutdown } from './server/lifecycle/gracefulShutdown.js';
 import { setProfileRepository } from './server/game/profileStore.js';
 import { setSessionRepository } from './server/game/sessionStore.js';
+import { setRoomRepository } from './server/repositories/roomRepository.js';
 import { resolveLegacyJsonPath } from './server/repositories/createProfileRepository.js';
-import { createRepositories } from './server/repositories/createRepositories.js';
+import { createRepositoriesAsync } from './server/repositories/createRepositories.js';
 import { migrateJsonProfilesToSqlite } from './server/repositories/migrateJsonToSqlite.js';
 import { SqliteProfileRepository } from './server/repositories/sqliteProfileRepository.js';
 import { gameRouter } from './server/routes/gameRoutes.js';
 
 async function bootstrap() {
-  const repositories = createRepositories();
+  const repositories = await createRepositoriesAsync();
   setProfileRepository(repositories.profileRepo);
   setSessionRepository(repositories.sessionRepo);
   setAccountRepository(repositories.accountRepo);
+  setRoomRepository(repositories.roomRepo);
 
   if (repositories.profileRepo instanceof SqliteProfileRepository) {
     const migration = await migrateJsonProfilesToSqlite(
@@ -42,7 +44,7 @@ async function bootstrap() {
   app.use((req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(self), geolocation=(), payment=()');
     if (
       config.nodeEnv === 'production' &&
       (req.secure || req.headers['x-forwarded-proto'] === 'https')
@@ -111,7 +113,9 @@ async function bootstrap() {
 
   const shutdown = createGracefulShutdown({
     server,
-    onCleanup: () => repositories.close(),
+    onCleanup: async () => {
+      await repositories.close();
+    },
     timeoutMs: 8000,
   });
   process.once('SIGINT', () => {

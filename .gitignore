@@ -8,4 +8,8 @@ coverage/
 !.env.example
 *.pem
 *.key
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
 server/data/runtime/

@@ -4,6 +4,21 @@ import type { AccountRepository } from './accountRepository.js';
 import { resolveDefaultSqlitePath, resolveLegacyJsonPath } from './createProfileRepository.js';
 import { InMemoryAccountRepository } from './inMemoryAccountRepository.js';
 import { InMemorySessionRepository } from './inMemorySessionRepository.js';
+import { PostgresAccountRepository } from './postgresAccountRepository.js';
+import {
+  createPostgresPool,
+  isPooledNeonConnectionUrl,
+  type PgPoolLike,
+} from './postgresClient.js';
+import { runPostgresMigrations } from './postgresMigrations.js';
+import { PostgresProfileRepository } from './postgresProfileRepository.js';
+import { PostgresRoomRepository } from './postgresRoomRepository.js';
+import { PostgresSessionRepository } from './postgresSessionRepository.js';
+import {
+  InMemoryRoomRepository,
+  SqliteRoomRepository,
+  type RoomRepository,
+} from './roomRepository.js';
 import type { SessionRepository } from './sessionRepository.js';
 import { SqliteAccountRepository } from './sqliteAccountRepository.js';
 import { openSqliteDatabase } from './sqliteClient.js';
@@ -16,13 +31,25 @@ export interface RepositoryBundle {
   readonly profileRepo: ManagedProfileRepository;
   readonly sessionRepo: SessionRepository;
   readonly accountRepo: AccountRepository;
-  close(): void;
+  readonly roomRepo: RoomRepository;
+  close(): void | Promise<void>;
+}
+
+export interface CreateRepositoriesOptions {
+  provider?: DbProvider;
+  sqlitePath?: string;
+  jsonPath?: string;
+  databaseUrl?: string;
+  directDatabaseUrl?: string;
+  maxProfiles?: number;
+  maxSessions?: number;
+  skipMigrations?: boolean;
+  postgresPool?: PgPoolLike;
 }
 
 /**
- * Constructs paired profile, session, and account repositories for the configured backend.
- * Under SQLite, all repositories share a single DatabaseSync handle so reward claims,
- * account registration, and guest-to-account migration commit atomically in one transaction.
+ * Synchronous factory retained for SQLite and JSON local/test workflows.
+ * Throws explicitly for `DB_PROVIDER=postgres` so callers never silently fall back.
  */
 export function createRepositories(options?: {
   provider?: DbProvider;
@@ -37,7 +64,7 @@ export function createRepositories(options?: {
 
   if (provider === 'postgres') {
     throw new Error(
-      'DB_PROVIDER=postgres is reserved for future durable hosting. Use DB_PROVIDER=sqlite for local V3 development or implement Postgres repositories.',
+      'DB_PROVIDER=postgres requires async initialization. Call createRepositoriesAsync() instead of createRepositories().',
     );
   }
 
@@ -48,12 +75,14 @@ export function createRepositories(options?: {
     });
     const sessionRepo = new InMemorySessionRepository(maxSessions);
     const accountRepo = new InMemoryAccountRepository(profileRepo, sessionRepo);
+    const roomRepo = new InMemoryRoomRepository();
     jsonRepo.setProtectedTokenHashProvider(() => accountRepo.getProtectedOwnerTokenHashes());
     return {
       provider: 'json',
       profileRepo,
       sessionRepo,
       accountRepo,
+      roomRepo,
       close() {
         // nothing to close
       },
@@ -65,6 +94,7 @@ export function createRepositories(options?: {
   const profileRepo = new SqliteProfileRepository(dbPath, maxProfiles, sharedDb);
   const sessionRepo = new SqliteSessionRepository({ dbPath, db: sharedDb, maxSessions });
   const accountRepo = new SqliteAccountRepository(sharedDb, profileRepo);
+  const roomRepo = new SqliteRoomRepository(sharedDb);
   let closed = false;
 
   return {
@@ -72,10 +102,99 @@ export function createRepositories(options?: {
     profileRepo,
     sessionRepo,
     accountRepo,
+    roomRepo,
     close() {
       if (closed) return;
       closed = true;
       sharedDb.close();
     },
   };
+}
+
+/**
+ * Async repository factory supporting `sqlite`, `json`, and production `postgres`.
+ * Under PostgreSQL, runs advisory-locked versioned migrations (`v1`–`v5`) and shares
+ * one pool across all four repositories. Never silently falls back to SQLite or memory.
+ */
+export async function createRepositoriesAsync(
+  options?: CreateRepositoriesOptions,
+): Promise<RepositoryBundle> {
+  const provider = options?.provider ?? config.dbProvider;
+  if (provider !== 'postgres') {
+    return createRepositories(options);
+  }
+
+  const maxProfiles = options?.maxProfiles ?? config.maxProfiles;
+  const maxSessions = options?.maxSessions ?? config.maxSessions;
+  const ownsPool = !options?.postgresPool;
+  const pool =
+    options?.postgresPool ??
+    (await createPostgresPool({
+      connectionString: options?.databaseUrl,
+    }));
+
+  try {
+    if (!options?.skipMigrations) {
+      const runtimeUrl = (options?.databaseUrl ?? config.databaseUrl).trim();
+      const directUrl = (options?.directDatabaseUrl ?? config.directDatabaseUrl).trim();
+      let migrationResult;
+
+      if (!options?.postgresPool && directUrl) {
+        // Use Neon's direct (non-pooled) endpoint for session-level advisory-locked DDL migrations.
+        const migrationPool = await createPostgresPool({
+          connectionString: directUrl,
+          max: 1,
+          envLabel: 'DIRECT_DATABASE_URL',
+        });
+        try {
+          migrationResult = await runPostgresMigrations(migrationPool);
+        } finally {
+          await migrationPool.end();
+        }
+      } else {
+        if (!options?.postgresPool && runtimeUrl && isPooledNeonConnectionUrl(runtimeUrl)) {
+          console.warn(
+            '[postgres] Pooled connection URL detected without DIRECT_DATABASE_URL. Set DIRECT_DATABASE_URL for safest session-level advisory-locked migrations.',
+          );
+        }
+        migrationResult = await runPostgresMigrations(pool);
+      }
+
+      if (migrationResult.appliedVersions.length > 0) {
+        console.log(
+          `[postgres] Applied schema migration(s): ${migrationResult.appliedVersions.join(', ')}`,
+        );
+      }
+    }
+
+    const profileRepo = new PostgresProfileRepository(pool, maxProfiles, false);
+    const sessionRepo = new PostgresSessionRepository(pool, maxSessions, false);
+    const accountRepo = new PostgresAccountRepository(pool, profileRepo);
+    const roomRepo = new PostgresRoomRepository(pool);
+    let closed = false;
+
+    return {
+      provider: 'postgres',
+      profileRepo,
+      sessionRepo,
+      accountRepo,
+      roomRepo,
+      async close() {
+        if (closed) return;
+        closed = true;
+        if (ownsPool) {
+          await pool.end();
+        }
+      },
+    };
+  } catch (err) {
+    if (ownsPool) {
+      try {
+        await pool.end();
+      } catch {
+        // ignore close failure during startup rollback
+      }
+    }
+    throw err;
+  }
 }

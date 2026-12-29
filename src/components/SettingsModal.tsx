@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Film, Mic, MicOff, Settings, Sparkles, Volume2, VolumeX, X } from 'lucide-react';
 import { audioEngine, type AudioSettings } from '../lib/audio';
@@ -21,6 +21,11 @@ export function SettingsModal({
   onClose,
 }: SettingsModalProps) {
   const [audio, setAudio] = useState<AudioSettings>(() => audioEngine.getSettings());
+  const [voiceSquashKey, setVoiceSquashKey] = useState(0);
+  const [motionSquashKey, setMotionSquashKey] = useState(0);
+  const [sliderVelocity, setSliderVelocity] = useState(0);
+  const lastVolRef = useRef<{ val: number; at: number }>({ val: audio.volume, at: Date.now() });
+  const decayTimerRef = useRef<number | null>(null);
 
   const handleMuteToggle = () => {
     const nextMuted = !audio.muted;
@@ -29,6 +34,14 @@ export function SettingsModal({
   };
 
   const handleVolume = (value: number) => {
+    const now = Date.now();
+    const dt = Math.max(16, now - lastVolRef.current.at);
+    const dv = Math.abs(value - lastVolRef.current.val);
+    lastVolRef.current = { val: value, at: now };
+    setSliderVelocity(Math.min(1, (dv / dt) * 65));
+    if (decayTimerRef.current) window.clearTimeout(decayTimerRef.current);
+    decayTimerRef.current = window.setTimeout(() => setSliderVelocity(0), 220);
+
     audioEngine.unlockAndStartAmbience();
     const updated = audioEngine.setVolume(value);
     setAudio(updated);
@@ -97,6 +110,16 @@ export function SettingsModal({
               onChange={(e) => handleVolume(Number(e.target.value))}
               className="w-full accent-[#c6a564] cursor-pointer"
             />
+            <div className="h-[3px] w-full overflow-hidden bg-[#241f1a]" aria-hidden="true">
+              <div
+                className="h-full bg-[#c6a564] transition-all duration-150"
+                style={{
+                  width: `${Math.round((audio.muted ? 0 : audio.volume) * 100)}%`,
+                  opacity: 0.45 + sliderVelocity * 0.55,
+                  transform: `scaleY(${1 + sliderVelocity * 1.4})`,
+                }}
+              />
+            </div>
           </div>
 
           {/* Voice-Over Toggle */}
@@ -115,15 +138,19 @@ export function SettingsModal({
               </p>
             </div>
             <button
+              key={`voice-${voiceSquashKey}`}
               type="button"
               role="switch"
               aria-label="Narrator Voice-Over"
               aria-checked={voiceOverEnabled}
               onClick={() => {
+                setVoiceSquashKey((k) => k + 1);
                 if (voiceOverEnabled) audioEngine.stopNarration();
                 onToggleVoiceOver(!voiceOverEnabled);
               }}
               className={`border px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider cursor-pointer ${
+                voiceSquashKey > 0 && !reducedMotionOverride ? 'animate-toggle-squash ' : ''
+              }${
                 voiceOverEnabled
                   ? 'border-[#c6a564] bg-[#241b12] text-[#dbc28c]'
                   : 'archival-rule bg-[#191613] text-[#8c8273]'
@@ -145,12 +172,18 @@ export function SettingsModal({
               </p>
             </div>
             <button
+              key={`motion-${motionSquashKey}`}
               type="button"
               role="switch"
               aria-label="Reduced Motion"
               aria-checked={reducedMotionOverride}
-              onClick={() => onToggleReducedMotion(!reducedMotionOverride)}
+              onClick={() => {
+                setMotionSquashKey((k) => k + 1);
+                onToggleReducedMotion(!reducedMotionOverride);
+              }}
               className={`border px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider cursor-pointer ${
+                motionSquashKey > 0 ? 'animate-toggle-squash ' : ''
+              }${
                 reducedMotionOverride
                   ? 'border-[#c6a564] bg-[#241b12] text-[#dbc28c]'
                   : 'archival-rule bg-[#191613] text-[#8c8273]'

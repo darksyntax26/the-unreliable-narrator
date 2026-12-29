@@ -5,6 +5,7 @@ import type {
   AiMode,
   CaseDefinition,
   InternalStatement,
+  InvestigationStage,
   SecretLieEntry,
   StatementId,
 } from '../types.js';
@@ -14,6 +15,11 @@ import {
   runJsonInteraction,
   runTextInteraction,
 } from './geminiClient.js';
+import {
+  clampPromptMemory,
+  containsNarratorHintLeak,
+  type InvestigationMemory,
+} from './investigationMemory.js';
 
 interface NarratorGeneratedPayload {
   statements: Array<{
@@ -217,13 +223,144 @@ export async function generateNarratorBriefing(caseDef: CaseDefinition): Promise
   }
 }
 
+function buildAdaptiveHintContext(params: {
+  caseDef: CaseDefinition;
+  target: SecretLieEntry;
+  memory?: InvestigationMemory;
+}): {
+  stage: InvestigationStage;
+  inspectedSupportingLabels: string[];
+  uninspectedSupportingLabels: string[];
+  questionedWitnessNames: string[];
+  unquestionedWitnessNames: string[];
+  relevantClueTitles: string[];
+  relevantDeductionTitles: string[];
+  fallbackHint: string;
+  memoryBlock: string;
+} {
+  const { caseDef, target, memory } = params;
+  const evidenceLabels = getEvidenceLabelMap(caseDef);
+  const inspectedSet = new Set(memory?.inspectedEvidenceIds ?? []);
+  const interviewedSet = new Set(memory?.witnessesInterviewedIds ?? []);
+
+  const inspectedSupportingLabels: string[] = [];
+  const uninspectedSupportingLabels: string[] = [];
+  for (const evId of target.supportingEvidenceIds) {
+    const label = evidenceLabels[evId] ?? evId;
+    if (inspectedSet.has(evId)) {
+      inspectedSupportingLabels.push(label);
+    } else {
+      uninspectedSupportingLabels.push(label);
+    }
+  }
+
+  const witnessNameById = new Map(caseDef.witnesses.map((w) => [w.id, w.name]));
+  const questionedWitnessNames: string[] = [];
+  const unquestionedWitnessNames: string[] = [];
+  for (const wId of target.relevantWitnessIds) {
+    const name = witnessNameById.get(wId) ?? wId;
+    if (interviewedSet.has(wId)) {
+      questionedWitnessNames.push(name);
+    } else {
+      unquestionedWitnessNames.push(name);
+    }
+  }
+
+  const relevantClueTitles = (memory?.revealedClues ?? [])
+    .filter(
+      (c) =>
+        c.linkedStatementIds.includes(target.statementId) ||
+        (c.linkedEvidenceId !== undefined && target.supportingEvidenceIds.includes(c.linkedEvidenceId)),
+    )
+    .map((c) => c.title)
+    .slice(0, 3);
+
+  const relevantDeductionTitles = (memory?.completedDeductions ?? [])
+    .filter((d) => d.linkedStatementIds.includes(target.statementId))
+    .map((d) => d.title)
+    .slice(0, 2);
+
+  const stage: InvestigationStage =
+    memory?.stage === 'confrontation' ? 'developing' : (memory?.stage ?? 'opening');
+
+  const baseTemplate =
+    caseDef.hintTemplates?.[target.statementId] ??
+    `Cross-check ${target.statementId} carefully against ${target.supportingEvidenceLabels.join(' or ')}.`;
+
+  let fallbackHint = baseTemplate;
+  if (memory) {
+    if (relevantDeductionTitles.length > 0 && inspectedSupportingLabels.length > 0) {
+      fallbackHint = `Your deduction "${relevantDeductionTitles[0]}" already touches the same seam as ${target.statementId}; measure it directly against ${inspectedSupportingLabels[0]}.`;
+    } else if (relevantClueTitles.length > 0 && unquestionedWitnessNames.length > 0) {
+      fallbackHint = `You uncovered "${relevantClueTitles[0]}"—now test that detail in conversation with ${unquestionedWitnessNames[0]} while keeping ${target.statementId} in view.`;
+    } else if (relevantClueTitles.length > 0 && inspectedSupportingLabels.length > 0) {
+      fallbackHint = `Pair "${relevantClueTitles[0]}" with a closer second look at ${inspectedSupportingLabels[0]}; one detail inside your notes refuses to align with ${target.statementId}.`;
+    } else if (inspectedSupportingLabels.length > 0 && questionedWitnessNames.length > 0) {
+      fallbackHint = `You have already examined ${inspectedSupportingLabels[0]} and spoken with ${questionedWitnessNames[0]}—compare the exact wording of both against ${target.statementId}.`;
+    } else if (inspectedSupportingLabels.length > 0 && uninspectedSupportingLabels.length > 0) {
+      fallbackHint = `You opened ${inspectedSupportingLabels[0]}, yet ${uninspectedSupportingLabels[0]} remains unexamined; place both beside ${target.statementId} before deciding.`;
+    } else if (inspectedSupportingLabels.length > 0 && unquestionedWitnessNames.length > 0) {
+      fallbackHint = `Before ruling on ${target.statementId}, revisit what you logged in ${inspectedSupportingLabels[0]} and put that detail directly to ${unquestionedWitnessNames[0]}.`;
+    } else if (inspectedSupportingLabels.length > 0) {
+      fallbackHint = `Look a second time at the fine print inside ${inspectedSupportingLabels[0]}—the quiet discrepancy tied to ${target.statementId} is already in your file.`;
+    } else if (uninspectedSupportingLabels.length > 0 && memory.totalDetectiveTurns > 0) {
+      fallbackHint = `Questions alone will not settle ${target.statementId}; open ${uninspectedSupportingLabels[0]} to weigh the physical record against what you have heard.`;
+    } else if (memory.totalDetectiveTurns === 0 && uninspectedSupportingLabels.length > 0) {
+      fallbackHint = baseTemplate;
+    }
+  }
+
+  const lines: string[] = [];
+  if (memory) {
+    lines.push(`Investigation stage: ${stage} (${memory.progressSummary}).`);
+    if (inspectedSupportingLabels.length > 0) {
+      lines.push(`Supporting exhibits ALREADY inspected by the detective: ${inspectedSupportingLabels.join(', ')}.`);
+    }
+    if (uninspectedSupportingLabels.length > 0) {
+      lines.push(`Supporting exhibits NOT yet inspected: ${uninspectedSupportingLabels.join(', ')}.`);
+    }
+    if (questionedWitnessNames.length > 0) {
+      lines.push(`Relevant witness(es) already questioned: ${questionedWitnessNames.join(', ')}.`);
+    }
+    if (unquestionedWitnessNames.length > 0) {
+      lines.push(`Relevant witness(es) not yet questioned: ${unquestionedWitnessNames.join(', ')}.`);
+    }
+    if (relevantClueTitles.length > 0) {
+      lines.push(`Relevant clues already uncovered: ${relevantClueTitles.join('; ')}.`);
+    }
+    if (relevantDeductionTitles.length > 0) {
+      lines.push(`Linked deductions completed: ${relevantDeductionTitles.join('; ')}.`);
+    }
+    if (memory.priorHints.length > 0) {
+      lines.push(
+        `Previously delivered hints (do NOT repeat their phrasing): ${memory.priorHints
+          .map((h) => `[${h.statementId ?? 'note'}] ${h.hint}`)
+          .join(' | ')}`,
+      );
+    }
+  }
+
+  return {
+    stage,
+    inspectedSupportingLabels,
+    uninspectedSupportingLabels,
+    questionedWitnessNames,
+    unquestionedWitnessNames,
+    relevantClueTitles,
+    relevantDeductionTitles,
+    fallbackHint,
+    memoryBlock: clampPromptMemory(lines.join('\n')),
+  };
+}
+
 export async function generateStatementHint(params: {
   caseDef: CaseDefinition;
   lieLedger: SecretLieEntry[];
   alreadyHintedIds: StatementId[];
   preferredStatementId?: StatementId;
-}): Promise<{ statementId: StatementId; hint: string; aiMode: AiMode }> {
-  const { caseDef, lieLedger, alreadyHintedIds, preferredStatementId } = params;
+  memory?: InvestigationMemory;
+}): Promise<{ statementId: StatementId; hint: string; aiMode: AiMode; stage: InvestigationStage }> {
+  const { caseDef, lieLedger, alreadyHintedIds, preferredStatementId, memory } = params;
   const unhintedLies = lieLedger.filter((entry) => !alreadyHintedIds.includes(entry.statementId));
 
   const target =
@@ -235,23 +372,38 @@ export async function generateStatementHint(params: {
     throw new Error('ALL_HINTS_USED');
   }
 
-  const fallbackHint =
-    caseDef.hintTemplates?.[target.statementId] ??
-    `Cross-check ${target.statementId} carefully against ${target.supportingEvidenceLabels.join(' or ')}.`;
+  const ctx = buildAdaptiveHintContext({ caseDef, target, memory });
 
   if (!isGeminiConfigured()) {
     return {
       statementId: target.statementId,
-      hint: fallbackHint,
+      hint: ctx.fallbackHint,
       aiMode: 'fallback',
+      stage: ctx.stage,
     };
   }
 
   try {
+    const stageDirective =
+      ctx.stage === 'closing'
+        ? 'The detective is deep into the case; offer a razor-sharp synthesis nudge connecting what they ALREADY examined without spoiling the answer.'
+        : ctx.stage === 'developing'
+          ? 'The detective is actively gathering clues; acknowledge what they have already touched and nudge them toward the next unchecked detail or witness.'
+          : 'The detective is early in the investigation; give an atmospheric, intriguing first pointer toward the physical record.';
+
+    const promptSections = [
+      `Case ${caseDef.caseNumber} (${caseDef.caseTitle}).`,
+      `Statement to nudge: "${target.falseStatement}".`,
+      `Relevant exhibit label(s): ${target.supportingEvidenceLabels.join(', ')}.`,
+      ...(ctx.memoryBlock ? ['', ctx.memoryBlock] : []),
+      '',
+      `${stageDirective} Write a single concise sentence (20–240 characters) without spoiling the true fact, naming the culprit, or calling the statement false.`,
+    ];
+
     const raw = await runTextInteraction({
       systemInstruction:
-        'You are the enigmatic archival narrator offering a subtle, single-sentence investigative nudge for a Hint Token. Point the detective toward which exhibit or detail to inspect closer without stating the exact true fact, naming the culprit, or explicitly declaring the statement false. Strictly 1 concise sentence.',
-      input: `Case ${caseDef.caseNumber} (${caseDef.caseTitle}). Statement to nudge: "${target.falseStatement}". Relevant exhibit label(s): ${target.supportingEvidenceLabels.join(', ')}. Write a subtle nudge without spoiling the actual answer.`,
+        'You are the enigmatic, observant archival narrator offering a subtle, single-sentence investigative nudge for a Hint Token. Adapt directly to what the detective has already inspected, uncovered, or asked. Never repeat prior hints, never state the exact true fact, never name the culprit, and never explicitly declare a statement false or reference internal ledgers. Strictly 1 concise sentence.',
+      input: promptSections.join('\n'),
       timeoutMs: 8000,
       retries: 1,
     });
@@ -263,24 +415,30 @@ export async function generateStatementHint(params: {
     if (
       cleaned.length < 20 ||
       cleaned.length > 260 ||
-      /\bis\s+a\s+lie\b/i.test(cleaned) ||
-      /\bthis\s+is\s+false\b/i.test(cleaned)
+      containsNarratorHintLeak(cleaned, target, caseDef)
     ) {
       logGeminiFallback('narrator', 'generate_hint', 'validation_rejected');
-      return { statementId: target.statementId, hint: fallbackHint, aiMode: 'fallback' };
+      return {
+        statementId: target.statementId,
+        hint: ctx.fallbackHint,
+        aiMode: 'fallback',
+        stage: ctx.stage,
+      };
     }
 
     return {
       statementId: target.statementId,
       hint: cleaned,
       aiMode: 'gemini',
+      stage: ctx.stage,
     };
   } catch (err) {
     logGeminiFallback('narrator', 'generate_hint', err);
     return {
       statementId: target.statementId,
-      hint: fallbackHint,
+      hint: ctx.fallbackHint,
       aiMode: 'fallback',
+      stage: ctx.stage,
     };
   }
 }
@@ -290,9 +448,30 @@ export async function generateNarratorConfession(
   lieLedger: SecretLieEntry[],
   liesIdentified: number,
   totalScore: number,
+  memory?: InvestigationMemory,
 ): Promise<{ confession: string; aiMode: AiMode }> {
+  const buildFallbackConfession = (): string => {
+    if (!memory) return caseDef.defaultConfession;
+    const epilogueParts: string[] = [];
+    if (memory.witnessesInterviewedNames.length > 0) {
+      epilogueParts.push(`questioned ${memory.witnessesInterviewedNames.join(', ')}`);
+    }
+    if (memory.inspectedEvidenceIds.length > 0) {
+      epilogueParts.push(`examined ${memory.inspectedEvidenceIds.length} of ${caseDef.evidence.length} exhibits`);
+    }
+    if (memory.revealedClues.length > 0) {
+      epilogueParts.push(`uncovered ${memory.revealedClues.length} hidden clue(s)`);
+    }
+    if (epilogueParts.length === 0) return caseDef.defaultConfession;
+    const hintClause =
+      memory.hintsUsed === 0
+        ? 'without spending a single hint'
+        : `leaning on ${memory.hintsUsed} hint(s)`;
+    return `${caseDef.defaultConfession} Along the way, you ${epilogueParts.join(', ')}, and reached your verdict ${hintClause}.`;
+  };
+
   if (!isGeminiConfigured()) {
-    return { confession: caseDef.defaultConfession, aiMode: 'fallback' };
+    return { confession: buildFallbackConfession(), aiMode: 'fallback' };
   }
 
   try {
@@ -301,10 +480,14 @@ export async function generateNarratorConfession(
       .map((l) => `${l.lieOrder}. Claimed: "${l.falseStatement}" | Truth: ${l.correctFact}`)
       .join('\n');
 
+    const investigationLine = memory
+      ? `\nDetective's investigation path: ${memory.progressSummary}; ${memory.hintsUsed} hint(s) used; ${memory.pressuredWitnessIds.length} witness(es) pressed.`
+      : '';
+
     const text = await runTextInteraction({
       systemInstruction:
-        `You are the refined, quietly unrepentant archival narrator from Case ${caseDef.caseNumber} (${caseDef.caseTitle}), now exposed at the end of a detective mystery. Write a single atmospheric literary paragraph of 4 to 6 sentences delivering your confession. Address the detective directly in second person ("you"). Reference all three deliberate lies, acknowledge ${culpritName} as the responsible party, and stay consistent with the case resolution. Never break character or use bullet points.`,
-      input: `The detective identified ${liesIdentified} of 3 lies and scored ${totalScore}/60.\n\nThe three deliberate lies you planted:\n${lieSummary}\n\nCase resolution: ${caseDef.caseResolutionSummary}\n\nDeliver the final confession.`,
+        `You are the refined, quietly unrepentant archival narrator from Case ${caseDef.caseNumber} (${caseDef.caseTitle}), now exposed at the end of a detective mystery. Write a single atmospheric literary paragraph of 4 to 6 sentences delivering your confession. Address the detective directly in second person ("you"). Reference all three deliberate lies, acknowledge ${culpritName} as the responsible party, subtly reflect the detective's actual path through the case, and stay consistent with the resolution. Never break character or use bullet points.`,
+      input: `The detective identified ${liesIdentified} of 3 lies and scored ${totalScore}/60.${investigationLine}\n\nThe three deliberate lies you planted:\n${lieSummary}\n\nCase resolution: ${caseDef.caseResolutionSummary}\n\nDeliver the final confession.`,
       timeoutMs: 9000,
       retries: 1,
     });
@@ -312,11 +495,11 @@ export async function generateNarratorConfession(
     const cleaned = stripAccidentalMetaLeak(text);
     if (cleaned.length < 120) {
       logGeminiFallback('narrator', 'generate_confession', 'validation_rejected');
-      return { confession: caseDef.defaultConfession, aiMode: 'fallback' };
+      return { confession: buildFallbackConfession(), aiMode: 'fallback' };
     }
     return { confession: cleaned, aiMode: 'gemini' };
   } catch (err) {
     logGeminiFallback('narrator', 'generate_confession', err);
-    return { confession: caseDef.defaultConfession, aiMode: 'fallback' };
+    return { confession: buildFallbackConfession(), aiMode: 'fallback' };
   }
 }

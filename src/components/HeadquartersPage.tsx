@@ -10,6 +10,7 @@ import {
   Radar,
   RotateCcw,
   Star,
+  Users,
   X,
 } from 'lucide-react';
 import { ASSETS } from '../lib/assets';
@@ -29,6 +30,7 @@ interface HeadquartersPageProps {
   onContinueSession: () => void;
   onReplayIntro: () => void;
   onOpenArchiveOverview: () => void;
+  onOpenCoopRooms?: () => void;
 }
 
 const DIFFICULTY_ACCENT: Record<string, string> = {
@@ -52,6 +54,7 @@ export function HeadquartersPage({
   onContinueSession,
   onReplayIntro,
   onOpenArchiveOverview,
+  onOpenCoopRooms,
 }: HeadquartersPageProps) {
   const [achievementsOpen, setAchievementsOpen] = useState(false);
 
@@ -113,6 +116,19 @@ export function HeadquartersPage({
                 <Award className="h-4 w-4" aria-hidden="true" />
                 <span>Honors ({unlockedCount}/{totalAchievements})</span>
               </button>
+              {onOpenCoopRooms && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    audioEngine.playSfx('click');
+                    onOpenCoopRooms();
+                  }}
+                  className="inline-flex items-center gap-1.5 border archival-rule bg-[#141210]/88 px-3.5 py-2.5 text-xs text-[#dbc28c] hover:border-[#c6a564]/65 cursor-pointer"
+                >
+                  <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Co-op Rooms</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {

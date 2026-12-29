@@ -27,6 +27,8 @@ import {
 } from './investigationEngine.js';
 import { createProfileRepository } from '../repositories/createProfileRepository.js';
 import type { SessionRepository } from '../repositories/sessionRepository.js';
+import { PostgresProfileRepository } from '../repositories/postgresProfileRepository.js';
+import { PostgresSessionRepository } from '../repositories/postgresSessionRepository.js';
 import { SqliteProfileRepository } from '../repositories/sqliteProfileRepository.js';
 import { SqliteSessionRepository } from '../repositories/sqliteSessionRepository.js';
 import type { ManagedProfileRepository } from '../repositories/types.js';
@@ -542,6 +544,33 @@ export async function grantInvestigationRewards(params: {
         return computeGrant(profile, !claim.claimed);
       },
     );
+  }
+
+  // Single-transaction atomic claim + reward write when both repos share one PostgreSQL pool.
+  if (
+    repo instanceof PostgresProfileRepository &&
+    sessionRepo instanceof PostgresSessionRepository &&
+    repo.getPool() === sessionRepo.getPool() &&
+    session.sessionId
+  ) {
+    return repo.runInTransaction<RewardGrantSummary>(async (client) => {
+      let profile = await repo.readProfileInClient(client, tokenHash, true);
+      if (!profile) {
+        profile = createInitialProfile(tokenHash);
+        await repo.writeProfileInClient(client, profile);
+      }
+      const working = structuredClone(profile);
+      const claim = await sessionRepo.tryClaimRewardInActiveTx(
+        client,
+        session.sessionId,
+        tokenHash,
+      );
+      const { result, persist } = computeGrant(working, !claim.claimed);
+      if (persist) {
+        await repo.writeProfileInClient(client, working);
+      }
+      return result;
+    });
   }
 
   // Fallback for separate repos (e.g. JSON mode): claim session lock first, then persist profile.

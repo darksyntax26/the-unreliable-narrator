@@ -9,9 +9,40 @@ export type DbProvider = 'sqlite' | 'json' | 'postgres';
 
 function resolveDbProvider(raw: string | undefined): DbProvider {
   const normalized = (raw || '').trim().toLowerCase();
+  if (!normalized || normalized === 'sqlite') return 'sqlite';
   if (normalized === 'json') return 'json';
   if (normalized === 'postgres' || normalized === 'postgresql') return 'postgres';
-  return 'sqlite';
+  throw new Error(
+    `Unsupported DB_PROVIDER "${normalized}". Expected one of: sqlite, json, postgres.`,
+  );
+}
+
+/**
+ * Validates PostgreSQL connection string strictly without logging or exposing its value.
+ */
+export function validatePostgresConfig(
+  connectionString: string,
+  envLabel = 'DATABASE_URL',
+): void {
+  const trimmed = connectionString.trim();
+  if (!trimmed) {
+    throw new Error(
+      `DB_PROVIDER=postgres requires ${envLabel} to be set. Refusing to fall back to SQLite or in-memory storage.`,
+    );
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    throw new Error(
+      `${envLabel} is not a valid PostgreSQL URL (expected postgres:// or postgresql:// scheme).`,
+    );
+  }
+  if (parsed.protocol !== 'postgres:' && parsed.protocol !== 'postgresql:') {
+    throw new Error(
+      `${envLabel} must use the postgres:// or postgresql:// scheme.`,
+    );
+  }
 }
 
 export const config = {
@@ -21,6 +52,14 @@ export const config = {
   nodeEnv: process.env.NODE_ENV || 'development',
   dbProvider: resolveDbProvider(process.env.DB_PROVIDER),
   databaseUrl: (process.env.DATABASE_URL || '').trim(),
+  directDatabaseUrl: (process.env.DIRECT_DATABASE_URL || '').trim(),
+  dbPoolMax: Number(process.env.DB_POOL_MAX) || 5,
+  dbConnectTimeoutMs: Number(process.env.DB_CONNECT_TIMEOUT_MS) || 10_000,
+  dbIdleTimeoutMs: Number(process.env.DB_IDLE_TIMEOUT_MS) || 30_000,
+  dbQueryTimeoutMs: Number(process.env.DB_QUERY_TIMEOUT_MS) || 15_000,
+  dbSslMode: (process.env.DB_SSL_MODE || '').trim().toLowerCase(),
+  dbSslRejectUnauthorized:
+    (process.env.DB_SSL_REJECT_UNAUTHORIZED || 'true').trim().toLowerCase() !== 'false',
   sqlitePath: (process.env.SQLITE_PATH || '').trim(),
   geminiApiKey: (process.env.GEMINI_API_KEY || '').trim(),
   geminiModel: (process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL).trim() || DEFAULT_GEMINI_MODEL,

@@ -52,6 +52,8 @@ export type StatementId = 'S1' | 'S2' | 'S3' | 'S4' | 'S5' | 'S6';
 
 export type AiMode = 'gemini' | 'fallback';
 
+export type InvestigationStage = 'opening' | 'developing' | 'closing' | 'confrontation';
+
 export type Screen =
   | 'cinematic'
   | 'hq'
@@ -65,6 +67,7 @@ export type Screen =
   | 'interrogation'
   | 'evidence'
   | 'board'
+  | 'archive'
   | 'timeline'
   | 'accusation'
   | 'results';
@@ -247,10 +250,110 @@ export interface InvestigationStateSnapshot {
   }>;
 }
 
+export type StatementReadiness = 'unexplored' | 'partial' | 'strong';
+
+export interface ReadyCombinationOpportunity {
+  id: string;
+  clueIds: [string, string];
+  clueTitles: [string, string];
+  linkedStatementIds: StatementId[];
+}
+
+export interface StatementIntelligence {
+  statementId: StatementId;
+  readiness: StatementReadiness;
+  discoveredExhibitIds: EvidenceId[];
+  discoveredExhibitCodes: string[];
+  totalLinkedExhibits: number;
+  revealedClueIds: string[];
+  revealedClueTitles: string[];
+  questionedWitnessIds: WitnessId[];
+  questionedWitnessNames: string[];
+  timelineEventTitles: string[];
+  completedDeductionTitles: string[];
+  feedback: string;
+}
+
+export interface ContradictionSignal {
+  id: string;
+  severity: 'info' | 'lead' | 'caution';
+  title: string;
+  detail: string;
+  statementIds: StatementId[];
+  evidenceIds: EvidenceId[];
+  witnessIds: WitnessId[];
+}
+
+export interface EvidenceIntelligenceSnapshot {
+  caseId: string;
+  caseNumber: string;
+  difficulty: string;
+  coveragePercent: number;
+  exhibitsInspected: number;
+  exhibitsTotal: number;
+  cluesRevealed: number;
+  cluesTotal: number;
+  puzzlesSolved: number;
+  puzzlesTotal: number;
+  combinationsCompleted: number;
+  combinationsTotal: number;
+  witnessesQuestioned: number;
+  witnessesTotal: number;
+  readyCombinations: ReadyCombinationOpportunity[];
+  statementLinks: StatementIntelligence[];
+  contradictionSignals: ContradictionSignal[];
+  recommendedNextAction: string;
+}
+
+export interface CoopRoomMember {
+  displayName: string;
+  role: 'host' | 'investigator';
+  connected: boolean;
+  isYou: boolean;
+  lastSeenAt: string;
+}
+
+export interface CoopSharedDiscovery {
+  kind: 'exhibit' | 'clue' | 'note';
+  id: string;
+  label: string;
+  sharedBy: string;
+  sharedAt: string;
+}
+
+export interface CoopRoomSnapshot {
+  roomCode: string;
+  caseId: CaseId;
+  caseNumber: string;
+  status: 'active' | 'closed';
+  version: number;
+  isHost: boolean;
+  members: CoopRoomMember[];
+  sharedFlags: StatementId[];
+  sharedNotes: string;
+  sharedRationales: Partial<Record<StatementId, EvidenceId | ''>>;
+  sharedDiscoveries: CoopSharedDiscovery[];
+  recentTranscript: InterrogationMessage[];
+  updatedAt: string;
+  expiresAt: string;
+}
+
+export interface AuthProvidersResponse {
+  local: {
+    enabled: boolean;
+  };
+  google: {
+    enabled: boolean;
+    configured: boolean;
+    reason: string | null;
+  };
+}
+
 export interface RevealedHint {
   statementId: StatementId | null;
   hint: string;
   mode: AiMode;
+  stage?: InvestigationStage;
   createdAt: string;
 }
 

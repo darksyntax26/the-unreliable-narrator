@@ -227,6 +227,24 @@ export function createAuthRouter(): Router {
     label: 'profile update',
   });
 
+  /**
+   * GET /api/auth/providers
+   * Reports which authentication providers are genuinely configured server-side.
+   * Never fabricates Google Sign-In when Firebase credentials/SDK are absent.
+   */
+  router.get('/providers', meLimiter, (_req: Request, res: Response) => {
+    const firebaseProjectId = (process.env.FIREBASE_PROJECT_ID || '').trim();
+    const configured = Boolean(firebaseProjectId);
+    res.json({
+      local: { enabled: true },
+      google: {
+        enabled: false,
+        configured,
+        reason: configured ? 'firebase_sdk_not_installed' : 'firebase_not_configured',
+      },
+    });
+  });
+
   router.post(
     '/register',
     registerLimiter,

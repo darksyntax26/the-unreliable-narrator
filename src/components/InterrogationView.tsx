@@ -1,6 +1,15 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ArrowLeft, FileSearch, Loader2, RotateCcw, Send, X } from 'lucide-react';
+import { ArrowLeft, FileSearch, Loader2, Mic, MicOff, RotateCcw, Send, Volume2, VolumeX, X } from 'lucide-react';
 import { audioEngine } from '../lib/audio';
+import {
+  createVoiceInputController,
+  isSpeechRecognitionSupported,
+  isSpeechSynthesisSupported,
+  speakWitnessReply,
+  stopWitnessSpeech,
+  type VoiceRecognitionState,
+  type VoiceSessionController,
+} from '../lib/voice';
 import type { EvidenceId, EvidenceItem, InterrogationMessage, WitnessId, WitnessProfile } from '../types/game';
 import { WitnessPortrait } from './WitnessPortrait';
 
@@ -36,13 +45,99 @@ export function InterrogationView({
   const [question, setQuestion] = useState('');
   const [selectedEvidenceId, setSelectedEvidenceId] = useState<EvidenceId | ''>('');
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [pendingAction, setPendingAction] = useState<'ask' | 'confront' | 'press'>('ask');
+  const [voiceState, setVoiceState] = useState<VoiceRecognitionState>(() =>
+    isSpeechRecognitionSupported() ? 'idle' : 'unsupported',
+  );
+  const [voiceStatusText, setVoiceStatusText] = useState<string>('');
+  const [autoSpeak, setAutoSpeak] = useState<boolean>(false);
+  const [speakingMsgId, setSpeakingMsgId] = useState<string | null>(null);
+  const voiceControllerRef = useRef<VoiceSessionController | null>(null);
+  const lastSpokenIdRef = useRef<string | null>(null);
   const transcriptEndRef = useRef<HTMLDivElement | null>(null);
+  const speechInputSupported = isSpeechRecognitionSupported();
+  const speechOutputSupported = isSpeechSynthesisSupported();
 
   const activeWitness = witnesses.find((w) => w.id === activeWitnessId) ?? witnesses[0];
   const messages = history[activeWitness.id] ?? [];
+  const presentedEvidenceIds = new Set(
+    messages
+      .filter((m) => m.sender === 'detective' && m.confrontedEvidenceId)
+      .map((m) => m.confrontedEvidenceId as EvidenceId),
+  );
   const selectedExhibit = selectedEvidenceId
     ? evidence.find((e) => e.id === selectedEvidenceId)
     : undefined;
+
+  useEffect(() => {
+    voiceControllerRef.current = createVoiceInputController({
+      onStateChange: (nextState, message) => {
+        setVoiceState(nextState);
+        setVoiceStatusText(message ?? '');
+      },
+      onTranscript: (text) => {
+        setQuestion(text);
+      },
+    });
+    return () => {
+      voiceControllerRef.current?.abort();
+      stopWitnessSpeech();
+    };
+  }, []);
+
+  // Stop voice recognition/playback when changing witness
+  useEffect(() => {
+    voiceControllerRef.current?.abort();
+    stopWitnessSpeech();
+    setSpeakingMsgId(null);
+    lastSpokenIdRef.current = null;
+  }, [activeWitness.id]);
+
+  // Optional auto-speak for newest witness reply
+  useEffect(() => {
+    if (!autoSpeak || !speechOutputSupported) return;
+    const lastMsg = messages[messages.length - 1];
+    if (!lastMsg || lastMsg.sender !== 'witness' || lastMsg.id === lastSpokenIdRef.current) return;
+    lastSpokenIdRef.current = lastMsg.id;
+    speakWitnessReply({
+      messageId: lastMsg.id,
+      witnessId: activeWitness.id,
+      text: lastMsg.text,
+      onStart: () => setSpeakingMsgId(lastMsg.id),
+      onEnd: () => setSpeakingMsgId((cur) => (cur === lastMsg.id ? null : cur)),
+    });
+  }, [messages, autoSpeak, speechOutputSupported, activeWitness.id]);
+
+  const handleToggleVoiceInput = () => {
+    if (!speechInputSupported) {
+      setVoiceState('unsupported');
+      setVoiceStatusText('Voice input is not supported in this browser. Type your question below.');
+      return;
+    }
+    if (voiceState === 'listening') {
+      voiceControllerRef.current?.stop();
+    } else {
+      stopWitnessSpeech();
+      setSpeakingMsgId(null);
+      voiceControllerRef.current?.start();
+    }
+  };
+
+  const handleSpeakMessage = (msg: InterrogationMessage) => {
+    if (!speechOutputSupported) return;
+    if (speakingMsgId === msg.id) {
+      stopWitnessSpeech();
+      setSpeakingMsgId(null);
+      return;
+    }
+    speakWitnessReply({
+      messageId: msg.id,
+      witnessId: activeWitness.id,
+      text: msg.text,
+      onStart: () => setSpeakingMsgId(msg.id),
+      onEnd: () => setSpeakingMsgId((cur) => (cur === msg.id ? null : cur)),
+    });
+  };
 
   useEffect(() => {
     transcriptEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -56,6 +151,7 @@ export function InterrogationView({
       : '';
     const finalQuestion = trimmed.length >= 3 ? trimmed : fallbackConfront;
     if (!finalQuestion || isAsking) return;
+    setPendingAction(selectedExhibit ? 'confront' : 'ask');
     audioEngine.playSfx(selectedExhibit ? 'evidence' : 'click');
     const ok = await onAskQuestion(
       activeWitness.id,
@@ -71,6 +167,7 @@ export function InterrogationView({
 
   const handleSuggested = async (prompt: string) => {
     if (isAsking) return;
+    setPendingAction(selectedEvidenceId ? 'confront' : 'ask');
     audioEngine.playSfx('click');
     const ok = await onAskQuestion(
       activeWitness.id,
@@ -91,6 +188,7 @@ export function InterrogationView({
       : activeWitness.suggestedQuestions[0] ?? 'Tell me the exact facts you are hiding.';
     const targetQuestion = trimmed.length >= 3 ? trimmed : fallbackPrompt;
     if (isAsking || retryTokens <= 0 || isLocked) return;
+    setPendingAction('press');
     audioEngine.playSfx('press');
     const ok = await onRetryQuestion(
       activeWitness.id,
@@ -233,16 +331,43 @@ export function InterrogationView({
           className="lg:col-span-8 flex min-h-[560px] flex-col border archival-rule bg-[#151311]"
           aria-label={`Interrogation transcript with ${activeWitness.name}`}
         >
-          <div className="flex items-center justify-between border-b archival-rule px-5 py-3.5 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b archival-rule px-5 py-3.5 text-xs">
             <span className="font-mono text-[#c6a564]">
               INTERVIEW TRANSCRIPT · {activeWitness.name.toUpperCase()}
             </span>
-            <span className="font-mono text-[#8c8273] tabular-nums">
-              {(() => {
-                const count = messages.filter((m) => m.sender === 'detective').length;
-                return `${count} ${count === 1 ? 'exchange' : 'exchanges'} logged`;
-              })()}
-            </span>
+            <div className="flex items-center gap-3">
+              {speechOutputSupported && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (autoSpeak) {
+                      stopWitnessSpeech();
+                      setSpeakingMsgId(null);
+                    }
+                    setAutoSpeak((prev) => !prev);
+                  }}
+                  aria-pressed={autoSpeak}
+                  className={`inline-flex items-center gap-1 border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider cursor-pointer ${
+                    autoSpeak
+                      ? 'border-[#c6a564] bg-[#241c12] text-[#dbc28c]'
+                      : 'archival-rule text-[#8c8273] hover:text-[#dbc28c]'
+                  }`}
+                >
+                  {autoSpeak ? (
+                    <Volume2 className="h-3 w-3" aria-hidden="true" />
+                  ) : (
+                    <VolumeX className="h-3 w-3" aria-hidden="true" />
+                  )}
+                  <span>{autoSpeak ? 'Auto-Speak On' : 'Auto-Speak'}</span>
+                </button>
+              )}
+              <span className="font-mono text-[#8c8273] tabular-nums">
+                {(() => {
+                  const count = messages.filter((m) => m.sender === 'detective').length;
+                  return `${count} ${count === 1 ? 'exchange' : 'exchanges'} logged`;
+                })()}
+              </span>
+            </div>
           </div>
 
           <div className="flex-1 space-y-5 overflow-y-auto p-5 sm:p-6 max-h-[520px]">
@@ -277,6 +402,26 @@ export function InterrogationView({
                         PRESSED
                       </span>
                     )}
+                    {msg.sender === 'witness' && speechOutputSupported && (
+                      <button
+                        type="button"
+                        onClick={() => handleSpeakMessage(msg)}
+                        aria-label={speakingMsgId === msg.id ? 'Stop witness voice' : 'Play witness voice'}
+                        className="ml-auto inline-flex items-center gap-1 border archival-rule bg-[#12100e] px-2 py-0.5 font-mono text-[10px] text-[#c6a564] hover:border-[#c6a564]/60 cursor-pointer"
+                      >
+                        {speakingMsgId === msg.id ? (
+                          <>
+                            <VolumeX className="h-3 w-3" aria-hidden="true" />
+                            <span>Stop</span>
+                          </>
+                        ) : (
+                          <>
+                            <Volume2 className="h-3 w-3" aria-hidden="true" />
+                            <span>Listen</span>
+                          </>
+                        )}
+                      </button>
+                    )}
                   </div>
                   <div
                     className={`mt-1.5 border px-4 py-3 text-sm leading-relaxed ${
@@ -296,7 +441,13 @@ export function InterrogationView({
             {isAsking && (
               <div className="flex items-center gap-2.5 text-sm text-[#c6a564]">
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                <span>{activeWitness.name} is considering your question…</span>
+                <span>
+                  {pendingAction === 'press'
+                    ? `${activeWitness.name} pauses under your scrutiny…`
+                    : pendingAction === 'confront'
+                      ? `${activeWitness.name} is examining the exhibit you presented…`
+                      : `${activeWitness.name} is weighing your question…`}
+                </span>
               </div>
             )}
             <div ref={transcriptEndRef} />
@@ -319,6 +470,7 @@ export function InterrogationView({
                 <div className="grid gap-1.5 sm:grid-cols-2">
                   {evidence.map((ev) => {
                     const active = selectedEvidenceId === ev.id;
+                    const alreadyShown = presentedEvidenceIds.has(ev.id);
                     return (
                       <button
                         key={ev.id}
@@ -336,7 +488,12 @@ export function InterrogationView({
                         <span className="font-mono text-[10px] text-[#c6a564] shrink-0">
                           {ev.catalogCode}
                         </span>
-                        <span className="truncate">{ev.name}</span>
+                        <span className="truncate flex-1">{ev.name}</span>
+                        {alreadyShown && (
+                          <span className="font-mono text-[9px] uppercase tracking-wider text-[#8c8273] shrink-0">
+                            Shown
+                          </span>
+                        )}
                       </button>
                     );
                   })}
@@ -381,6 +538,43 @@ export function InterrogationView({
                 <span>Present Exhibit</span>
               </button>
 
+              <button
+                type="button"
+                disabled={isAsking}
+                onClick={handleToggleVoiceInput}
+                aria-label={
+                  !speechInputSupported
+                    ? 'Voice input unavailable in this browser'
+                    : voiceState === 'listening'
+                      ? 'Stop voice recording'
+                      : 'Speak question using microphone'
+                }
+                aria-pressed={voiceState === 'listening'}
+                title={
+                  !speechInputSupported
+                    ? 'Voice input unsupported in this browser — type below'
+                    : voiceState === 'listening'
+                      ? 'Stop listening'
+                      : 'Speak your question (editable before sending)'
+                }
+                className={`inline-flex items-center justify-center gap-1.5 border px-3 py-3 text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer ${
+                  voiceState === 'listening'
+                    ? 'border-[#b03242] bg-[#36161b] text-[#f5efe6] animate-pulse'
+                    : voiceState === 'unsupported'
+                      ? 'archival-rule bg-[#141210] text-[#6f6659]'
+                      : 'archival-rule bg-[#191613] text-[#dbc28c] hover:border-[#c6a564]/60'
+                }`}
+              >
+                {voiceState === 'listening' ? (
+                  <MicOff className="h-3.5 w-3.5" aria-hidden="true" />
+                ) : (
+                  <Mic className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                <span className="hidden xl:inline">
+                  {voiceState === 'listening' ? 'Stop' : 'Speak'}
+                </span>
+              </button>
+
               <input
                 id="interrogation-input"
                 type="text"
@@ -390,10 +584,10 @@ export function InterrogationView({
                 disabled={isAsking}
                 placeholder={
                   selectedExhibit
-                    ? `Confront ${activeWitness.name} about ${selectedExhibit.catalogCode}…`
-                    : `Ask ${activeWitness.name} a question…`
+                    ? `Ask about ${selectedExhibit.catalogCode}…`
+                    : `Question ${activeWitness.name.split(' ')[0]}…`
                 }
-                className="flex-1 border archival-rule bg-[#0e0d0c] px-4 py-3 text-sm text-[#f0eae0] placeholder:text-[#6f6659] focus:border-[#c6a564] disabled:opacity-60"
+                className="min-w-0 flex-1 border archival-rule bg-[#0e0d0c] px-3.5 py-3 text-sm text-[#f0eae0] placeholder:text-[#6f6659] focus:border-[#c6a564] disabled:opacity-60"
               />
 
               <button
@@ -416,8 +610,25 @@ export function InterrogationView({
                 <span>Press ({retryTokens})</span>
               </button>
             </div>
+            {voiceStatusText && (
+              <p
+                role="status"
+                aria-live="polite"
+                className={`text-[11px] border px-3 py-1.5 ${
+                  voiceState === 'error'
+                    ? 'border-[#8a2835]/60 bg-[#231417] text-[#efa2ad]'
+                    : voiceState === 'listening'
+                      ? 'border-[#c6a564]/60 bg-[#241c12] text-[#ebd29a]'
+                      : voiceState === 'success'
+                        ? 'border-[#5d7d6e]/60 bg-[#14201b] text-[#a7d2be]'
+                        : 'archival-rule bg-[#161411] text-[#bdb2a0]'
+                }`}
+              >
+                {voiceStatusText}
+              </p>
+            )}
             <p className="text-[11px] text-[#8c8273]">
-              Witnesses respond strictly within their own knowledge. Present exhibits to test contradictions or use Press for heightened scrutiny.
+              Witnesses respond strictly within their own knowledge. Present exhibits to test contradictions, speak via optional mic input, or use Press for heightened scrutiny.
             </p>
           </form>
         </section>

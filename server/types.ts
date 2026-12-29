@@ -52,6 +52,8 @@ export type StatementId = 'S1' | 'S2' | 'S3' | 'S4' | 'S5' | 'S6';
 
 export type AiMode = 'gemini' | 'fallback';
 
+export type InvestigationStage = 'opening' | 'developing' | 'closing' | 'confrontation';
+
 export type GamePhase = 'investigating' | 'accused' | 'revealed';
 
 export type EvidenceVisualType =
@@ -669,7 +671,41 @@ export interface RevealedHint {
   statementId: StatementId | null;
   hint: string;
   mode: AiMode;
+  stage?: InvestigationStage;
   createdAt: string;
+}
+
+export interface CoopRoomMember {
+  displayName: string;
+  role: 'host' | 'investigator';
+  connected: boolean;
+  isYou: boolean;
+  lastSeenAt: string;
+}
+
+export interface CoopSharedDiscovery {
+  kind: 'exhibit' | 'clue' | 'note';
+  id: string;
+  label: string;
+  sharedBy: string;
+  sharedAt: string;
+}
+
+export interface CoopRoomSnapshot {
+  roomCode: string;
+  caseId: CaseId;
+  caseNumber: string;
+  status: 'active' | 'closed';
+  version: number;
+  isHost: boolean;
+  members: CoopRoomMember[];
+  sharedFlags: StatementId[];
+  sharedNotes: string;
+  sharedRationales: Partial<Record<StatementId, EvidenceId | ''>>;
+  sharedDiscoveries: CoopSharedDiscovery[];
+  recentTranscript: InterrogationMessage[];
+  updatedAt: string;
+  expiresAt: string;
 }
 
 export interface ScannerResult {

@@ -1,4 +1,5 @@
 import { evaluateAccusation } from '../services/judgeService.js';
+import { buildInvestigationMemory } from '../services/investigationMemory.js';
 import {
   generateNarratorBriefing,
   generateNarratorConfession,
@@ -10,6 +11,7 @@ import type {
   CaseDefinition,
   GameSession,
   InterrogationMessage,
+  InvestigationStateSnapshot,
   PlayerAccusationInput,
   StatementId,
   WitnessId,
@@ -49,17 +51,25 @@ export const agentOrchestrator = {
     session: GameSession;
     caseDef: CaseDefinition;
     preferredStatementId?: StatementId;
+    snapshot?: InvestigationStateSnapshot | null;
   }) {
     const start = Date.now();
     const alreadyHintedIds = params.session.revealedHints
       .map((h) => h.statementId)
       .filter((id): id is StatementId => Boolean(id));
 
+    const memory = buildInvestigationMemory({
+      session: params.session,
+      caseDef: params.caseDef,
+      snapshot: params.snapshot,
+    });
+
     const res = await generateStatementHint({
       caseDef: params.caseDef,
       lieLedger: params.session.lieLedger,
       alreadyHintedIds,
       preferredStatementId: params.preferredStatementId,
+      memory,
     });
 
     recordTelemetry(params.session, {
@@ -82,8 +92,19 @@ export const agentOrchestrator = {
     pressureMode?: boolean;
     confrontedEvidenceId?: string;
     discoveredClues?: string[];
+    snapshot?: InvestigationStateSnapshot | null;
   }) {
     const start = Date.now();
+    const memory = buildInvestigationMemory({
+      session: params.session,
+      caseDef: params.caseDef,
+      snapshot: params.snapshot,
+      focusWitnessId: params.witnessId,
+      question: params.question,
+      confrontedEvidenceId: params.confrontedEvidenceId,
+      pressureMode: params.pressureMode,
+    });
+
     const res = await interrogateWitness({
       caseDef: params.caseDef,
       witnessId: params.witnessId,
@@ -92,6 +113,7 @@ export const agentOrchestrator = {
       pressureMode: params.pressureMode,
       confrontedEvidenceId: params.confrontedEvidenceId,
       discoveredClues: params.discoveredClues,
+      memory,
     });
 
     recordTelemetry(params.session, {
@@ -131,13 +153,21 @@ export const agentOrchestrator = {
   async unsealConfession(params: {
     session: GameSession;
     caseDef: CaseDefinition;
+    snapshot?: InvestigationStateSnapshot | null;
   }) {
     const start = Date.now();
+    const memory = buildInvestigationMemory({
+      session: params.session,
+      caseDef: params.caseDef,
+      snapshot: params.snapshot,
+    });
+
     const res = await generateNarratorConfession(
       params.caseDef,
       params.session.lieLedger,
       params.session.score?.liesIdentified ?? 0,
       params.session.score?.totalScore ?? 0,
+      memory,
     );
 
     recordTelemetry(params.session, {
