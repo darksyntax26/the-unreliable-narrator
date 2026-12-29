@@ -582,6 +582,15 @@ export class InMemoryAccountRepository implements AccountRepository {
     return structuredClone(this.auditLogs.slice(0, Math.max(1, Math.min(200, Math.floor(limit)))));
   }
 
+  async appendAuditLog(entry: {
+    actorAccountId: string | null;
+    action: string;
+    targetAccountId: string | null;
+    metadata?: Record<string, string | number | boolean | null>;
+  }): Promise<void> {
+    this.pushAudit(entry);
+  }
+
   async count(): Promise<number> {
     return this.accounts.size;
   }

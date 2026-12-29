@@ -808,6 +808,17 @@ export class SqliteAccountRepository implements AccountRepository {
     });
   }
 
+  async appendAuditLog(entry: {
+    actorAccountId: string | null;
+    action: string;
+    targetAccountId: string | null;
+    metadata?: Record<string, string | number | boolean | null>;
+  }): Promise<void> {
+    await this.profileRepo.runSerializedShared(() => {
+      this.insertAuditSync(entry);
+    });
+  }
+
   async count(): Promise<number> {
     return this.profileRepo.runSerializedShared(() => {
       const row = this.db.prepare('SELECT COUNT(*) AS cnt FROM accounts').get() as { cnt: number };

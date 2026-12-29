@@ -16,6 +16,7 @@ function resolveDbProvider(raw: string | undefined): DbProvider {
 
 export const config = {
   appVersion: '3.0.0-alpha.1',
+  appUrl: (process.env.APP_URL || '').trim(),
   port: Number(process.env.PORT) || 3000,
   nodeEnv: process.env.NODE_ENV || 'development',
   dbProvider: resolveDbProvider(process.env.DB_PROVIDER),

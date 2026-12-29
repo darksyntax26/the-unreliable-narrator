@@ -1,5 +1,10 @@
 import { Router, type Request, type Response } from 'express';
 import { config, isGeminiConfigured } from '../config.js';
+import {
+  appendSetCookie,
+  extractRawGuestToken,
+  isSecureRequest,
+} from '../auth/cookies.js';
 import { agentOrchestrator } from '../agents/orchestrator.js';
 import {
   DEFAULT_CASE_ID,
@@ -23,7 +28,6 @@ import {
   grantInvestigationRewards,
   hashPlayerToken,
   inspectHotspotForProfile,
-  parseCookieValue,
   recordCaseAttempt,
   recordLocationVisit,
   solvePuzzleForProfile,
@@ -46,7 +50,15 @@ import {
   getSessionRepository,
   saveSessionAsync,
 } from '../game/sessionStore.js';
+import {
+  attachAuthContext,
+  getAuthContext,
+  rejectInvalidAuthCookie,
+} from '../middleware/authMiddleware.js';
+import { createIpRateLimiter } from '../middleware/rateLimit.js';
 import { hashSessionId } from '../repositories/sessionRepository.js';
+import { createAdminRouter } from './adminRoutes.js';
+import { createAuthRouter } from './authRoutes.js';
 import type {
   CaseDefinition,
   ClueDiscoveryState,
@@ -75,64 +87,6 @@ const VALID_CLUE_STATES = new Set<ClueDiscoveryState>([
   'analysed',
 ]);
 
-interface RateBucket {
-  timestamps: number[];
-}
-
-const MAX_RATE_BUCKETS = 5000;
-
-function createIpRateLimiter(options: { windowMs: number; maxRequests: number; label: string }) {
-  const buckets = new Map<string, RateBucket>();
-
-  function pruneExpired(now: number): void {
-    const cutoff = now - options.windowMs;
-    for (const [key, bucket] of buckets.entries()) {
-      const kept = bucket.timestamps.filter((ts) => ts > cutoff);
-      if (kept.length === 0) {
-        buckets.delete(key);
-      } else {
-        bucket.timestamps = kept;
-      }
-    }
-    if (buckets.size > MAX_RATE_BUCKETS) {
-      const excess = buckets.size - MAX_RATE_BUCKETS;
-      const keys = buckets.keys();
-      for (let i = 0; i < excess; i += 1) {
-        const oldest = keys.next().value;
-        if (oldest !== undefined) buckets.delete(oldest);
-      }
-    }
-  }
-
-  return (req: Request, res: Response, next: () => void): void => {
-    const now = Date.now();
-    if (buckets.size > MAX_RATE_BUCKETS / 2) {
-      pruneExpired(now);
-    }
-
-    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
-    const cutoff = now - options.windowMs;
-    const current = buckets.get(clientIp);
-    const activeTimestamps = current ? current.timestamps.filter((ts) => ts > cutoff) : [];
-
-    if (activeTimestamps.length >= options.maxRequests) {
-      const oldestInWindow = activeTimestamps[0] ?? now;
-      const retryAfterSeconds = Math.max(1, Math.ceil((oldestInWindow + options.windowMs - now) / 1000));
-      res.setHeader('Retry-After', String(retryAfterSeconds));
-      res.status(429).json({
-        error: 'RATE_LIMITED',
-        message: `Too many ${options.label} requests. Please wait ${retryAfterSeconds}s and try again.`,
-        retryAfterSeconds,
-      });
-      return;
-    }
-
-    activeTimestamps.push(now);
-    buckets.set(clientIp, { timestamps: activeTimestamps });
-    next();
-  };
-}
-
 function extractSessionToken(req: Request): string | null {
   const auth = req.headers.authorization;
   if (typeof auth === 'string' && auth.startsWith('Bearer ')) {
@@ -146,39 +100,27 @@ function extractSessionToken(req: Request): string | null {
   return null;
 }
 
-function isValidPlayerTokenFormat(token: string | null): token is string {
-  return Boolean(token && /^[a-f0-9]{64}$/.test(token));
-}
-
-function isSecureRequest(req: Request): boolean {
-  return (
-    config.nodeEnv === 'production' &&
-    (req.secure || req.headers['x-forwarded-proto'] === 'https')
-  );
-}
-
 function extractCallerPlayerTokenHash(req: Request): string | null {
-  const cookieToken = parseCookieValue(req.headers.cookie, config.profileCookieName);
-  const headerToken =
-    typeof req.headers['x-player-token'] === 'string'
-      ? req.headers['x-player-token'].trim()
-      : null;
-  const existing = isValidPlayerTokenFormat(cookieToken)
-    ? cookieToken
-    : isValidPlayerTokenFormat(headerToken)
-      ? headerToken
-      : null;
-  return existing ? hashPlayerToken(existing) : null;
+  const auth = getAuthContext(req);
+  if (auth.kind === 'account') {
+    return auth.ownerTokenHash;
+  }
+  const guestToken = extractRawGuestToken(req);
+  return guestToken ? hashPlayerToken(guestToken) : null;
 }
 
 function resolveOrIssuePlayerTokenHash(req: Request, res: Response): string {
+  const auth = getAuthContext(req);
+  if (auth.kind === 'account') {
+    return auth.ownerTokenHash;
+  }
   const existingHash = extractCallerPlayerTokenHash(req);
   if (existingHash) {
     return existingHash;
   }
 
   const fresh = createRawPlayerToken();
-  res.setHeader('Set-Cookie', buildProfileCookieHeader(fresh, isSecureRequest(req)));
+  appendSetCookie(res, buildProfileCookieHeader(fresh, isSecureRequest(req)));
   return hashPlayerToken(fresh);
 }
 
@@ -276,6 +218,13 @@ export function createGameRouter(): Router {
       model: isGeminiConfigured() ? config.geminiModel : null,
     });
   });
+
+  // Resolve HttpOnly auth session cookie before auth, admin, and gameplay routes.
+  gameRouter.use(attachAuthContext);
+  gameRouter.use('/auth', createAuthRouter());
+  gameRouter.use('/admin', createAdminRouter());
+  // Fail closed when a stale/revoked/invalid auth cookie is presented to gameplay APIs.
+  gameRouter.use(rejectInvalidAuthCookie);
 
   /**
    * GET /api/session/resume

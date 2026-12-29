@@ -4,6 +4,11 @@ import path from 'node:path';
 import { Readable } from 'node:stream';
 import express, { type Express } from 'express';
 import http from 'node:http';
+import {
+  peekAccountRepository,
+  resetAccountRepositoryForTest,
+  setAccountRepository,
+} from '../../server/auth/accountStore.js';
 import { config } from '../../server/config.js';
 import { resetCaseCacheForTest } from '../../server/game/caseLoader.js';
 import type { ProfileRepository } from '../../server/game/profileRepository.js';
@@ -26,7 +31,10 @@ import { createGameRouter } from '../../server/routes/gameRoutes.js';
 export interface MockResponse {
   status: number;
   ok: boolean;
-  headers: { get(name: string): string | null };
+  headers: {
+    get(name: string): string | null;
+    getSetCookie(): string[];
+  };
   text(): Promise<string>;
   json(): Promise<unknown>;
 }
@@ -97,6 +105,11 @@ export function createInProcessRequest(app: Express): TestFetch {
               const val = resHeaders.get(name.toLowerCase());
               if (val === undefined) return null;
               return Array.isArray(val) ? val.join(', ') : val;
+            },
+            getSetCookie() {
+              const val = resHeaders.get('set-cookie');
+              if (val === undefined) return [];
+              return Array.isArray(val) ? [...val] : [val];
             },
           },
           text: async () => bodyText,
@@ -236,6 +249,7 @@ export async function withIsolatedTestEnv<T>(
   const disableLiveAi = options?.disableLiveAi ?? true;
   const prevRepo = peekProfileRepository();
   const prevSessionRepo = peekSessionRepository();
+  const prevAccountRepo = peekAccountRepository();
   const prevGeminiKey = config.geminiApiKey;
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'unreliable-narrator-test-'));
   const dbPath =
@@ -254,6 +268,7 @@ export async function withIsolatedTestEnv<T>(
   }
   setProfileRepository(bundle.profileRepo);
   setSessionRepository(bundle.sessionRepo);
+  setAccountRepository(bundle.accountRepo);
   resetSessionsForTest();
   resetCaseCacheForTest();
   const app = createIsolatedApp();
@@ -283,6 +298,11 @@ export async function withIsolatedTestEnv<T>(
       setSessionRepository(prevSessionRepo);
     } else {
       resetSessionRepositoryForTest();
+    }
+    if (prevAccountRepo) {
+      setAccountRepository(prevAccountRepo);
+    } else {
+      resetAccountRepositoryForTest();
     }
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }

@@ -211,6 +211,12 @@ export interface AccountRepository {
   }): Promise<GuestLinkResult>;
 
   listAuditLogs(limit?: number): Promise<AuditLogEntry[]>;
+  appendAuditLog?(entry: {
+    actorAccountId: string | null;
+    action: string;
+    targetAccountId: string | null;
+    metadata?: Record<string, string | number | boolean | null>;
+  }): Promise<void>;
   count(): Promise<number>;
   clear?(): void;
 }

@@ -2,6 +2,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import express from 'express';
 import { config, isGeminiConfigured } from './server/config.js';
+import { setAccountRepository } from './server/auth/accountStore.js';
 import { setProfileRepository } from './server/game/profileStore.js';
 import { setSessionRepository } from './server/game/sessionStore.js';
 import { resolveLegacyJsonPath } from './server/repositories/createProfileRepository.js';
@@ -14,6 +15,7 @@ async function bootstrap() {
   const repositories = createRepositories();
   setProfileRepository(repositories.profileRepo);
   setSessionRepository(repositories.sessionRepo);
+  setAccountRepository(repositories.accountRepo);
 
   if (repositories.profileRepo instanceof SqliteProfileRepository) {
     const migration = await migrateJsonProfilesToSqlite(
