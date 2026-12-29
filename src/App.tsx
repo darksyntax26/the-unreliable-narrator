@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccusationView } from './components/AccusationView';
 import { CaseIntroPage } from './components/CaseIntroPage';
 import { CinematicIntro } from './components/CinematicIntro';
@@ -24,6 +24,14 @@ import {
   updatePreferences,
   type StoredPreferences,
 } from './lib/preferences';
+import {
+  applyHash,
+  buildHashForScreen,
+  isCaseRoute,
+  parseHash,
+  resolveGuardedRoute,
+  shouldClearSessionOnResumeError,
+} from './lib/router';
 import type {
   AccusationRationale,
   CampaignCaseSummary,
@@ -47,10 +55,24 @@ import type {
 
 export default function App() {
   const initialPrefs = loadPreferences();
-  const [preferences, setPreferences] = useState<StoredPreferences>(initialPrefs);
-  const [screen, setScreen] = useState<Screen>(
-    initialPrefs.hasCompletedMainIntro || initialPrefs.skipIntroOnReturn ? 'hq' : 'cinematic',
+  const initialParsedRef = useRef(
+    typeof window !== 'undefined' ? parseHash(window.location.hash) : parseHash(''),
   );
+  const resumeCancelledRef = useRef(false);
+  const [preferences, setPreferences] = useState<StoredPreferences>(initialPrefs);
+  const [screen, setScreen] = useState<Screen>(() => {
+    const parsed = initialParsedRef.current;
+    if (parsed.route.screen === 'cinematic') {
+      if (parsed.route.isRootEmpty) {
+        return initialPrefs.hasCompletedMainIntro || initialPrefs.skipIntroOnReturn
+          ? 'hq'
+          : 'cinematic';
+      }
+      return 'cinematic';
+    }
+    if (parsed.route.screen === 'landing') return 'landing';
+    return 'hq';
+  });
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [aiConfigured, setAiConfigured] = useState<boolean | null>(null);
 
@@ -103,6 +125,58 @@ export default function App() {
   const [errorNotice, setErrorNotice] = useState<string | null>(null);
   const [infoNotice, setInfoNotice] = useState<string | null>(null);
 
+  const routeStateRef = useRef({
+    preferences,
+    sessionId,
+    activeCaseId,
+    caseInfo,
+    evidence,
+    score,
+    reveal,
+    activeWitnessId,
+    activeEvidenceId,
+  });
+  routeStateRef.current = {
+    preferences,
+    sessionId,
+    activeCaseId,
+    caseInfo,
+    evidence,
+    score,
+    reveal,
+    activeWitnessId,
+    activeEvidenceId,
+  };
+
+  const syncScreenAndHash = useCallback(
+    (
+      targetScreen: Screen,
+      opts?: {
+        caseId?: CaseId | null;
+        witnessId?: WitnessId;
+        evidenceId?: EvidenceId;
+        mode?: 'push' | 'replace';
+        scrollTop?: boolean;
+      },
+    ) => {
+      const targetCaseId = opts?.caseId ?? routeStateRef.current.activeCaseId;
+      const targetWitnessId = opts?.witnessId ?? routeStateRef.current.activeWitnessId;
+      const targetEvidenceId = opts?.evidenceId ?? routeStateRef.current.activeEvidenceId;
+      const hash = buildHashForScreen({
+        screen: targetScreen,
+        caseId: targetCaseId,
+        witnessId: targetWitnessId,
+        evidenceId: targetEvidenceId,
+      });
+      setScreen(targetScreen);
+      applyHash(hash, opts?.mode ?? 'push');
+      if (opts?.scrollTop !== false) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    },
+    [],
+  );
+
   const refreshCampaign = useCallback(async () => {
     try {
       const res = await gameApi.getCases();
@@ -142,20 +216,24 @@ export default function App() {
       storedSessionId = null;
     }
 
+    const initialParsed = initialParsedRef.current;
+
     if (storedSessionId) {
       gameApi
         .resumeSession(storedSessionId)
         .then((res) => {
-          if (!active) return;
+          if (!active || resumeCancelledRef.current) return;
+
+          const fallbackWitnessId = res.caseInfo.witnesses[0]?.id ?? '';
+          const fallbackEvidenceId = res.evidence[0]?.id ?? '';
+
           setSessionId(storedSessionId);
           setActiveCaseId(res.caseId);
           setCaseInfo(res.caseInfo);
           setStatements(res.statements);
           setEvidence(res.evidence);
           setInspectedEvidenceIds(res.inspectedEvidenceIds);
-          setActiveEvidenceId(res.evidence[0]?.id ?? '');
           setInterrogationHistory(res.interrogationHistory);
-          setActiveWitnessId(res.caseInfo.witnesses[0]?.id ?? '');
           setRevealedHints(res.revealedHints);
           setScannerUsed(res.scannerUsed);
           setScannerLinks(res.scannerLinks);
@@ -171,22 +249,142 @@ export default function App() {
           if (res.aiNotice) {
             setInfoNotice(res.aiNotice);
           }
-          setScreen(res.phase === 'revealed' && res.reveal ? 'results' : 'workspace');
-        })
-        .catch(() => {
-          if (!active) return;
-          try {
-            window.sessionStorage.removeItem('un_active_session_id');
-          } catch {
-            // ignore storage errors
+
+          if (isCaseRoute(initialParsed.route)) {
+            const resolved = resolveGuardedRoute({
+              route: initialParsed.route,
+              routeValid: initialParsed.valid,
+              preferences: routeStateRef.current.preferences,
+              hasActiveSession: true,
+              activeCaseId: res.caseId,
+              caseInfo: res.caseInfo,
+              evidence: res.evidence,
+              hasScore: Boolean(res.score),
+              hasReveal: Boolean(res.reveal),
+              activeWitnessId: fallbackWitnessId,
+              activeEvidenceId: fallbackEvidenceId,
+            });
+            setActiveWitnessId(resolved.witnessId ?? fallbackWitnessId);
+            setActiveEvidenceId(resolved.evidenceId ?? fallbackEvidenceId);
+            setScreen(resolved.screen);
+            applyHash(resolved.canonicalHash, 'replace');
+          } else if (
+            initialParsed.route.screen === 'cinematic' &&
+            initialParsed.route.isRootEmpty
+          ) {
+            const landingScreen: Screen =
+              res.phase === 'revealed' && res.reveal ? 'results' : 'workspace';
+            setActiveWitnessId(fallbackWitnessId);
+            setActiveEvidenceId(fallbackEvidenceId);
+            setScreen(landingScreen);
+            applyHash(
+              buildHashForScreen({ screen: landingScreen, caseId: res.caseId }),
+              'replace',
+            );
+          } else {
+            // Explicit non-case hash (#/hq, #/classic, #/intro) or reserved auth route.
+            const resolved = resolveGuardedRoute({
+              route: initialParsed.route,
+              routeValid: initialParsed.valid,
+              preferences: routeStateRef.current.preferences,
+              hasActiveSession: true,
+              activeCaseId: res.caseId,
+              caseInfo: res.caseInfo,
+              evidence: res.evidence,
+              hasScore: Boolean(res.score),
+              hasReveal: Boolean(res.reveal),
+              activeWitnessId: fallbackWitnessId,
+              activeEvidenceId: fallbackEvidenceId,
+            });
+            setActiveWitnessId(fallbackWitnessId);
+            setActiveEvidenceId(fallbackEvidenceId);
+            setScreen(resolved.screen);
+            applyHash(resolved.canonicalHash, 'replace');
           }
-          setSessionId(null);
+        })
+        .catch((err: unknown) => {
+          if (!active || resumeCancelledRef.current) return;
+          const status = err instanceof ApiClientError ? err.status : 0;
+          if (shouldClearSessionOnResumeError(status)) {
+            try {
+              window.sessionStorage.removeItem('un_active_session_id');
+            } catch {
+              // ignore storage errors
+            }
+            setSessionId(null);
+            if (isCaseRoute(initialParsed.route) || !initialParsed.valid) {
+              setScreen('hq');
+              applyHash('#/hq', 'replace');
+            }
+          } else {
+            // Transient network or 5xx failure: preserve valid session token cleanly.
+            setErrorNotice(
+              'Unable to resume your active case right now. Your progress is safe—please refresh in a moment.',
+            );
+            if (isCaseRoute(initialParsed.route)) {
+              setScreen('hq');
+            }
+          }
         });
+    } else if (
+      isCaseRoute(initialParsed.route) ||
+      initialParsed.route.screen === 'login' ||
+      initialParsed.route.screen === 'account' ||
+      !initialParsed.valid
+    ) {
+      // Never auto-start a case from an arbitrary deep link.
+      setScreen('hq');
+      applyHash('#/hq', 'replace');
+    } else if (initialParsed.route.screen === 'cinematic' && initialParsed.route.isRootEmpty) {
+      const initialScreen: Screen =
+        initialPrefs.hasCompletedMainIntro || initialPrefs.skipIntroOnReturn ? 'hq' : 'cinematic';
+      applyHash(buildHashForScreen({ screen: initialScreen }), 'replace');
     }
 
     return () => {
       active = false;
     };
+  }, []);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      const parsed = parseHash(window.location.hash);
+      const current = routeStateRef.current;
+
+      if (!isCaseRoute(parsed.route)) {
+        resumeCancelledRef.current = true;
+      }
+
+      const resolved = resolveGuardedRoute({
+        route: parsed.route,
+        routeValid: parsed.valid,
+        preferences: current.preferences,
+        hasActiveSession: Boolean(current.sessionId && current.caseInfo),
+        activeCaseId: current.caseInfo ? current.activeCaseId : null,
+        caseInfo: current.caseInfo,
+        evidence: current.evidence,
+        hasScore: Boolean(current.score),
+        hasReveal: Boolean(current.reveal),
+        activeWitnessId: current.activeWitnessId,
+        activeEvidenceId: current.activeEvidenceId,
+      });
+
+      if (resolved.witnessId) {
+        setActiveWitnessId(resolved.witnessId);
+      }
+      if (resolved.evidenceId) {
+        setActiveEvidenceId(resolved.evidenceId);
+      }
+      setErrorNotice(null);
+      setScreen(resolved.screen);
+      if (resolved.redirected) {
+        applyHash(resolved.canonicalHash, 'replace');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
   const handleToggleSkipIntro = useCallback((next: boolean) => {
@@ -203,6 +401,7 @@ export default function App() {
 
   const handleEnterHqFromIntro = useCallback(
     (persistSkip = false) => {
+      resumeCancelledRef.current = true;
       setPreferences(
         updatePreferences({
           hasCompletedMainIntro: true,
@@ -211,10 +410,9 @@ export default function App() {
       );
       setErrorNotice(null);
       void refreshCampaign();
-      setScreen('hq');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      syncScreenAndHash('hq');
     },
-    [refreshCampaign],
+    [refreshCampaign, syncScreenAndHash],
   );
 
   const handleNotesChange = useCallback((next: string) => {
@@ -225,6 +423,7 @@ export default function App() {
   const handleStartCase = useCallback(
     async (targetCaseId: CaseId = 'case_0427') => {
       if (isStarting) return;
+      resumeCancelledRef.current = true;
       setIsStarting(true);
       setStartingCaseId(targetCaseId);
       setErrorNotice(null);
@@ -272,8 +471,7 @@ export default function App() {
         setInspectedEvidenceIds(evRes.inspectedEvidenceIds);
         setActiveEvidenceId(evRes.evidence[0]?.id ?? '');
 
-        setScreen('intro');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        syncScreenAndHash('intro', { caseId: started.caseId });
       } catch (err) {
         const msg =
           err instanceof ApiClientError
@@ -448,8 +646,10 @@ export default function App() {
       if (targetId) {
         setActiveEvidenceId(targetId);
       }
-      setScreen('evidence');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      syncScreenAndHash('evidence', {
+        caseId: activeCaseId,
+        evidenceId: targetId || undefined,
+      });
 
       if (!sessionId) return;
       try {
@@ -462,14 +662,31 @@ export default function App() {
         }
       }
     },
-    [activeEvidenceId, evidence, sessionId],
+    [activeCaseId, activeEvidenceId, evidence, sessionId, syncScreenAndHash],
   );
 
-  const handleOpenWitness = useCallback((id: WitnessId) => {
-    setActiveWitnessId(id);
-    setScreen('interrogation');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  const handleOpenWitness = useCallback(
+    (id: WitnessId) => {
+      setActiveWitnessId(id);
+      syncScreenAndHash('interrogation', { caseId: activeCaseId, witnessId: id });
+    },
+    [activeCaseId, syncScreenAndHash],
+  );
+
+  const handleSelectWitness = useCallback(
+    (id: WitnessId) => {
+      setActiveWitnessId(id);
+      applyHash(
+        buildHashForScreen({
+          screen: 'interrogation',
+          caseId: activeCaseId,
+          witnessId: id,
+        }),
+        'push',
+      );
+    },
+    [activeCaseId],
+  );
 
   const handleAskQuestion = useCallback(
     async (witnessId: WitnessId, question: string, evidenceId?: EvidenceId): Promise<boolean> => {
@@ -644,8 +861,7 @@ export default function App() {
         completedAt: new Date().toISOString(),
       });
       setPreferences(updatedPrefs);
-      setScreen('results');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      syncScreenAndHash('results', { caseId: activeCaseId });
     } catch (err) {
       const msg =
         err instanceof ApiClientError
@@ -655,29 +871,42 @@ export default function App() {
     } finally {
       setIsRevealing(false);
     }
-  }, [sessionId, isRevealing, refreshCampaign]);
+  }, [activeCaseId, sessionId, isRevealing, refreshCampaign, syncScreenAndHash]);
 
   const handleNavigate = useCallback(
     (target: Screen) => {
       if (target === 'hq') {
+        resumeCancelledRef.current = true;
         void refreshCampaign();
         setErrorNotice(null);
-        setScreen('hq');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        syncScreenAndHash('hq');
         return;
       }
       if (target === 'cinematic' || target === 'landing') {
+        resumeCancelledRef.current = true;
         setErrorNotice(null);
-        setScreen(target);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        syncScreenAndHash(target);
         return;
       }
-      if (!sessionId) {
-        void handleStartCase('case_0427');
+      if (!sessionId || !caseInfo) {
+        // Never auto-start a case from route navigation without an active session.
+        resumeCancelledRef.current = true;
+        setErrorNotice(null);
+        syncScreenAndHash('hq', { mode: 'replace' });
         return;
       }
       if (target === 'evidence') {
         void handleOpenEvidence();
+        return;
+      }
+      if (target === 'interrogation') {
+        const targetWitness = activeWitnessId || caseInfo.witnesses[0]?.id || '';
+        setActiveWitnessId(targetWitness);
+        setErrorNotice(null);
+        syncScreenAndHash('interrogation', {
+          caseId: activeCaseId,
+          witnessId: targetWitness || undefined,
+        });
         return;
       }
       if (target === 'results' && !reveal && score) {
@@ -685,10 +914,20 @@ export default function App() {
         return;
       }
       setErrorNotice(null);
-      setScreen(target);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      syncScreenAndHash(target, { caseId: activeCaseId });
     },
-    [sessionId, reveal, score, refreshCampaign, handleStartCase, handleOpenEvidence, handleRevealConfession],
+    [
+      activeCaseId,
+      activeWitnessId,
+      caseInfo,
+      sessionId,
+      reveal,
+      score,
+      refreshCampaign,
+      handleOpenEvidence,
+      handleRevealConfession,
+      syncScreenAndHash,
+    ],
   );
 
   // Full-screen cinematic introduction (no TopBar chrome)
@@ -714,7 +953,7 @@ export default function App() {
     <div className="min-h-screen bg-[#0e0d0c] text-[#f0eae0] flex flex-col">
       <TopBar
         screen={screen}
-        hasActiveSession={Boolean(sessionId)}
+        hasActiveSession={Boolean(sessionId && caseInfo)}
         hasResults={Boolean(reveal || score)}
         onNavigate={handleNavigate}
         onOpenSettings={() => setSettingsOpen(true)}
@@ -752,9 +991,15 @@ export default function App() {
             isStarting={isStarting}
             startingCaseId={startingCaseId}
             onStartCase={(caseId) => void handleStartCase(caseId)}
-            onContinueSession={() => setScreen('workspace')}
-            onReplayIntro={() => setScreen('cinematic')}
-            onOpenArchiveOverview={() => setScreen('landing')}
+            onContinueSession={() => syncScreenAndHash('workspace', { caseId: activeCaseId })}
+            onReplayIntro={() => {
+              resumeCancelledRef.current = true;
+              syncScreenAndHash('cinematic');
+            }}
+            onOpenArchiveOverview={() => {
+              resumeCancelledRef.current = true;
+              syncScreenAndHash('landing');
+            }}
           />
         )}
 
@@ -775,8 +1020,7 @@ export default function App() {
             onToggleVoiceOver={handleToggleVoiceOver}
             onStartCase={() => {
               audioEngine.playSfx('open');
-              setScreen('workspace');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
+              syncScreenAndHash('workspace', { caseId: activeCaseId });
             }}
             onBackToHq={() => handleNavigate('hq')}
           />
@@ -822,8 +1066,13 @@ export default function App() {
             onCombineClues={handleCombineClues}
             onSolvePuzzle={handleSolvePuzzle}
             onOpenEvidence={(evId) => void handleOpenEvidence(evId)}
-            onOpenInterrogation={() => setScreen('interrogation')}
-            onBack={() => setScreen('workspace')}
+            onOpenInterrogation={() =>
+              syncScreenAndHash('interrogation', {
+                caseId: activeCaseId,
+                witnessId: activeWitnessId || caseInfo.witnesses[0]?.id,
+              })
+            }
+            onBack={() => syncScreenAndHash('workspace', { caseId: activeCaseId })}
           />
         )}
 
@@ -832,7 +1081,7 @@ export default function App() {
             witnesses={caseInfo.witnesses}
             evidence={evidence}
             activeWitnessId={activeWitnessId}
-            onSelectWitness={setActiveWitnessId}
+            onSelectWitness={handleSelectWitness}
             history={interrogationHistory}
             unlockedQuestions={investigationState?.unlockedWitnessQuestions ?? []}
             isAsking={isAsking}
@@ -840,7 +1089,7 @@ export default function App() {
             isLocked={Boolean(score)}
             onAskQuestion={handleAskQuestion}
             onRetryQuestion={handleRetryQuestion}
-            onBack={() => setScreen('workspace')}
+            onBack={() => syncScreenAndHash('workspace', { caseId: activeCaseId })}
           />
         )}
 
@@ -852,10 +1101,14 @@ export default function App() {
             witnesses={caseInfo.witnesses}
             onSelectEvidence={handleOpenEvidence}
             onAskRelatedWitness={handleOpenWitness}
-            onOpenScene={caseInfo.crimeScene ? () => setScreen('scene') : undefined}
-            onOpenBoard={() => setScreen('board')}
-            onOpenTimeline={() => setScreen('timeline')}
-            onBack={() => setScreen('workspace')}
+            onOpenScene={
+              caseInfo.crimeScene
+                ? () => syncScreenAndHash('scene', { caseId: activeCaseId })
+                : undefined
+            }
+            onOpenBoard={() => syncScreenAndHash('board', { caseId: activeCaseId })}
+            onOpenTimeline={() => syncScreenAndHash('timeline', { caseId: activeCaseId })}
+            onBack={() => syncScreenAndHash('workspace', { caseId: activeCaseId })}
           />
         )}
 
@@ -876,9 +1129,13 @@ export default function App() {
             onRunScanner={() => void handleRunScanner()}
             onOpenEvidence={(id) => void handleOpenEvidence(id)}
             onOpenWitness={handleOpenWitness}
-            onOpenScene={caseInfo.crimeScene ? () => setScreen('scene') : undefined}
-            onGoToAccusation={() => setScreen('accusation')}
-            onBack={() => setScreen('workspace')}
+            onOpenScene={
+              caseInfo.crimeScene
+                ? () => syncScreenAndHash('scene', { caseId: activeCaseId })
+                : undefined
+            }
+            onGoToAccusation={() => syncScreenAndHash('accusation', { caseId: activeCaseId })}
+            onBack={() => syncScreenAndHash('workspace', { caseId: activeCaseId })}
           />
         )}
 
@@ -892,8 +1149,12 @@ export default function App() {
             flaggedLieIds={flaggedLieIds}
             onToggleFlag={handleToggleFlag}
             onOpenEvidence={(id) => void handleOpenEvidence(id)}
-            onOpenScene={caseInfo.crimeScene ? () => setScreen('scene') : undefined}
-            onBack={() => setScreen('workspace')}
+            onOpenScene={
+              caseInfo.crimeScene
+                ? () => syncScreenAndHash('scene', { caseId: activeCaseId })
+                : undefined
+            }
+            onBack={() => syncScreenAndHash('workspace', { caseId: activeCaseId })}
           />
         )}
 
@@ -912,7 +1173,7 @@ export default function App() {
             score={score}
             isRevealing={isRevealing}
             onRevealConfession={handleRevealConfession}
-            onBack={() => setScreen('workspace')}
+            onBack={() => syncScreenAndHash('workspace', { caseId: activeCaseId })}
           />
         )}
 
@@ -934,7 +1195,10 @@ export default function App() {
           reducedMotionOverride={preferences.reducedMotionOverride}
           onToggleVoiceOver={handleToggleVoiceOver}
           onToggleReducedMotion={handleToggleReducedMotion}
-          onReplayMainIntro={() => setScreen('cinematic')}
+          onReplayMainIntro={() => {
+            resumeCancelledRef.current = true;
+            syncScreenAndHash('cinematic');
+          }}
           onClose={() => setSettingsOpen(false)}
         />
       )}

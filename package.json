@@ -16,7 +16,8 @@
     "test:v2": "tsx tests/verify-v2.ts",
     "test:v2-1": "tsx tests/verify-v2-1.ts",
     "test:phase1": "tsx tests/verify-phase1.ts",
-    "test:phase2a-step1": "tsx tests/verify-phase2a-step1.ts"
+    "test:phase2a-step1": "tsx tests/verify-phase2a-step1.ts",
+    "test:phase2a-step2": "tsx tests/verify-phase2a-step2.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
