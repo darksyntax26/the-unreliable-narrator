@@ -4,6 +4,7 @@ import { audioEngine } from '../lib/audio';
 import { getDisplayInitials } from '../lib/profileValidation';
 import type { AuthStatus, PublicAccount, Screen } from '../types/game';
 import { AudioControls } from './AudioControls';
+import { SlidingPillNav, type SlidingPillItem } from './ui/SlidingPillNav';
 
 interface TopBarProps {
   screen: Screen;
@@ -28,7 +29,7 @@ function TopBarAvatar({ account }: { account: PublicAccount }) {
     return (
       <span
         aria-hidden="true"
-        className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#c6a564]/50 bg-[#241d17] font-serif text-[10px] font-semibold text-[#dbc28c]"
+        className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#f5b841]/55 bg-[#17233a] font-serif text-[10px] font-semibold text-[#fcd37d]"
       >
         {getDisplayInitials(account.displayName, account.email)}
       </span>
@@ -41,7 +42,7 @@ function TopBarAvatar({ account }: { account: PublicAccount }) {
       alt=""
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
-      className="h-6 w-6 shrink-0 rounded-full border border-[#c6a564]/50 object-cover object-center"
+      className="h-6 w-6 shrink-0 rounded-full border border-[#f5b841]/55 object-cover object-center"
     />
   );
 }
@@ -58,6 +59,10 @@ export function TopBar({
   isStarting,
 }: TopBarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [screen]);
 
   const inCase =
     hasActiveSession &&
@@ -77,13 +82,23 @@ export function TopBar({
         { label: 'Evidence', target: 'evidence', active: screen === 'evidence' },
         { label: 'Board', target: 'board', active: screen === 'board' || screen === 'timeline' },
         { label: 'Archive', target: 'archive', active: screen === 'archive' },
-        { label: 'Accusation', target: hasResults ? 'results' : 'accusation', active: screen === 'accusation' || screen === 'results' },
+        {
+          label: 'Accusation',
+          target: hasResults ? 'results' : 'accusation',
+          active: screen === 'accusation' || screen === 'results',
+        },
       ]
     : [
+        { label: 'Home', target: 'landing', active: screen === 'landing' },
         { label: 'Headquarters', target: 'hq', active: screen === 'hq' },
-        { label: 'Case 0427', target: 'landing', active: screen === 'landing' },
-        { label: 'Replay Intro', target: 'cinematic', active: false },
+        { label: 'Watch Intro', target: 'cinematic', active: false },
       ];
+
+  const pillItems: Array<SlidingPillItem<string>> = navItems.map((item) => ({
+    id: item.label,
+    label: item.label,
+  }));
+  const activePillId = navItems.find((i) => i.active)?.label ?? '';
 
   const handleAction = () => {
     audioEngine.unlockAndStartAmbience();
@@ -107,40 +122,48 @@ export function TopBar({
       : 'Start Case 0427';
 
   return (
-    <header className="sticky top-0 z-40 border-b archival-rule bg-[#0e0d0c]/92 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        {/* Wordmark */}
+    <header className="sticky top-0 z-40 border-b border-[var(--color-rule)] bg-[#0a101d]/95">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+        {/* Wordmark with tiny decorative archive tick */}
         <button
           type="button"
           onClick={() => {
             audioEngine.playSfx('click');
             setMobileOpen(false);
-            onNavigate('hq');
+            onNavigate(inCase ? 'hq' : 'landing');
           }}
-          className="font-serif text-base xl:text-xl font-semibold tracking-wide text-[#f0eae0] hover:text-[#dbc28c] whitespace-nowrap shrink-0 cursor-pointer"
+          className="group inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 cursor-pointer"
         >
-          The Unreliable Narrator
+          <span
+            aria-hidden="true"
+            className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-[#f5b841]/45 bg-[#10192b]"
+          >
+            <svg viewBox="0 0 20 20" className="h-3.5 w-3.5 text-[#f5b841] animate-clock-slip">
+              <circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" strokeWidth="1.2" opacity="0.5" />
+              <line x1="10" y1="10" x2="10" y2="5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+              <line x1="10" y1="10" x2="13.5" y2="12" stroke="#e63956" strokeWidth="1.2" strokeLinecap="round" />
+            </svg>
+          </span>
+          <span className="font-serif text-base xl:text-xl font-semibold tracking-wide text-[#f1f5f9] group-hover:text-[#fcd37d]">
+            The Unreliable Narrator
+          </span>
         </button>
 
-        {/* Primary nav */}
-        <nav className="hidden lg:flex items-center gap-3.5 xl:gap-6 text-xs xl:text-sm text-[#bdb2a0]" aria-label="Primary navigation">
-          {navItems.map((item) => (
-            <button
-              key={item.label}
-              type="button"
-              onClick={() => {
-                audioEngine.playSfx('click');
-                onNavigate(item.target);
-              }}
-              className={`relative py-1 whitespace-nowrap shrink-0 cursor-pointer hover:text-[#f0eae0] ${
-                item.active
-                  ? 'text-[#dbc28c] after:absolute after:inset-x-0 after:-bottom-[19px] after:h-[1px] after:bg-[#c6a564]'
-                  : ''
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
+        {/* Desktop sliding pill navigation */}
+        <nav className="hidden lg:flex items-center" aria-label="Primary navigation">
+          <SlidingPillNav
+            items={pillItems}
+            activeId={activePillId}
+            ariaLabel="Primary navigation tabs"
+            size="xs"
+            tone={inCase ? 'cyan' : 'amber'}
+            onSelect={(label) => {
+              const target = navItems.find((i) => i.label === label)?.target;
+              if (!target) return;
+              audioEngine.playSfx('click');
+              onNavigate(target);
+            }}
+          />
         </nav>
 
         {/* Right actions: audio + settings + account + primary CTA */}
@@ -153,14 +176,14 @@ export function TopBar({
               onOpenSettings();
             }}
             aria-label="Open settings"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-sm border archival-rule bg-[#151311]/90 text-[#dbc28c] hover:border-[#c6a564]/60 cursor-pointer"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-sm border border-[var(--color-rule)] bg-[#10192b] text-[#a3b3c9] hover:border-[#2dd4bf]/60 hover:text-[#5eead4] cursor-pointer"
           >
             <Settings className="h-4 w-4" aria-hidden="true" />
           </button>
           {authStatus === 'loading' ? (
             <span
               aria-hidden="true"
-              className="inline-flex h-9 w-[84px] items-center justify-center rounded-sm border archival-rule bg-[#151311]/70 animate-pulse"
+              className="inline-flex h-9 w-[84px] items-center justify-center rounded-sm border border-[var(--color-rule)] bg-[#10192b] skeleton-shimmer"
             />
           ) : authStatus === 'authenticated' && account ? (
             <button
@@ -170,10 +193,10 @@ export function TopBar({
                 onNavigate('account');
               }}
               aria-label="Open investigator account"
-              className={`inline-flex h-9 max-w-[168px] items-center gap-2 rounded-sm border px-2.5 text-xs whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`inline-flex h-9 max-w-[160px] items-center gap-2 rounded-sm border px-2.5 text-xs whitespace-nowrap shrink-0 cursor-pointer ${
                 screen === 'account'
-                  ? 'border-[#c6a564] bg-[#221c16] text-[#f5efe6]'
-                  : 'archival-rule bg-[#151311]/90 text-[#dfd5c5] hover:border-[#c6a564]/60 hover:text-[#f5efe6]'
+                  ? 'border-[#2dd4bf]/70 bg-[#17233a] text-[#f1f5f9]'
+                  : 'border-[var(--color-rule)] bg-[#10192b] text-[#f1f5f9] hover:border-[#f5b841]/60'
               }`}
             >
               <TopBarAvatar account={account} />
@@ -188,8 +211,8 @@ export function TopBar({
               }}
               className={`inline-flex h-9 items-center gap-1.5 rounded-sm border px-3 text-xs whitespace-nowrap shrink-0 cursor-pointer ${
                 screen === 'login' || screen === 'register'
-                  ? 'border-[#c6a564] bg-[#221c16] text-[#dbc28c]'
-                  : 'archival-rule bg-[#151311]/90 text-[#dbc28c] hover:border-[#c6a564]/60 hover:text-[#f5efe6]'
+                  ? 'border-[#f5b841]/70 bg-[#17233a] text-[#fcd37d]'
+                  : 'border-[var(--color-rule)] bg-[#10192b] text-[#a3b3c9] hover:border-[#f5b841]/60 hover:text-[#f1f5f9]'
               }`}
             >
               <User className="h-3.5 w-3.5" aria-hidden="true" />
@@ -200,13 +223,13 @@ export function TopBar({
             type="button"
             onClick={handleAction}
             disabled={isStarting}
-            className="rounded-sm bg-[#6e1d27] px-4 py-2 text-xs font-medium text-[#f5efe6] hover:bg-[#8a2835] disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
+            className="rounded-sm bg-[#e63956] px-3.5 py-2 text-xs font-semibold tracking-wide text-[#f1f5f9] hover:bg-[#f4516c] disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
           >
             {actionLabel}
           </button>
         </div>
 
-        {/* Mobile / tablet menu button + compact mute + settings */}
+        {/* Mobile / tablet controls */}
         <div className="flex items-center gap-2 lg:hidden">
           <AudioControls compact />
           <button
@@ -216,7 +239,7 @@ export function TopBar({
               onOpenSettings();
             }}
             aria-label="Open settings"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-sm border archival-rule text-[#dbc28c] cursor-pointer"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-sm border border-[var(--color-rule)] bg-[#10192b] text-[#a3b3c9] hover:text-[#5eead4] cursor-pointer"
           >
             <Settings className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -224,7 +247,7 @@ export function TopBar({
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-sm border archival-rule text-[#f0eae0] cursor-pointer"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-sm border border-[var(--color-rule)] bg-[#10192b] text-[#f1f5f9] cursor-pointer"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -233,7 +256,7 @@ export function TopBar({
 
       {/* Mobile / tablet slide-down nav */}
       {mobileOpen && (
-        <div className="lg:hidden border-t archival-rule bg-[#151311] px-4 py-4">
+        <div className="lg:hidden border-t border-[var(--color-rule)] bg-[#0a101d] px-4 py-4">
           <nav className="flex flex-col gap-1" aria-label="Mobile navigation">
             {navItems.map((item) => (
               <button
@@ -244,11 +267,13 @@ export function TopBar({
                   setMobileOpen(false);
                   onNavigate(item.target);
                 }}
-                className={`py-2.5 text-left text-sm cursor-pointer ${
-                  item.active ? 'text-[#dbc28c] font-medium' : 'text-[#bdb2a0]'
+                className={`flex items-center justify-between rounded-sm px-2.5 py-2.5 text-left text-sm cursor-pointer ${
+                  item.active
+                    ? 'bg-[#17233a] text-[#5eead4] font-medium border-l-2 border-[#2dd4bf]'
+                    : 'text-[#a3b3c9] hover:text-[#f1f5f9]'
                 }`}
               >
-                {item.label}
+                <span>{item.label}</span>
               </button>
             ))}
             {authStatus === 'authenticated' && account ? (
@@ -259,15 +284,15 @@ export function TopBar({
                   setMobileOpen(false);
                   onNavigate('account');
                 }}
-                className={`mt-2 flex min-h-[44px] w-full items-center gap-2.5 border px-3 py-2 text-left text-sm cursor-pointer ${
+                className={`mt-2 flex min-h-[44px] w-full items-center gap-2.5 rounded-sm border px-3 py-2 text-left text-sm cursor-pointer ${
                   screen === 'account'
-                    ? 'border-[#c6a564] bg-[#221c16] text-[#dbc28c]'
-                    : 'archival-rule bg-[#100e0c] text-[#dfd5c5]'
+                    ? 'border-[#2dd4bf]/70 bg-[#17233a] text-[#f1f5f9]'
+                    : 'border-[var(--color-rule)] bg-[#10192b] text-[#f1f5f9]'
                 }`}
               >
                 <TopBarAvatar account={account} />
                 <span className="truncate">{account.displayName}</span>
-                <span className="ml-auto font-mono text-[10px] uppercase tracking-[0.14em] text-[#8c8273]">
+                <span className="ml-auto font-mono text-[10px] uppercase tracking-[0.14em] text-[#64748b]">
                   Dossier
                 </span>
               </button>
@@ -279,10 +304,10 @@ export function TopBar({
                   setMobileOpen(false);
                   onNavigate('login');
                 }}
-                className={`mt-2 flex min-h-[44px] w-full items-center justify-center gap-2 border px-3 py-2.5 text-sm cursor-pointer ${
+                className={`mt-2 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-sm border px-3 py-2.5 text-sm cursor-pointer ${
                   screen === 'login' || screen === 'register'
-                    ? 'border-[#c6a564] bg-[#221c16] text-[#dbc28c]'
-                    : 'archival-rule bg-[#100e0c] text-[#dbc28c]'
+                    ? 'border-[#f5b841]/70 bg-[#17233a] text-[#fcd37d]'
+                    : 'border-[var(--color-rule)] bg-[#10192b] text-[#fcd37d]'
                 }`}
               >
                 <User className="h-4 w-4" aria-hidden="true" />
@@ -293,7 +318,7 @@ export function TopBar({
               type="button"
               onClick={handleAction}
               disabled={isStarting}
-              className="mt-3 w-full rounded-sm bg-[#6e1d27] px-4 py-3 text-sm font-medium text-[#f5efe6] hover:bg-[#8a2835] disabled:opacity-60 cursor-pointer"
+              className="mt-3 w-full rounded-sm bg-[#e63956] px-4 py-3 text-sm font-semibold text-[#f1f5f9] hover:bg-[#f4516c] disabled:opacity-60 cursor-pointer"
             >
               {actionLabel}
             </button>

@@ -36,7 +36,7 @@ export const LEVEL_CINEMATICS: Record<string, LevelCinematicConfig> = {
     soundscapeLabel: 'Monsoon Storm · Pendulum Clock',
     gradeOverlay:
       'radial-gradient(circle at 24% 30%, rgba(198,145,70,0.16), transparent 52%), linear-gradient(180deg, rgba(14,11,9,0.52) 0%, rgba(14,11,9,0.22) 45%, rgba(10,9,8,0.94) 100%)',
-    accentColor: '#c6a564',
+    accentColor: '#f5b841',
     tagline: 'A storm silences a courtyard. One stopped pendulum remembers.',
     establishingImage: ASSETS.levelIntros.case_0427,
     interiorImage: ASSETS.crimeScenes.case_0427,

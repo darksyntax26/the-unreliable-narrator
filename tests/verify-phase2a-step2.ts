@@ -102,12 +102,12 @@ async function runPhase2aStep2Verification() {
 
   // 1. parseHash & formatHash round-trip for every valid route
   assert.deepEqual(parseHash(''), {
-    route: { screen: 'cinematic', isRootEmpty: true },
+    route: { screen: 'landing', isRootEmpty: true },
     valid: true,
     normalizedHash: '',
   });
   assert.deepEqual(parseHash('#/'), {
-    route: { screen: 'cinematic', isRootEmpty: true },
+    route: { screen: 'landing', isRootEmpty: true },
     valid: true,
     normalizedHash: '',
   });
@@ -180,7 +180,7 @@ async function runPhase2aStep2Verification() {
   // 3. Deterministic route guard rules
   const basePrefs = { hasCompletedMainIntro: false, skipIntroOnReturn: false };
 
-  // Root empty respects preferences
+  // Root empty always resolves to dedicated Welcome Home Page (landing)
   const rootNew = resolveGuardedRoute({
     route: parseHash('').route,
     routeValid: true,
@@ -194,7 +194,7 @@ async function runPhase2aStep2Verification() {
     activeWitnessId: '',
     activeEvidenceId: '',
   });
-  assert.equal(rootNew.screen, 'cinematic');
+  assert.equal(rootNew.screen, 'landing');
 
   const rootReturning = resolveGuardedRoute({
     route: parseHash('').route,
@@ -209,7 +209,7 @@ async function runPhase2aStep2Verification() {
     activeWitnessId: '',
     activeEvidenceId: '',
   });
-  assert.equal(rootReturning.screen, 'hq');
+  assert.equal(rootReturning.screen, 'landing');
 
   // Auth route guards: unauthenticated #/account redirects to #/login; #/login renders cleanly
   const accountUnauth = resolveGuardedRoute({

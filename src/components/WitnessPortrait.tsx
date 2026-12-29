@@ -25,7 +25,7 @@ export function WitnessPortrait({ witness, className = '', size = 'card' }: Witn
     );
   }
 
-  const accent = witness.accentHue || '#9c7c48';
+  const accent = witness.accentHue || '#d99b29';
   const initials =
     witness.initials ||
     witness.name
@@ -41,12 +41,12 @@ export function WitnessPortrait({ witness, className = '', size = 'card' }: Witn
       <div
         role="img"
         aria-label={`Dossier plate for ${witness.name}`}
-        className={`relative flex items-center justify-center overflow-hidden border archival-rule bg-[#171412] ${className}`}
+        className={`relative flex items-center justify-center overflow-hidden border archival-rule bg-[#10192b] ${className}`}
         style={{
-          backgroundImage: `radial-gradient(circle at 50% 35%, ${accent}38 0%, #171412 72%)`,
+          backgroundImage: `radial-gradient(circle at 50% 35%, ${accent}38 0%, #10192b 72%)`,
         }}
       >
-        <span className="font-serif text-base font-semibold tracking-wider text-[#f0eae0]">
+        <span className="font-serif text-base font-semibold tracking-wider text-[#f1f5f9]">
           {initials}
         </span>
       </div>
@@ -57,9 +57,9 @@ export function WitnessPortrait({ witness, className = '', size = 'card' }: Witn
     <div
       role="img"
       aria-label={`Archival dossier silhouette for ${witness.name}`}
-      className={`relative flex items-center justify-center overflow-hidden bg-[#14110f] ${className}`}
+      className={`relative flex items-center justify-center overflow-hidden bg-[#10192b] ${className}`}
       style={{
-        backgroundImage: `radial-gradient(circle at 50% 32%, ${accent}42 0%, #191513 55%, #0f0d0c 100%)`,
+        backgroundImage: `radial-gradient(circle at 50% 32%, ${accent}42 0%, #17233a 55%, #060a12 100%)`,
       }}
     >
       <svg
@@ -70,7 +70,7 @@ export function WitnessPortrait({ witness, className = '', size = 'card' }: Witn
         <defs>
           <linearGradient id={`grad-${witness.id}`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={accent} stopOpacity="0.32" />
-            <stop offset="100%" stopColor="#0e0d0c" stopOpacity="0.85" />
+            <stop offset="100%" stopColor="#060a12" stopOpacity="0.85" />
           </linearGradient>
         </defs>
         {/* Subtle archival grid & crosshair framing */}
@@ -90,12 +90,12 @@ export function WitnessPortrait({ witness, className = '', size = 'card' }: Witn
         />
 
         {/* Subtle dossier monogram */}
-        <circle cx="120" cy="96" r="21" fill="none" stroke="#f0eae0" strokeOpacity="0.16" strokeDasharray="3 4" />
+        <circle cx="120" cy="96" r="21" fill="none" stroke="#f1f5f9" strokeOpacity="0.16" strokeDasharray="3 4" />
         <text
           x="120"
           y="104"
           textAnchor="middle"
-          fill="#f2ece1"
+          fill="#f1f5f9"
           fillOpacity="0.92"
           fontFamily="Cormorant Garamond, Georgia, serif"
           fontSize="24"
@@ -109,7 +109,7 @@ export function WitnessPortrait({ witness, className = '', size = 'card' }: Witn
           x="120"
           y="204"
           textAnchor="middle"
-          fill="#c6a564"
+          fill="#f5b841"
           fillOpacity="0.72"
           fontFamily="IBM Plex Mono, monospace"
           fontSize="9"

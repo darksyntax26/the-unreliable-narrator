@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Volume2, VolumeX } from 'lucide-react';
 import { audioEngine, type AudioSettings } from '../lib/audio';
+import { VelocityVolumeSlider } from './ui/VelocityVolumeSlider';
 
 interface AudioControlsProps {
   compact?: boolean;
@@ -9,6 +10,25 @@ interface AudioControlsProps {
 export function AudioControls({ compact = false }: AudioControlsProps) {
   const [settings, setSettings] = useState<AudioSettings>(() => audioEngine.getSettings());
   const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
 
   const toggleMute = () => {
     const nextMuted = !settings.muted;
@@ -29,12 +49,16 @@ export function AudioControls({ compact = false }: AudioControlsProps) {
   };
 
   return (
-    <div className="relative flex items-center gap-1.5">
+    <div ref={rootRef} className="relative flex items-center gap-1.5">
       <button
         type="button"
         onClick={toggleMute}
         aria-label={settings.muted ? 'Unmute audio' : 'Mute audio'}
-        className="inline-flex h-9 w-9 items-center justify-center rounded-sm border archival-rule bg-[#151311]/90 text-[#dbc28c] hover:border-[#c6a564]/60 cursor-pointer"
+        className={`inline-flex h-9 w-9 items-center justify-center rounded-sm border cursor-pointer ${
+          settings.muted || settings.volume === 0
+            ? 'border-[#e63956]/45 bg-[#10192b] text-[#f4516c] hover:border-[#e63956]'
+            : 'border-[var(--color-rule)] bg-[#10192b] text-[#2dd4bf] hover:border-[#2dd4bf]/60'
+        }`}
       >
         {settings.muted || settings.volume === 0 ? (
           <VolumeX className="h-4 w-4" aria-hidden="true" />
@@ -49,29 +73,28 @@ export function AudioControls({ compact = false }: AudioControlsProps) {
           onClick={() => setOpen((prev) => !prev)}
           aria-expanded={open}
           aria-label="Adjust audio volume"
-          className="hidden sm:inline-flex h-9 items-center rounded-sm border archival-rule bg-[#151311]/90 px-2.5 font-mono text-[11px] text-[#bdb2a0] hover:border-[#c6a564]/60 hover:text-[#f0eae0] tabular-nums cursor-pointer"
+          className="hidden sm:inline-flex h-9 items-center rounded-sm border border-[var(--color-rule)] bg-[#10192b] px-2.5 font-mono text-[11px] text-[#a3b3c9] hover:border-[#2dd4bf]/60 hover:text-[#f1f5f9] tabular-nums cursor-pointer"
         >
           {settings.muted ? 'OFF' : `${Math.round(settings.volume * 100)}%`}
         </button>
       )}
 
       {open && (
-        <div className="absolute right-0 top-11 z-50 w-44 rounded-sm border archival-rule bg-[#151311] p-3 shadow-xl">
-          <label htmlFor="audio-volume-slider" className="flex justify-between text-[11px] text-[#c6a564]">
-            <span>Ambience &amp; SFX</span>
-            <span className="font-mono tabular-nums">
+        <div className="registration-marks absolute right-0 top-11 z-50 w-52 rounded-sm border border-[var(--color-rule-strong)] bg-[#10192b] p-3.5 shadow-2xl">
+          <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.16em] text-[#a3b3c9]">
+            <label htmlFor="audio-volume-slider">Ambience &amp; SFX</label>
+            <span className="tabular-nums text-[#5eead4]">
               {settings.muted ? 'Muted' : `${Math.round(settings.volume * 100)}%`}
             </span>
-          </label>
-          <input
+          </div>
+          <VelocityVolumeSlider
             id="audio-volume-slider"
-            type="range"
-            min={0}
-            max={1}
-            step={0.05}
-            value={settings.muted ? 0 : settings.volume}
-            onChange={(e) => handleVolumeChange(Number(e.target.value))}
-            className="mt-2 w-full accent-[#c6a564] cursor-pointer"
+            ariaLabel="Ambience and SFX volume"
+            value={settings.volume}
+            muted={settings.muted}
+            accent="cyan"
+            alwaysShowBubble
+            onChange={handleVolumeChange}
           />
         </div>
       )}

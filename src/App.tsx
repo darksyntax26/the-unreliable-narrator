@@ -3,6 +3,7 @@ import { AccusationView } from './components/AccusationView';
 import { CaseIntroPage } from './components/CaseIntroPage';
 import { CinematicIntro } from './components/CinematicIntro';
 import { CustomCursor, SkeletonDossier } from './components/CinematicMotion';
+import { syncReducedMotionAttr } from './lib/motion';
 import { EvidenceRoomView } from './components/EvidenceRoomView';
 import { HeadquartersPage } from './components/HeadquartersPage';
 import { InterrogationView } from './components/InterrogationView';
@@ -117,21 +118,17 @@ export default function App() {
   const [preferences, setPreferences] = useState<StoredPreferences>(initialPrefs);
   const [screen, setScreen] = useState<Screen>(() => {
     const parsed = initialParsedRef.current;
-    if (parsed.route.screen === 'cinematic') {
-      if (parsed.route.isRootEmpty) {
-        return initialPrefs.hasCompletedMainIntro || initialPrefs.skipIntroOnReturn
-          ? 'hq'
-          : 'cinematic';
-      }
-      return 'cinematic';
-    }
     if (parsed.route.screen === 'landing') return 'landing';
+    if (parsed.route.screen === 'cinematic') return 'cinematic';
     if (parsed.route.screen === 'login') return 'login';
     if (parsed.route.screen === 'register') return 'register';
     if (parsed.route.screen === 'account') return 'account';
     return 'hq';
   });
   const [settingsOpen, setSettingsOpen] = useState(false);
+  useEffect(() => {
+    syncReducedMotionAttr(preferences.reducedMotionOverride);
+  }, [preferences.reducedMotionOverride]);
   const [aiConfigured, setAiConfigured] = useState<boolean | null>(null);
 
   const [authStatus, setAuthStatus] = useState<AuthStatus>('loading');
@@ -242,7 +239,7 @@ export default function App() {
       setScreen(targetScreen);
       applyHash(hash, opts?.mode ?? 'push');
       if (opts?.scrollTop !== false) {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.scrollTo({ top: 0, behavior: 'auto' });
       }
     },
     [],
@@ -349,18 +346,14 @@ export default function App() {
         setScreen(resolved.screen);
         applyHash(resolved.canonicalHash, 'replace');
       } else if (
-        initialParsed.route.screen === 'cinematic' &&
+        initialParsed.route.screen === 'landing' &&
         initialParsed.route.isRootEmpty
       ) {
-        const landingScreen: Screen =
-          res.phase === 'revealed' && res.reveal ? 'results' : 'workspace';
+        // Dedicated Welcome Home Page: keep session warm silently without hijacking /
         setActiveWitnessId(fallbackWitnessId);
         setActiveEvidenceId(fallbackEvidenceId);
-        setScreen(landingScreen);
-        applyHash(
-          buildHashForScreen({ screen: landingScreen, caseId: res.caseId }),
-          'replace',
-        );
+        setScreen('landing');
+        applyHash('#/', 'replace');
       } else {
         const resolved = resolveGuardedRoute({
           route: initialParsed.route,
@@ -515,15 +508,10 @@ export default function App() {
           setScreen('hq');
           applyHash('#/hq', 'replace');
         } else if (
-          initialParsed.route.screen === 'cinematic' &&
+          initialParsed.route.screen === 'landing' &&
           initialParsed.route.isRootEmpty
         ) {
-          const initialScreen: Screen =
-            initialPrefsRef.current.hasCompletedMainIntro ||
-            initialPrefsRef.current.skipIntroOnReturn
-              ? 'hq'
-              : 'cinematic';
-          applyHash(buildHashForScreen({ screen: initialScreen }), 'replace');
+          applyHash('#/', 'replace');
         }
       }
     };
@@ -588,7 +576,7 @@ export default function App() {
       if (resolved.redirected) {
         applyHash(resolved.canonicalHash, 'replace');
       }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: 'auto' });
     };
 
     window.addEventListener('hashchange', onHashChange);
@@ -1059,7 +1047,7 @@ export default function App() {
       if (res.aiNotice) {
         setInfoNotice(res.aiNotice);
       }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: 'auto' });
     } catch (err) {
       const msg =
         err instanceof ApiClientError
@@ -1348,7 +1336,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0e0d0c] text-[#f0eae0] flex flex-col">
+    <div className="min-h-screen bg-[#0a101d] text-[#f1f5f9] flex flex-col">
       <CustomCursor disabled={preferences.reducedMotionOverride} />
       <TopBar
         screen={screen}
@@ -1455,6 +1443,8 @@ export default function App() {
             newlyUnlockedCaseIds={newlyUnlockedCaseIds}
             activeSessionCaseInfo={caseInfo}
             hasActiveSession={Boolean(sessionId)}
+            activeSessionCompleted={Boolean(reveal)}
+            onViewActiveResults={() => syncScreenAndHash('results', { caseId: activeCaseId })}
             isStarting={isStarting}
             startingCaseId={startingCaseId}
             onStartCase={(caseId) => void handleStartCase(caseId)}
@@ -1473,8 +1463,13 @@ export default function App() {
 
         {screen === 'landing' && (
           <LandingPage
+            cases={campaignCases}
             onStartInvestigation={() => void handleStartCase('case_0427')}
             onOpenCampaign={() => handleNavigate('hq')}
+            onWatchIntro={() => {
+              resumeCancelledRef.current = true;
+              syncScreenAndHash('cinematic');
+            }}
             isStarting={isStarting}
             aiConfigured={aiConfigured}
             preferences={preferences}

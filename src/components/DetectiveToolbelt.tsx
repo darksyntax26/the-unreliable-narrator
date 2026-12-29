@@ -67,11 +67,11 @@ export function DetectiveToolbelt({
 
   return (
     <div
-      className="flex flex-wrap items-center gap-2 border archival-rule bg-[#12100e] px-3 py-2.5"
+      className="flex flex-wrap items-center gap-2 border archival-rule bg-[#0a101d] px-3 py-2.5"
       role="toolbar"
       aria-label="Detective tools"
     >
-      <span className="mr-1 font-mono text-[10px] uppercase tracking-[0.18em] text-[#8c8273]">
+      <span className="mr-1 font-mono text-[10px] uppercase tracking-[0.18em] text-[#64748b]">
         Tools
       </span>
 
@@ -91,9 +91,9 @@ export function DetectiveToolbelt({
             className={`inline-flex items-center gap-1.5 border px-3 py-1.5 text-xs font-medium cursor-pointer ${
               active
                 ? toolId === 'uv_flashlight'
-                  ? 'border-[#8d9be6] bg-[#181c33] text-[#c7d0ff]'
-                  : 'border-[#c6a564] bg-[#261d12] text-[#f5efe6]'
-                : 'archival-rule bg-[#181513] text-[#cfc6b8] hover:border-[#c6a564]/55 hover:text-[#dbc28c]'
+                  ? 'border-[#2dd4bf] bg-[#0e2427] text-[#5eead4]'
+                  : 'border-[#f5b841] bg-[#1f2f4c] text-[#f1f5f9]'
+                : 'archival-rule bg-[#17233a] text-[#a3b3c9] hover:border-[#f5b841]/55 hover:text-[#fcd37d]'
             }`}
           >
             <Icon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -108,7 +108,7 @@ export function DetectiveToolbelt({
           type="button"
           onClick={() => onSelectTool(null)}
           aria-label="Unequip active tool"
-          className="ml-auto inline-flex items-center gap-1 text-[11px] text-[#8c8273] hover:text-[#f0eae0] cursor-pointer"
+          className="ml-auto inline-flex items-center gap-1 text-[11px] text-[#64748b] hover:text-[#f1f5f9] cursor-pointer"
         >
           <X className="h-3 w-3" aria-hidden="true" />
           <span className="hidden sm:inline">Clear</span>

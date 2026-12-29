@@ -1,6 +1,18 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ArrowLeft, FileSearch, Loader2, Mic, MicOff, RotateCcw, Send, Volume2, VolumeX, X } from 'lucide-react';
+import {
+  ArrowLeft,
+  FileSearch,
+  Loader2,
+  Mic,
+  MicOff,
+  RotateCcw,
+  Send,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react';
 import { audioEngine } from '../lib/audio';
+import { useReducedMotion } from '../lib/motion';
 import {
   createVoiceInputController,
   isSpeechRecognitionSupported,
@@ -10,7 +22,13 @@ import {
   type VoiceRecognitionState,
   type VoiceSessionController,
 } from '../lib/voice';
-import type { EvidenceId, EvidenceItem, InterrogationMessage, WitnessId, WitnessProfile } from '../types/game';
+import type {
+  EvidenceId,
+  EvidenceItem,
+  InterrogationMessage,
+  WitnessId,
+  WitnessProfile,
+} from '../types/game';
 import { WitnessPortrait } from './WitnessPortrait';
 
 interface InterrogationViewProps {
@@ -26,6 +44,78 @@ interface InterrogationViewProps {
   onAskQuestion: (witnessId: WitnessId, question: string, evidenceId?: EvidenceId) => Promise<boolean>;
   onRetryQuestion: (witnessId: WitnessId, question: string, evidenceId?: EvidenceId) => Promise<boolean>;
   onBack: () => void;
+}
+
+/**
+ * Clickable fast typewriter bubble for newly received witness statements.
+ * Instant under reduced motion or for historic messages already present on load.
+ */
+function TypewriterReply({
+  text,
+  animate,
+}: {
+  text: string;
+  animate: boolean;
+}) {
+  const reduced = useReducedMotion();
+  const shouldType = animate && !reduced;
+  const [visibleChars, setVisibleChars] = useState<number>(() => (shouldType ? 0 : text.length));
+
+  useEffect(() => {
+    if (!shouldType) {
+      setVisibleChars(text.length);
+      return;
+    }
+    setVisibleChars(0);
+    const step = Math.max(2, Math.ceil(text.length / 75));
+    const timer = window.setInterval(() => {
+      setVisibleChars((prev) => {
+        const next = prev + step;
+        if (next >= text.length) {
+          window.clearInterval(timer);
+          return text.length;
+        }
+        return next;
+      });
+    }, 18);
+    return () => window.clearInterval(timer);
+  }, [text, shouldType]);
+
+  const isTyping = visibleChars < text.length;
+  const finish = () => {
+    if (isTyping) setVisibleChars(text.length);
+  };
+
+  return (
+    <div
+      role={isTyping ? 'button' : undefined}
+      tabIndex={isTyping ? 0 : undefined}
+      onClick={finish}
+      onKeyDown={(e) => {
+        if (isTyping && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          finish();
+        }
+      }}
+      title={isTyping ? 'Click or press Enter/Space to reveal full reply' : undefined}
+      className={`mt-1.5 border border-[var(--color-rule)] bg-[#17233a] px-4 py-3 font-serif text-[17px] leading-relaxed text-[#f1f5f9] ${
+        isTyping ? 'cursor-pointer' : ''
+      }`}
+    >
+      <span>{text.slice(0, visibleChars)}</span>
+      {isTyping && (
+        <span
+          aria-hidden="true"
+          className="ml-0.5 inline-block h-4 w-[2px] align-middle bg-[#2dd4bf]"
+        />
+      )}
+      {isTyping && (
+        <span className="mt-1.5 block font-mono text-[9px] uppercase tracking-[0.16em] text-[#64748b]">
+          Click or Enter to finish transcript
+        </span>
+      )}
+    </div>
+  );
 }
 
 export function InterrogationView({
@@ -52,6 +142,8 @@ export function InterrogationView({
   const [voiceStatusText, setVoiceStatusText] = useState<string>('');
   const [autoSpeak, setAutoSpeak] = useState<boolean>(false);
   const [speakingMsgId, setSpeakingMsgId] = useState<string | null>(null);
+  const [typingMsgId, setTypingMsgId] = useState<string | null>(null);
+  const seenMsgIdsRef = useRef<Set<string>>(new Set());
   const voiceControllerRef = useRef<VoiceSessionController | null>(null);
   const lastSpokenIdRef = useRef<string | null>(null);
   const transcriptEndRef = useRef<HTMLDivElement | null>(null);
@@ -60,6 +152,24 @@ export function InterrogationView({
 
   const activeWitness = witnesses.find((w) => w.id === activeWitnessId) ?? witnesses[0];
   const messages = history[activeWitness.id] ?? [];
+
+  // Record initial historic messages so they render instantly without re-typing on witness switch
+  useEffect(() => {
+    const existing = history[activeWitness.id] ?? [];
+    if (existing.length > 0 && seenMsgIdsRef.current.size === 0) {
+      Object.values(history).forEach((list) => list.forEach((m) => seenMsgIdsRef.current.add(m.id)));
+    }
+  }, [activeWitness.id, history]);
+
+  // Only animate the newest witness message if it arrived after mount
+  useEffect(() => {
+    const last = messages[messages.length - 1];
+    if (last && last.sender === 'witness' && !seenMsgIdsRef.current.has(last.id)) {
+      seenMsgIdsRef.current.add(last.id);
+      setTypingMsgId(last.id);
+    }
+  }, [messages]);
+
   const presentedEvidenceIds = new Set(
     messages
       .filter((m) => m.sender === 'detective' && m.confrontedEvidenceId)
@@ -85,15 +195,14 @@ export function InterrogationView({
     };
   }, []);
 
-  // Stop voice recognition/playback when changing witness
   useEffect(() => {
     voiceControllerRef.current?.abort();
     stopWitnessSpeech();
     setSpeakingMsgId(null);
     lastSpokenIdRef.current = null;
+    setTypingMsgId(null);
   }, [activeWitness.id]);
 
-  // Optional auto-speak for newest witness reply
   useEffect(() => {
     if (!autoSpeak || !speechOutputSupported) return;
     const lastMsg = messages[messages.length - 1];
@@ -140,7 +249,7 @@ export function InterrogationView({
   };
 
   useEffect(() => {
-    transcriptEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    transcriptEndRef.current?.scrollIntoView({ behavior: 'auto', block: 'nearest' });
   }, [messages.length, isAsking]);
 
   const handleSubmit = async (e: FormEvent) => {
@@ -169,11 +278,7 @@ export function InterrogationView({
     if (isAsking) return;
     setPendingAction(selectedEvidenceId ? 'confront' : 'ask');
     audioEngine.playSfx('click');
-    const ok = await onAskQuestion(
-      activeWitness.id,
-      prompt,
-      selectedEvidenceId || undefined,
-    );
+    const ok = await onAskQuestion(activeWitness.id, prompt, selectedEvidenceId || undefined);
     if (ok) {
       setQuestion('');
       setSelectedEvidenceId('');
@@ -203,40 +308,41 @@ export function InterrogationView({
   };
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 animate-fade-in">
-      <div className="flex flex-col gap-4 border-b archival-rule pb-5 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mx-auto max-w-7xl px-4 py-7 sm:px-6 lg:px-8 animate-fade-in">
+      <div className="flex flex-col gap-4 border-b border-[var(--color-rule)] pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 text-xs text-[#c6a564] hover:text-[#dbc28c] cursor-pointer"
+            className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-[#5eead4] hover:text-[#f1f5f9] cursor-pointer"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Back to Investigation Workspace</span>
           </button>
-          <h1 className="mt-2 font-serif text-3xl sm:text-4xl font-semibold text-[#f0eae0]">
+          <h1 className="mt-2 font-serif text-3xl sm:text-4xl font-semibold text-[#f1f5f9]">
             Witness Interrogation
           </h1>
-          <p className="mt-1 text-sm text-[#bdb2a0]">
-            Ask freeform questions, confront witnesses directly with physical exhibits, or press under scrutiny.
+          <p className="mt-1 text-sm text-[#a3b3c9]">
+            Ask freeform questions, confront witnesses with physical exhibits, or press under scrutiny.
           </p>
         </div>
 
         {/* Witness Selector Tabs */}
         <div
-          className="flex flex-wrap gap-1 border archival-rule bg-[#151311] p-1"
+          className="flex flex-wrap gap-1 rounded-sm border border-[var(--color-rule)] bg-[#060a12] p-1"
           role="tablist"
           aria-label="Select witness"
         >
           {witnesses.map((w) => {
             const active = w.id === activeWitness.id;
-            const shortLabel = w.name.split(' ')[0] === 'Inspector'
-              ? 'Inspector Rao'
-              : w.name.split(' ')[0] === 'Captain'
-                ? 'Capt. Nair'
-                : w.name.split(' ')[0] === 'Dr.'
-                  ? `Dr. ${w.name.split(' ')[2] || w.name.split(' ')[1]}`
-                  : w.name.split(' ')[0];
+            const shortLabel =
+              w.name.split(' ')[0] === 'Inspector'
+                ? 'Inspector Rao'
+                : w.name.split(' ')[0] === 'Captain'
+                  ? 'Capt. Nair'
+                  : w.name.split(' ')[0] === 'Dr.'
+                    ? `Dr. ${w.name.split(' ')[2] || w.name.split(' ')[1]}`
+                    : w.name.split(' ')[0];
             return (
               <button
                 key={w.id}
@@ -244,10 +350,10 @@ export function InterrogationView({
                 role="tab"
                 aria-selected={active}
                 onClick={() => onSelectWitness(w.id)}
-                className={`px-3.5 py-2 text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`rounded-sm px-3.5 py-2 text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer ${
                   active
-                    ? 'bg-[#6e1d27] text-[#f5efe6]'
-                    : 'text-[#bdb2a0] hover:bg-[#1f1b18] hover:text-[#f0eae0]'
+                    ? 'bg-[#e63956] text-[#f1f5f9]'
+                    : 'text-[#a3b3c9] hover:bg-[#17233a] hover:text-[#f1f5f9]'
                 }`}
               >
                 {shortLabel}
@@ -257,40 +363,48 @@ export function InterrogationView({
         </div>
       </div>
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-12 items-start">
-        {/* Left: Witness Profile */}
-        <aside className="lg:col-span-4 border archival-rule bg-[#151311]">
-          <div className="overflow-hidden bg-[#100f0d]">
+      <div className="mt-7 grid gap-7 lg:grid-cols-12 items-start">
+        {/* Left: Witness Profile — capped on tablet (md:flex-row lg:flex-col) so portrait never balloons */}
+        <aside className="registration-marks lg:col-span-4 border border-[var(--color-rule)] bg-[#10192b] flex flex-col md:flex-row lg:flex-col overflow-hidden">
+          <div className="relative overflow-hidden bg-[#060a12] md:w-56 md:shrink-0 lg:w-full">
             <WitnessPortrait
               witness={activeWitness}
-              className="aspect-square w-full object-cover object-top"
+              className="aspect-[4/3] max-h-[300px] w-full object-cover object-top md:h-full md:max-h-[320px] lg:aspect-square lg:max-h-[340px] animate-witness-breath will-change-transform"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#10192b]/70 via-transparent to-transparent"
             />
           </div>
 
-          <div className="p-5 sm:p-6">
-            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#c6a564]">
+          <div className="flex-1 p-5 sm:p-6">
+            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#f5b841]">
               {activeWitness.role}
             </p>
-            <h2 className="mt-1 font-serif text-2xl font-semibold text-[#f0eae0]">
+            <h2 className="mt-1 font-serif text-2xl font-semibold text-[#f1f5f9]">
               {activeWitness.name}
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-[#cfc6b8]">
+            <p className="mt-2.5 text-sm leading-relaxed text-[#a3b3c9]">
               {activeWitness.shortBio}
             </p>
 
-            <dl className="mt-5 space-y-3 border-t archival-rule pt-4 text-xs">
+            <dl className="mt-4 space-y-2.5 border-t border-[var(--color-rule)] pt-4 text-xs">
               <div>
-                <dt className="text-[#8c8273]">Location During Event</dt>
-                <dd className="mt-0.5 text-[#f0eae0]">{activeWitness.locationDuringCrime}</dd>
+                <dt className="font-mono text-[9px] uppercase tracking-[0.14em] text-[#64748b]">
+                  Location During Event
+                </dt>
+                <dd className="mt-0.5 text-[#f1f5f9]">{activeWitness.locationDuringCrime}</dd>
               </div>
               <div>
-                <dt className="text-[#8c8273]">Demeanor</dt>
-                <dd className="mt-0.5 text-[#bdb2a0]">{activeWitness.demeanor}</dd>
+                <dt className="font-mono text-[9px] uppercase tracking-[0.14em] text-[#64748b]">
+                  Demeanor
+                </dt>
+                <dd className="mt-0.5 text-[#a3b3c9]">{activeWitness.demeanor}</dd>
               </div>
             </dl>
 
-            <div className="mt-5 border-t archival-rule pt-4">
-              <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#c6a564]">
+            <div className="mt-4 border-t border-[var(--color-rule)] pt-4">
+              <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#2dd4bf]">
                 Suggested Inquiries
               </p>
               <div className="mt-2.5 space-y-2">
@@ -302,9 +416,9 @@ export function InterrogationView({
                       type="button"
                       disabled={isAsking}
                       onClick={() => handleSuggested(uq.question)}
-                      className="w-full border border-[#c6a564]/60 bg-[#221a11] px-3 py-2 text-left text-xs leading-snug text-[#f5efe6] hover:bg-[#2e2316] disabled:opacity-50 cursor-pointer"
+                      className="w-full rounded-sm border border-[#f5b841]/55 bg-[#f5b841]/10 px-3 py-2 text-left text-xs leading-snug text-[#f1f5f9] hover:bg-[#f5b841]/18 disabled:opacity-50 cursor-pointer"
                     >
-                      <span className="block font-mono text-[9px] uppercase tracking-wider text-[#c6a564] mb-0.5">
+                      <span className="mb-0.5 block font-mono text-[9px] uppercase tracking-wider text-[#fcd37d]">
                         Unlocked via {uq.sourceClueTitle}
                       </span>
                       {uq.question}
@@ -316,7 +430,7 @@ export function InterrogationView({
                     type="button"
                     disabled={isAsking}
                     onClick={() => handleSuggested(prompt)}
-                    className="w-full border archival-rule bg-[#1b1815] px-3 py-2 text-left text-xs leading-snug text-[#e0d6c7] hover:border-[#c6a564]/50 hover:text-[#dbc28c] disabled:opacity-50 cursor-pointer"
+                    className="w-full rounded-sm border border-[var(--color-rule)] bg-[#0a101d] px-3 py-2 text-left text-xs leading-snug text-[#e2e8f0] hover:border-[#2dd4bf]/55 hover:text-[#5eead4] disabled:opacity-50 cursor-pointer"
                   >
                     {prompt}
                   </button>
@@ -328,12 +442,12 @@ export function InterrogationView({
 
         {/* Right: Interrogation Transcript */}
         <section
-          className="lg:col-span-8 flex min-h-[560px] flex-col border archival-rule bg-[#151311]"
+          className="lg:col-span-8 flex min-h-[540px] flex-col border border-[var(--color-rule)] bg-[#10192b]"
           aria-label={`Interrogation transcript with ${activeWitness.name}`}
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b archival-rule px-5 py-3.5 text-xs">
-            <span className="font-mono text-[#c6a564]">
-              INTERVIEW TRANSCRIPT · {activeWitness.name.toUpperCase()}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-rule)] bg-[#0a101d] px-5 py-3.5 text-xs">
+            <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#f5b841]">
+              Transcript · {activeWitness.name}
             </span>
             <div className="flex items-center gap-3">
               {speechOutputSupported && (
@@ -347,10 +461,10 @@ export function InterrogationView({
                     setAutoSpeak((prev) => !prev);
                   }}
                   aria-pressed={autoSpeak}
-                  className={`inline-flex items-center gap-1 border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider cursor-pointer ${
+                  className={`inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider cursor-pointer ${
                     autoSpeak
-                      ? 'border-[#c6a564] bg-[#241c12] text-[#dbc28c]'
-                      : 'archival-rule text-[#8c8273] hover:text-[#dbc28c]'
+                      ? 'border-[#2dd4bf]/70 bg-[#2dd4bf]/15 text-[#5eead4]'
+                      : 'border-[var(--color-rule)] text-[#64748b] hover:text-[#5eead4]'
                   }`}
                 >
                   {autoSpeak ? (
@@ -361,7 +475,7 @@ export function InterrogationView({
                   <span>{autoSpeak ? 'Auto-Speak On' : 'Auto-Speak'}</span>
                 </button>
               )}
-              <span className="font-mono text-[#8c8273] tabular-nums">
+              <span className="font-mono text-[#64748b] tabular-nums">
                 {(() => {
                   const count = messages.filter((m) => m.sender === 'detective').length;
                   return `${count} ${count === 1 ? 'exchange' : 'exchanges'} logged`;
@@ -373,32 +487,39 @@ export function InterrogationView({
           <div className="flex-1 space-y-5 overflow-y-auto p-5 sm:p-6 max-h-[520px]">
             {messages.length === 0 ? (
               <div className="flex h-full min-h-[260px] flex-col items-center justify-center text-center">
-                <p className="font-serif text-2xl italic text-[#dbc28c]">
-                  {activeWitness.name} is seated across the table.
+                <p className="font-serif text-2xl italic text-[#fcd37d]">
+                  {activeWitness.name} is seated across the desk.
                 </p>
-                <p className="mt-2 max-w-md text-sm text-[#bdb2a0]">
-                  Ask a direct question, click <span className="text-[#f0eae0]">Present Exhibit</span> to confront them with physical proof, or spend a Retry token to press harder.
+                <p className="mt-2 max-w-md text-sm text-[#a3b3c9]">
+                  Ask a direct question, click <span className="text-[#f1f5f9]">Present Exhibit</span>{' '}
+                  to confront them with physical proof, or spend a Retry token to press harder.
                 </p>
               </div>
             ) : (
               messages.map((msg) => (
                 <div
                   key={msg.id}
-                  className={msg.sender === 'detective' ? 'pl-8 sm:pl-16' : 'pr-4 sm:pr-12'}
+                  className={msg.sender === 'detective' ? 'pl-6 sm:pl-16' : 'pr-4 sm:pr-12'}
                 >
-                  <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#8c8273]">
-                    <span className={msg.sender === 'detective' ? 'text-[#dbc28c]' : 'text-[#c6a564]'}>
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#64748b]">
+                    <span
+                      className={
+                        msg.sender === 'detective'
+                          ? 'font-medium text-[#fcd37d]'
+                          : 'font-medium text-[#5eead4]'
+                      }
+                    >
                       {msg.sender === 'detective' ? 'You (Detective)' : activeWitness.name}
                     </span>
                     <span aria-hidden="true">·</span>
                     <span className="font-mono tabular-nums">{msg.timestamp}</span>
                     {msg.confrontedEvidenceLabel && msg.sender === 'detective' && (
-                      <span className="border border-[#c6a564]/45 bg-[#1e1811] px-1.5 py-0.5 font-mono text-[10px] text-[#dbc28c]">
-                        EVIDENCE: {msg.confrontedEvidenceLabel.split('—')[0].trim()}
+                      <span className="border border-[#f5b841]/55 bg-[#f5b841]/12 px-1.5 py-0.5 font-mono text-[10px] text-[#fcd37d]">
+                        CITATION: {msg.confrontedEvidenceLabel.split('—')[0].trim()}
                       </span>
                     )}
                     {msg.pressured && (
-                      <span className="border border-[#8a2835]/60 bg-[#231417] px-1.5 py-0.5 font-mono text-[10px] text-[#e39aa4]">
+                      <span className="border border-[#e63956]/60 bg-[#e63956]/12 px-1.5 py-0.5 font-mono text-[10px] text-[#f4516c]">
                         PRESSED
                       </span>
                     )}
@@ -406,8 +527,10 @@ export function InterrogationView({
                       <button
                         type="button"
                         onClick={() => handleSpeakMessage(msg)}
-                        aria-label={speakingMsgId === msg.id ? 'Stop witness voice' : 'Play witness voice'}
-                        className="ml-auto inline-flex items-center gap-1 border archival-rule bg-[#12100e] px-2 py-0.5 font-mono text-[10px] text-[#c6a564] hover:border-[#c6a564]/60 cursor-pointer"
+                        aria-label={
+                          speakingMsgId === msg.id ? 'Stop witness voice' : 'Play witness voice'
+                        }
+                        className="ml-auto inline-flex items-center gap-1 rounded-sm border border-[var(--color-rule)] bg-[#0a101d] px-2 py-0.5 font-mono text-[10px] text-[#5eead4] hover:border-[#2dd4bf]/60 cursor-pointer"
                       >
                         {speakingMsgId === msg.id ? (
                           <>
@@ -423,23 +546,28 @@ export function InterrogationView({
                       </button>
                     )}
                   </div>
-                  <div
-                    className={`mt-1.5 border px-4 py-3 text-sm leading-relaxed ${
-                      msg.sender === 'detective'
-                        ? msg.pressured
-                          ? 'border-[#c6a564]/55 bg-[#241b12] text-[#f5efe6]'
-                          : 'border-[#6e1d27]/60 bg-[#231417] text-[#f5efe6]'
-                        : 'archival-rule bg-[#1b1815] text-[#f0eae0] font-serif text-[17px] leading-relaxed'
-                    }`}
-                  >
-                    {msg.text}
-                  </div>
+
+                  {msg.sender === 'detective' ? (
+                    <div
+                      className={`mt-1.5 border-l-2 px-4 py-3 text-sm leading-relaxed ${
+                        msg.confrontedEvidenceLabel
+                          ? 'border-[#f5b841] bg-[#f5b841]/10 text-[#f1f5f9]'
+                          : msg.pressured
+                            ? 'border-[#e63956] bg-[#e63956]/12 text-[#f1f5f9]'
+                            : 'border-[var(--color-rule-strong)] bg-[#0a101d] text-[#f1f5f9]'
+                      }`}
+                    >
+                      {msg.text}
+                    </div>
+                  ) : (
+                    <TypewriterReply text={msg.text} animate={typingMsgId === msg.id} />
+                  )}
                 </div>
               ))
             )}
 
             {isAsking && (
-              <div className="flex items-center gap-2.5 text-sm text-[#c6a564]">
+              <div className="flex items-center gap-2.5 text-sm text-[#2dd4bf]">
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                 <span>
                   {pendingAction === 'press'
@@ -453,16 +581,20 @@ export function InterrogationView({
             <div ref={transcriptEndRef} />
           </div>
 
-          <form onSubmit={handleSubmit} className="border-t archival-rule bg-[#110f0d] p-4 sm:p-5 space-y-3">
-            {/* Evidence Confrontation Picker */}
+          <form
+            onSubmit={handleSubmit}
+            className="border-t border-[var(--color-rule)] bg-[#0a101d] p-4 sm:p-5 space-y-3"
+          >
             {pickerOpen && (
-              <div className="border border-[#c6a564]/45 bg-[#181410] p-3 animate-fade-in">
-                <div className="flex items-center justify-between text-[11px] text-[#c6a564] mb-2">
-                  <span className="font-mono uppercase tracking-wider">Present Exhibit During Question</span>
+              <div className="border border-[#f5b841]/45 bg-[#10192b] p-3 animate-fade-in">
+                <div className="mb-2 flex items-center justify-between text-[11px] text-[#f5b841]">
+                  <span className="font-mono uppercase tracking-wider">
+                    Present Exhibit During Question
+                  </span>
                   <button
                     type="button"
                     onClick={() => setPickerOpen(false)}
-                    className="text-[#8c8273] hover:text-[#f0eae0] cursor-pointer"
+                    className="text-[#a3b3c9] hover:text-[#f1f5f9] cursor-pointer"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -479,18 +611,18 @@ export function InterrogationView({
                           setSelectedEvidenceId(active ? '' : ev.id);
                           setPickerOpen(false);
                         }}
-                        className={`flex items-center gap-2 border px-2.5 py-2 text-left text-xs cursor-pointer ${
+                        className={`flex items-center gap-2 rounded-sm border px-2.5 py-2 text-left text-xs cursor-pointer ${
                           active
-                            ? 'border-[#c6a564] bg-[#241c12] text-[#f5efe6]'
-                            : 'archival-rule bg-[#12100e] text-[#cfc6b8] hover:border-[#c6a564]/50'
+                            ? 'border-[#f5b841] bg-[#f5b841]/15 text-[#f1f5f9]'
+                            : 'border-[var(--color-rule)] bg-[#0a101d] text-[#a3b3c9] hover:border-[#f5b841]/50 hover:text-[#f1f5f9]'
                         }`}
                       >
-                        <span className="font-mono text-[10px] text-[#c6a564] shrink-0">
+                        <span className="shrink-0 font-mono text-[10px] text-[#fcd37d]">
                           {ev.catalogCode}
                         </span>
-                        <span className="truncate flex-1">{ev.name}</span>
+                        <span className="flex-1 truncate">{ev.name}</span>
                         {alreadyShown && (
-                          <span className="font-mono text-[9px] uppercase tracking-wider text-[#8c8273] shrink-0">
+                          <span className="shrink-0 font-mono text-[9px] uppercase tracking-wider text-[#64748b]">
                             Shown
                           </span>
                         )}
@@ -502,18 +634,20 @@ export function InterrogationView({
             )}
 
             {selectedExhibit && (
-              <div className="flex items-center justify-between gap-2 border border-[#c6a564]/50 bg-[#1d1710] px-3 py-2 text-xs text-[#dbc28c]">
+              <div className="flex items-center justify-between gap-2 border-l-2 border-[#f5b841] bg-[#f5b841]/12 px-3.5 py-2 text-xs text-[#fef3c7]">
                 <span className="inline-flex items-center gap-2">
-                  <FileSearch className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <FileSearch className="h-3.5 w-3.5 shrink-0 text-[#f5b841]" aria-hidden="true" />
                   <span>
-                    Confronting with <span className="font-mono text-[#f5efe6]">{selectedExhibit.catalogCode}</span> — {selectedExhibit.name}
+                    Confronting with{' '}
+                    <span className="font-mono text-[#fcd37d]">{selectedExhibit.catalogCode}</span> —{' '}
+                    {selectedExhibit.name}
                   </span>
                 </span>
                 <button
                   type="button"
                   aria-label="Remove confronted exhibit"
                   onClick={() => setSelectedEvidenceId('')}
-                  className="text-[#bdb2a0] hover:text-[#f0eae0] cursor-pointer"
+                  className="text-[#a3b3c9] hover:text-[#f1f5f9] cursor-pointer"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -528,10 +662,10 @@ export function InterrogationView({
                 type="button"
                 disabled={isAsking}
                 onClick={() => setPickerOpen((o) => !o)}
-                className={`inline-flex items-center justify-center gap-1.5 border px-3.5 py-3 text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`inline-flex items-center justify-center gap-1.5 rounded-sm border px-3.5 py-3 text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer ${
                   selectedExhibit || pickerOpen
-                    ? 'border-[#c6a564] bg-[#241c12] text-[#dbc28c]'
-                    : 'archival-rule bg-[#191613] text-[#e0d6c7] hover:border-[#c6a564]/55'
+                    ? 'border-[#f5b841] bg-[#f5b841]/14 text-[#fcd37d]'
+                    : 'border-[var(--color-rule)] bg-[#10192b] text-[#f1f5f9] hover:border-[#f5b841]/55'
                 }`}
               >
                 <FileSearch className="h-3.5 w-3.5" aria-hidden="true" />
@@ -557,12 +691,12 @@ export function InterrogationView({
                       ? 'Stop listening'
                       : 'Speak your question (editable before sending)'
                 }
-                className={`inline-flex items-center justify-center gap-1.5 border px-3 py-3 text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`inline-flex items-center justify-center gap-1.5 rounded-sm border px-3 py-3 text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer ${
                   voiceState === 'listening'
-                    ? 'border-[#b03242] bg-[#36161b] text-[#f5efe6] animate-pulse'
+                    ? 'border-[#f4516c] bg-[#e63956]/20 text-[#f1f5f9] animate-pulse'
                     : voiceState === 'unsupported'
-                      ? 'archival-rule bg-[#141210] text-[#6f6659]'
-                      : 'archival-rule bg-[#191613] text-[#dbc28c] hover:border-[#c6a564]/60'
+                      ? 'border-[var(--color-rule)] bg-[#060a12] text-[#64748b]'
+                      : 'border-[var(--color-rule)] bg-[#10192b] text-[#5eead4] hover:border-[#2dd4bf]/60'
                 }`}
               >
                 {voiceState === 'listening' ? (
@@ -587,13 +721,13 @@ export function InterrogationView({
                     ? `Ask about ${selectedExhibit.catalogCode}…`
                     : `Question ${activeWitness.name.split(' ')[0]}…`
                 }
-                className="min-w-0 flex-1 border archival-rule bg-[#0e0d0c] px-3.5 py-3 text-sm text-[#f0eae0] placeholder:text-[#6f6659] focus:border-[#c6a564] disabled:opacity-60"
+                className="min-w-0 flex-1 rounded-sm border border-[var(--color-rule)] bg-[#060a12] px-3.5 py-3 text-sm text-[#f1f5f9] placeholder:text-[#64748b] focus:border-[#2dd4bf] disabled:opacity-60"
               />
 
               <button
                 type="submit"
                 disabled={isAsking || (!selectedExhibit && question.trim().length < 3)}
-                className="inline-flex items-center justify-center gap-2 bg-[#6e1d27] px-5 py-3 text-xs font-medium uppercase tracking-wider text-[#f5efe6] hover:bg-[#8a2835] disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center justify-center gap-2 rounded-sm bg-[#e63956] px-5 py-3 text-xs font-semibold uppercase tracking-wider text-[#f1f5f9] hover:bg-[#f4516c] disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Send className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Ask</span>
@@ -604,7 +738,7 @@ export function InterrogationView({
                 disabled={isAsking || retryTokens <= 0 || isLocked}
                 onClick={handlePressWitness}
                 title="Spend 1 Interrogation Retry token to press witness under scrutiny"
-                className="inline-flex items-center justify-center gap-1.5 border border-[#c6a564]/55 bg-[#1e1911] px-4 py-3 text-xs font-medium text-[#dbc28c] hover:bg-[#c6a564]/15 disabled:opacity-45 whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 rounded-sm border border-[#f5b841]/55 bg-[#f5b841]/10 px-4 py-3 text-xs font-medium text-[#fcd37d] hover:bg-[#f5b841]/18 disabled:opacity-45 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Press ({retryTokens})</span>
@@ -614,21 +748,21 @@ export function InterrogationView({
               <p
                 role="status"
                 aria-live="polite"
-                className={`text-[11px] border px-3 py-1.5 ${
+                className={`border px-3 py-1.5 text-[11px] ${
                   voiceState === 'error'
-                    ? 'border-[#8a2835]/60 bg-[#231417] text-[#efa2ad]'
+                    ? 'border-[#e63956]/60 bg-[#e63956]/12 text-[#fecdd3]'
                     : voiceState === 'listening'
-                      ? 'border-[#c6a564]/60 bg-[#241c12] text-[#ebd29a]'
+                      ? 'border-[#f5b841]/60 bg-[#f5b841]/12 text-[#fcd37d]'
                       : voiceState === 'success'
-                        ? 'border-[#5d7d6e]/60 bg-[#14201b] text-[#a7d2be]'
-                        : 'archival-rule bg-[#161411] text-[#bdb2a0]'
+                        ? 'border-[#2dd4bf]/60 bg-[#2dd4bf]/12 text-[#5eead4]'
+                        : 'border-[var(--color-rule)] bg-[#10192b] text-[#a3b3c9]'
                 }`}
               >
                 {voiceStatusText}
               </p>
             )}
-            <p className="text-[11px] text-[#8c8273]">
-              Witnesses respond strictly within their own knowledge. Present exhibits to test contradictions, speak via optional mic input, or use Press for heightened scrutiny.
+            <p className="text-[11px] text-[#64748b]">
+              Witnesses respond strictly within their own knowledge. Present exhibits to test contradictions, speak via optional mic input, or press for heightened scrutiny.
             </p>
           </form>
         </section>

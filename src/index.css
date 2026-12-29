@@ -5,34 +5,86 @@
   --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 
-  --color-obsidian: #0e0d0c;
-  --color-charcoal: #151311;
-  --color-surface: #1b1815;
-  --color-surface-elevated: #221e1a;
-  --color-burgundy: #6e1d27;
-  --color-burgundy-bright: #8a2835;
-  --color-gold: #c6a564;
-  --color-gold-soft: #dbc28c;
-  --color-ivory: #f0eae0;
-  --color-parchment: #bdb2a0;
-  --color-ash: #8c8273;
+  /* Midnight Rain elevation ladder */
+  --color-abyss: #060a12;
+  --color-night: #0a101d;
+  --color-surface: #10192b;
+  --color-surface-raised: #17233a;
+  --color-surface-hover: #1f2f4c;
+  --color-rule: rgba(148, 163, 184, 0.16);
+  --color-rule-strong: rgba(148, 163, 184, 0.30);
+
+  /* High-contrast typography */
+  --color-ink: #f1f5f9;
+  --color-ink-muted: #a3b3c9;
+  --color-ink-dim: #64748b;
+
+  /* Semantic gameplay roles */
+  --color-clue: #f5b841;
+  --color-clue-soft: #fcd37d;
+  --color-clue-bg: rgba(245, 184, 65, 0.10);
+
+  --color-forensic: #2dd4bf;
+  --color-forensic-soft: #5eead4;
+  --color-forensic-bg: rgba(45, 212, 191, 0.10);
+
+  --color-suspect: #e63956;
+  --color-suspect-bright: #f4516c;
+  --color-suspect-bg: rgba(230, 57, 86, 0.12);
+
+  /* Legacy aliases mapped to Midnight Rain so transitional utilities stay coherent */
+  --color-obsidian: #060a12;
+  --color-charcoal: #0a101d;
+  --color-surface-elevated: #17233a;
+  --color-burgundy: #e63956;
+  --color-burgundy-bright: #f4516c;
+  --color-gold: #f5b841;
+  --color-gold-soft: #fcd37d;
+  --color-ivory: #f1f5f9;
+  --color-parchment: #a3b3c9;
+  --color-ash: #64748b;
+}
+
+:root {
+  --case-accent: #e0a458;
+  --color-abyss: #060a12;
+  --color-night: #0a101d;
+  --color-surface: #10192b;
+  --color-surface-raised: #17233a;
+  --color-surface-hover: #1f2f4c;
+  --color-rule: rgba(148, 163, 184, 0.16);
+  --color-rule-strong: rgba(148, 163, 184, 0.30);
+  --color-ink: #f1f5f9;
+  --color-ink-muted: #a3b3c9;
+  --color-ink-dim: #64748b;
+  --color-clue: #f5b841;
+  --color-clue-soft: #fcd37d;
+  --color-clue-bg: rgba(245, 184, 65, 0.10);
+  --color-forensic: #2dd4bf;
+  --color-forensic-soft: #5eead4;
+  --color-forensic-bg: rgba(45, 212, 191, 0.10);
+  --color-suspect: #e63956;
+  --color-suspect-bright: #f4516c;
+  --color-suspect-bg: rgba(230, 57, 86, 0.12);
 }
 
 @layer base {
   html {
-    background-color: #0e0d0c;
-    color: #f0eae0;
+    background-color: var(--color-night);
+    color: var(--color-ink);
     color-scheme: dark;
     font-family: var(--font-sans);
-    scroll-behavior: smooth;
   }
 
   body {
     margin: 0;
     min-height: 100vh;
-    background-color: #0e0d0c;
-    color: #f0eae0;
+    background-color: var(--color-night);
+    color: var(--color-ink);
     overflow-x: hidden;
+    background-image:
+      radial-gradient(960px circle at 18% -10%, rgba(45, 212, 191, 0.055), transparent 60%),
+      radial-gradient(760px circle at 88% 8%, rgba(245, 184, 65, 0.05), transparent 58%);
   }
 
   h1, h2, h3, .font-display {
@@ -41,40 +93,118 @@
   }
 
   button, a, input, textarea, select {
-    transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    transition:
+      background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
       border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
       color 180ms cubic-bezier(0.16, 1, 0.3, 1),
-      opacity 180ms cubic-bezier(0.16, 1, 0.3, 1),
-      transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+      opacity 180ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   :focus-visible {
-    outline: 2px solid #c6a564;
+    outline: 2px solid var(--color-forensic);
     outline-offset: 2px;
   }
 }
 
 .archival-rule {
-  border-color: rgba(232, 219, 198, 0.13);
+  border-color: var(--color-rule);
+}
+
+.archival-rule-strong {
+  border-color: var(--color-rule-strong);
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
+.vertical-stamp {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+}
+
+/* Punched index-card left perforation rule */
+.punched-rail {
+  background-image: radial-gradient(circle, var(--color-abyss) 2px, transparent 2.5px);
+  background-size: 10px 26px;
+  background-position: left 4px top 12px;
+  background-repeat: repeat-y;
+}
+
+/* Subtle desk grain overlay */
 .film-grain {
-  background-image: radial-gradient(rgba(240, 234, 224, 0.35) 0.5px, transparent 0.5px);
+  background-image: radial-gradient(rgba(241, 245, 249, 0.28) 0.5px, transparent 0.5px);
   background-size: 3px 3px;
 }
 
+.registration-marks {
+  position: relative;
+}
+.registration-marks::before,
+.registration-marks::after {
+  content: '';
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  pointer-events: none;
+  border-color: var(--color-rule-strong);
+}
+.registration-marks::before {
+  top: -1px;
+  left: -1px;
+  border-top: 1px solid var(--color-rule-strong);
+  border-left: 1px solid var(--color-rule-strong);
+}
+.registration-marks::after {
+  bottom: -1px;
+  right: -1px;
+  border-bottom: 1px solid var(--color-rule-strong);
+  border-right: 1px solid var(--color-rule-strong);
+}
+
+/* Rubber verdict / suspicion stamp treatment */
+.rubber-stamp {
+  font-family: var(--font-mono);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  border-width: 1.5px;
+  border-style: solid;
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+
+/* Midnight Rain desk surface (replaces lazy glassmorphism spam) */
+.desk-panel {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-rule);
+}
+
+.desk-panel-raised {
+  background-color: var(--color-surface-raised);
+  border: 1px solid var(--color-rule-strong);
+}
+
+/* Subtle lamp-lit vignette pool for dossiers */
+.dossier-card-glow {
+  background-image: radial-gradient(
+    460px circle at 24% 0%,
+    rgba(245, 184, 65, 0.08),
+    transparent 65%
+  );
+}
+
+/* Transitional class retained for modals/overlays */
+.glass-panel {
+  background-color: rgba(10, 16, 29, 0.94);
+  border-color: var(--color-rule-strong);
+}
+
+/* Enter fade WITHOUT lingering transform so fixed/pinned children never trap */
 @keyframes fadeInGentle {
   from {
     opacity: 0;
-    transform: translateY(6px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
@@ -123,36 +253,105 @@
   to {
     opacity: 1;
     transform: translateY(0);
-    letter-spacing: -0.01em;
+    letter-spacing: -0.02em;
   }
 }
 
 @keyframes unlockPulse {
   0%, 100% {
-    box-shadow: 0 0 0 0 rgba(198, 165, 100, 0.32);
+    box-shadow: 0 0 0 0 rgba(245, 184, 65, 0.34);
   }
   50% {
-    box-shadow: 0 0 0 6px rgba(198, 165, 100, 0);
+    box-shadow: 0 0 0 7px rgba(245, 184, 65, 0);
   }
 }
 
-@keyframes hotspotRing {
+@keyframes hotspotRingAmber {
   0% {
-    transform: scale(0.95);
-    opacity: 0.75;
+    transform: scale(0.92);
+    opacity: 0.85;
   }
   70% {
-    transform: scale(1.48);
+    transform: scale(1.56);
     opacity: 0;
   }
   100% {
-    transform: scale(1.48);
+    transform: scale(1.56);
     opacity: 0;
+  }
+}
+
+@keyframes hotspotRingCyan {
+  0% {
+    transform: scale(0.94);
+    opacity: 0.7;
+  }
+  70% {
+    transform: scale(1.42);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.42);
+    opacity: 0;
+  }
+}
+
+@keyframes shimmerMidnight {
+  0% {
+    background-position: -220% 0;
+  }
+  100% {
+    background-position: 220% 0;
+  }
+}
+
+@keyframes witnessBreath {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.018);
+  }
+}
+
+@keyframes clockSlipBack {
+  0%, 84%, 100% {
+    transform: rotate(0deg);
+  }
+  88% {
+    transform: rotate(-16deg);
+  }
+  92% {
+    transform: rotate(-11deg);
+  }
+  96% {
+    transform: rotate(2deg);
+  }
+}
+
+@keyframes redactionSlide {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes volumePulse {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1);
   }
 }
 
 .animate-fade-in {
-  animation: fadeInGentle 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: fadeInGentle 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .animate-ken-burns {
@@ -172,11 +371,25 @@
 }
 
 .animate-title-rise {
-  animation: titleRise 950ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: titleRise 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .animate-unlock-pulse {
   animation: unlockPulse 2.4s ease-in-out 3;
+}
+
+.animate-witness-breath {
+  animation: witnessBreath 6s ease-in-out infinite;
+  transform-origin: center center;
+}
+
+.animate-clock-slip {
+  animation: clockSlipBack 7.5s ease-in-out infinite;
+  transform-origin: 50% 50%;
+}
+
+.animate-volume-pulse {
+  animation: volumePulse 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .hotspot-pulse::after {
@@ -184,63 +397,39 @@
   position: absolute;
   inset: -4px;
   border-radius: 9999px;
-  border: 1px solid rgba(198, 165, 100, 0.7);
-  animation: hotspotRing 2.4s ease-out infinite;
+  border: 1.5px solid rgba(245, 184, 65, 0.8);
+  animation: hotspotRingAmber 2.2s ease-out infinite;
   pointer-events: none;
 }
 
-@keyframes shimmerArchival {
-  0% {
-    background-position: -200% 0;
-  }
-  100% {
-    background-position: 200% 0;
-  }
-}
-
-@keyframes toggleSquash {
-  0% {
-    transform: scale(1, 1);
-  }
-  35% {
-    transform: scale(1.16, 0.82);
-  }
-  70% {
-    transform: scale(0.94, 1.07);
-  }
-  100% {
-    transform: scale(1, 1);
-  }
+.hotspot-pulse-inspected::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 9999px;
+  border: 1px solid rgba(45, 212, 191, 0.65);
+  animation: hotspotRingCyan 2.8s ease-out infinite;
+  pointer-events: none;
 }
 
 .skeleton-shimmer {
   background: linear-gradient(
-    90deg,
-    rgba(24, 21, 18, 0.92) 25%,
-    rgba(58, 49, 36, 0.55) 50%,
-    rgba(24, 21, 18, 0.92) 75%
+    105deg,
+    rgba(16, 25, 43, 0.96) 20%,
+    rgba(45, 212, 191, 0.14) 44%,
+    rgba(245, 184, 65, 0.16) 54%,
+    rgba(16, 25, 43, 0.96) 78%
   );
-  background-size: 200% 100%;
-  animation: shimmerArchival 1.5s ease-in-out infinite;
+  background-size: 220% 100%;
+  animation: shimmerMidnight 1.45s linear infinite;
 }
 
-.animate-toggle-squash {
-  animation: toggleSquash 260ms cubic-bezier(0.22, 1, 0.36, 1);
+.redaction-bar-reveal {
+  transform-origin: right center;
+  animation: redactionSlide 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-.dossier-card-glow {
-  background-image: radial-gradient(
-    420px circle at 50% 0%,
-    rgba(198, 165, 100, 0.08),
-    transparent 65%
-  );
-}
-
-.glass-panel {
-  background: rgba(18, 16, 14, 0.84);
-  backdrop-filter: blur(10px);
-}
-
+/* Reduced motion: both OS preference and in-app override */
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-in,
   .animate-ken-burns,
@@ -249,12 +438,47 @@
   .animate-push-slow,
   .animate-title-rise,
   .animate-unlock-pulse,
-  .animate-toggle-squash,
+  .animate-witness-breath,
+  .animate-clock-slip,
+  .animate-volume-pulse,
   .skeleton-shimmer,
-  .hotspot-pulse::after {
-    animation: none;
+  .redaction-bar-reveal,
+  .hotspot-pulse::after,
+  .hotspot-pulse-inspected::after {
+    animation: none !important;
+  }
+  .redaction-bar-reveal {
+    transform: scaleX(0) !important;
   }
   button, a, input, textarea, select {
-    transition: none;
+    transition: none !important;
   }
+}
+
+html[data-reduced-motion="true"] .animate-fade-in,
+html[data-reduced-motion="true"] .animate-ken-burns,
+html[data-reduced-motion="true"] .animate-pan-left,
+html[data-reduced-motion="true"] .animate-pan-right,
+html[data-reduced-motion="true"] .animate-push-slow,
+html[data-reduced-motion="true"] .animate-title-rise,
+html[data-reduced-motion="true"] .animate-unlock-pulse,
+html[data-reduced-motion="true"] .animate-witness-breath,
+html[data-reduced-motion="true"] .animate-clock-slip,
+html[data-reduced-motion="true"] .animate-volume-pulse,
+html[data-reduced-motion="true"] .skeleton-shimmer,
+html[data-reduced-motion="true"] .redaction-bar-reveal,
+html[data-reduced-motion="true"] .hotspot-pulse::after,
+html[data-reduced-motion="true"] .hotspot-pulse-inspected::after {
+  animation: none !important;
+}
+
+html[data-reduced-motion="true"] .redaction-bar-reveal {
+  transform: scaleX(0) !important;
+}
+html[data-reduced-motion="true"] button,
+html[data-reduced-motion="true"] a,
+html[data-reduced-motion="true"] input,
+html[data-reduced-motion="true"] textarea,
+html[data-reduced-motion="true"] select {
+  transition: none !important;
 }

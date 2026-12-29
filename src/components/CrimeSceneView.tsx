@@ -395,15 +395,15 @@ export function CrimeSceneView({
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 text-xs text-[#c6a564] hover:text-[#dbc28c] cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs text-[#f5b841] hover:text-[#fcd37d] cursor-pointer"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Workspace</span>
           </button>
-          <p className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-[#c6a564]">
+          <p className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-[#f5b841]">
             Case {caseNumber} · {activeLocation.shortLabel}
           </p>
-          <h1 className="mt-0.5 font-serif text-3xl sm:text-4xl font-semibold text-[#f0eae0]">
+          <h1 className="mt-0.5 font-serif text-3xl sm:text-4xl font-semibold text-[#f1f5f9]">
             {activeLocation.name}
           </h1>
         </div>
@@ -416,7 +416,7 @@ export function CrimeSceneView({
                 audioEngine.playSfx('paper');
                 setMapOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 border archival-rule bg-[#151311] px-3 py-2 text-[#dbc28c] hover:border-[#c6a564]/65 cursor-pointer"
+              className="inline-flex items-center gap-1.5 border archival-rule bg-[#10192b] px-3 py-2 text-[#fcd37d] hover:border-[#f5b841]/65 cursor-pointer"
             >
               <MapIcon className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Map</span>
@@ -429,7 +429,7 @@ export function CrimeSceneView({
                 audioEngine.playSfx('paper');
                 setClueDrawerOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 border border-[#c6a564]/50 bg-[#1a1611] px-3 py-2 text-[#dbc28c] hover:bg-[#c6a564]/12 cursor-pointer"
+              className="inline-flex items-center gap-1.5 border border-[#f5b841]/50 bg-[#17233a] px-3 py-2 text-[#fcd37d] hover:bg-[#f5b841]/12 cursor-pointer"
             >
               <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="font-mono tabular-nums">
@@ -444,7 +444,7 @@ export function CrimeSceneView({
                 audioEngine.playSfx('click');
                 setActiveId(null);
               }}
-              className="inline-flex items-center gap-1.5 border archival-rule bg-[#151311] px-3 py-2 text-[#e0d6c7] hover:border-[#c6a564]/65 cursor-pointer"
+              className="inline-flex items-center gap-1.5 border archival-rule bg-[#10192b] px-3 py-2 text-[#e2e8f0] hover:border-[#f5b841]/65 cursor-pointer"
             >
               <ZoomOut className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Zoom Out</span>
@@ -465,23 +465,23 @@ export function CrimeSceneView({
                 onClick={() => void handleSelectLocation(loc.id)}
                 className={`inline-flex items-center gap-2 border px-3.5 py-2 text-xs font-medium cursor-pointer ${
                   active
-                    ? 'border-[#c6a564] bg-[#241b13] text-[#f5efe6]'
+                    ? 'border-[#f5b841] bg-[#1f2f4c] text-[#f1f5f9]'
                     : loc.unlocked
-                      ? 'archival-rule bg-[#141210] text-[#cfc6b8] hover:border-[#c6a564]/55 hover:text-[#f0eae0]'
-                      : 'border-[#332d27] bg-[#0f0e0c] text-[#6f6659]'
+                      ? 'archival-rule bg-[#10192b] text-[#a3b3c9] hover:border-[#f5b841]/55 hover:text-[#f1f5f9]'
+                      : 'border-[#1f2f4c] bg-[#0a101d] text-[#64748b]'
                 }`}
               >
-                {!loc.unlocked && <Lock className="h-3 w-3 text-[#c6a564]" aria-hidden="true" />}
+                {!loc.unlocked && <Lock className="h-3 w-3 text-[#f5b841]" aria-hidden="true" />}
                 <span>{loc.shortLabel}</span>
                 {loc.unlocked && c && c.total > 0 && (
-                  <span className="font-mono text-[10px] text-[#c6a564] tabular-nums">
+                  <span className="font-mono text-[10px] text-[#f5b841] tabular-nums">
                     {c.found}/{c.total}
                   </span>
                 )}
               </button>
             );
           })}
-          <span className="w-full sm:w-auto sm:ml-auto font-mono text-[11px] text-[#8c8273] tabular-nums">
+          <span className="w-full sm:w-auto sm:ml-auto font-mono text-[11px] text-[#64748b] tabular-nums">
             {discoveredCount}/{hotspots.length} examined
           </span>
         </div>
@@ -500,7 +500,7 @@ export function CrimeSceneView({
       {toast && (
         <div
           role="status"
-          className="mt-3 border border-[#c6a564]/55 bg-[#201911] px-4 py-2.5 text-xs text-[#ebd7b0] animate-fade-in"
+          className="mt-3 border border-[#f5b841]/55 bg-[#17233a] px-4 py-2.5 text-xs text-[#fef3c7] animate-fade-in"
         >
           {toast}
         </div>
@@ -512,7 +512,7 @@ export function CrimeSceneView({
             ref={viewportRef}
             onMouseMove={handleSceneMouseMove}
             onMouseLeave={() => setPointerPct(null)}
-            className={`relative aspect-[16/9] w-full overflow-hidden border archival-rule bg-[#0b0a09] shadow-2xl ${
+            className={`relative aspect-[16/9] w-full overflow-hidden border archival-rule bg-[#060a12] shadow-2xl ${
               uvActive ? 'cursor-crosshair' : lensActive ? 'cursor-zoom-in' : ''
             }`}
           >
@@ -569,12 +569,12 @@ export function CrimeSceneView({
                     }}
                     className={`group absolute flex h-8 w-8 items-center justify-center rounded-full border transition-all duration-300 cursor-pointer ${
                       isSelected
-                        ? 'border-[#f5efe6] bg-[#6e1d27] text-[#f5efe6] z-20'
+                        ? 'border-[#f1f5f9] bg-[#e63956] text-[#f1f5f9] z-20 scale-110'
                         : needsUv && !inspected
-                          ? 'border-[#9faeff] bg-[#1e2447]/90 text-[#dbe3ff] hotspot-pulse z-10'
+                          ? 'border-[#2dd4bf] bg-[#0e2427]/92 text-[#5eead4] hotspot-pulse-inspected z-10'
                           : inspected
-                            ? 'border-[#c6a564] bg-[#141210]/90 text-[#dbc28c] z-10'
-                            : 'border-[#dbc28c] bg-[#0e0d0c]/82 text-[#f5efe6] hotspot-pulse z-10 hover:bg-[#6e1d27]/90'
+                            ? 'border-[#2dd4bf] bg-[#0a101d]/92 text-[#5eead4] hotspot-pulse-inspected z-10'
+                            : 'border-[#f5b841] bg-[#0a101d]/86 text-[#fcd37d] hotspot-pulse z-10 hover:scale-110 hover:bg-[#e63956]/90 hover:text-[#f1f5f9]'
                     }`}
                   >
                     {inspected && !isSelected ? (
@@ -585,7 +585,7 @@ export function CrimeSceneView({
                       </span>
                     )}
                     {!activeHotspot && (
-                      <span className="pointer-events-none absolute bottom-10 left-1/2 hidden -translate-x-1/2 whitespace-nowrap border border-[#c6a564]/45 bg-[#0e0d0c]/92 px-2.5 py-1 font-mono text-[10px] text-[#f0eae0] group-hover:block">
+                      <span className="pointer-events-none absolute bottom-10 left-1/2 hidden -translate-x-1/2 whitespace-nowrap border border-[#f5b841]/45 bg-[#060a12]/92 px-2.5 py-1 font-mono text-[10px] text-[#f1f5f9] group-hover:block">
                         {hs.label}
                       </span>
                     )}
@@ -598,24 +598,24 @@ export function CrimeSceneView({
               <div
                 className="pointer-events-none absolute inset-0 z-10"
                 style={{
-                  background: `radial-gradient(circle 130px at ${pointerPct.x}% ${pointerPct.y}%, rgba(110, 128, 255, 0.28) 0%, rgba(72, 86, 210, 0.14) 52%, rgba(8, 9, 20, 0.56) 100%)`,
+                  background: `radial-gradient(circle 130px at ${pointerPct.x}% ${pointerPct.y}%, rgba(45, 212, 191, 0.26) 0%, rgba(45, 212, 191, 0.12) 52%, rgba(6, 10, 18, 0.62) 100%)`,
                 }}
               />
             )}
 
             {lensActive && pointerPct && (
               <div
-                className="pointer-events-none absolute z-10 h-28 w-28 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#c6a564]/75 bg-[#dbc28c]/[0.06] shadow-[inset_0_0_18px_rgba(219,194,140,0.18)]"
+                className="pointer-events-none absolute z-10 h-28 w-28 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#f5b841]/75 bg-[#fcd37d]/[0.06] shadow-[inset_0_0_18px_rgba(45,212,191,0.22)]"
                 style={{ left: `${pointerPct.x}%`, top: `${pointerPct.y}%` }}
               />
             )}
 
             {cameraFlash && (
-              <div className="pointer-events-none absolute inset-0 z-30 bg-[#f5efe6]/75 animate-fade-in" />
+              <div className="pointer-events-none absolute inset-0 z-30 bg-[#f1f5f9]/75 animate-fade-in" />
             )}
 
             {!activeHotspot && (
-              <div className="pointer-events-none absolute bottom-3 left-3 max-w-[calc(100%-1.5rem)] border archival-rule bg-[#0b0a09]/84 px-2.5 sm:px-3 py-1 sm:py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[#dbc28c]">
+              <div className="pointer-events-none absolute bottom-3 left-3 max-w-[calc(100%-1.5rem)] border archival-rule bg-[#060a12]/84 px-2.5 sm:px-3 py-1 sm:py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[#fcd37d]">
                 {activeTool ? (
                   <>
                     <span className="sm:hidden">{TOOL_META[activeTool].short} active</span>
@@ -647,22 +647,22 @@ export function CrimeSceneView({
                   onClick={() => handleSelectHotspot(hs)}
                   className={`flex items-center gap-2 border px-3 py-2.5 text-left text-xs leading-snug cursor-pointer ${
                     isSelected
-                      ? 'border-[#c6a564] bg-[#211812] text-[#f5efe6]'
+                      ? 'border-[#f5b841] bg-[#1f2f4c] text-[#f1f5f9]'
                       : inspected
-                        ? 'border-[#c6a564]/35 bg-[#151311] text-[#dbc28c]'
-                        : 'archival-rule bg-[#13110f] text-[#bdb2a0] hover:border-[#c6a564]/45 hover:text-[#f0eae0]'
+                        ? 'border-[#f5b841]/35 bg-[#10192b] text-[#fcd37d]'
+                        : 'archival-rule bg-[#10192b] text-[#a3b3c9] hover:border-[#f5b841]/45 hover:text-[#f1f5f9]'
                   }`}
                 >
-                  <span className="font-mono text-[10px] text-[#c6a564] tabular-nums shrink-0">
+                  <span className="font-mono text-[10px] text-[#f5b841] tabular-nums shrink-0">
                     0{idx + 1}
                   </span>
                   <span className="flex-1">{hs.label}</span>
                   {needsTool && !inspected && (
-                    <span className="font-mono text-[9px] uppercase text-[#a89d8c] shrink-0">
+                    <span className="font-mono text-[9px] uppercase text-[#94a3b8] shrink-0">
                       {needsTool}
                     </span>
                   )}
-                  {inspected && <Check className="h-3 w-3 shrink-0 text-[#c6a564]" aria-hidden="true" />}
+                  {inspected && <Check className="h-3 w-3 shrink-0 text-[#f5b841]" aria-hidden="true" />}
                 </button>
               );
             })}
@@ -678,8 +678,8 @@ export function CrimeSceneView({
                   onClick={() => handleOpenPuzzle(pz)}
                   className={`inline-flex items-center gap-2 border px-4 py-2.5 text-xs font-medium cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
                     pz.solved
-                      ? 'border-[#5d7d6e] bg-[#14201b] text-[#a7d2be]'
-                      : 'border-[#c6a564]/60 bg-[#1d1711] text-[#dbc28c] hover:bg-[#c6a564]/12'
+                      ? 'border-[#2dd4bf] bg-[#0e2427] text-[#5eead4]'
+                      : 'border-[#f5b841]/60 bg-[#17233a] text-[#fcd37d] hover:bg-[#f5b841]/12'
                   }`}
                 >
                   {pz.solved ? (
@@ -694,26 +694,26 @@ export function CrimeSceneView({
           )}
         </div>
 
-        <aside className="lg:col-span-4 border archival-rule bg-[#141210] p-5 sm:p-6">
+        <aside className="lg:col-span-4 border archival-rule bg-[#10192b] p-5 sm:p-6">
           {!activeHotspot ? (
             <div className="space-y-4">
-              <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#c6a564]">
+              <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#f5b841]">
                 Room Brief
               </p>
-              <h2 className="font-serif text-2xl font-medium text-[#f0eae0]">
+              <h2 className="font-serif text-2xl font-medium text-[#f1f5f9]">
                 {activeLocation.shortLabel}
               </h2>
-              <p className="text-sm leading-relaxed text-[#bdb2a0]">
+              <p className="text-sm leading-relaxed text-[#a3b3c9]">
                 {activeLocation.atmosphereNote}
               </p>
-              <div className="border-t archival-rule pt-4 space-y-2 text-xs text-[#8c8273]">
+              <div className="border-t archival-rule pt-4 space-y-2 text-xs text-[#64748b]">
                 <p>Tools 1–6 activate directly from the bar above.</p>
                 <p>ESC resets zoom · Left/Right cycle objects.</p>
               </div>
               <button
                 type="button"
                 onClick={onOpenInterrogation}
-                className="inline-flex w-full items-center justify-center gap-2 border archival-rule bg-[#1a1714] px-4 py-2.5 text-xs text-[#dbc28c] hover:border-[#c6a564]/60 cursor-pointer"
+                className="inline-flex w-full items-center justify-center gap-2 border archival-rule bg-[#17233a] px-4 py-2.5 text-xs text-[#fcd37d] hover:border-[#f5b841]/60 cursor-pointer"
               >
                 <span>Question Witnesses</span>
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -723,10 +723,10 @@ export function CrimeSceneView({
             <div className="space-y-4 animate-fade-in">
               <div className="flex items-start justify-between gap-2 border-b archival-rule pb-3">
                 <div>
-                  <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#c6a564]">
+                  <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#f5b841]">
                     Object 0{activeIndex + 1} · {activeHotspot.inspectMode}
                   </p>
-                  <h2 className="mt-1 font-serif text-2xl font-semibold text-[#f0eae0]">
+                  <h2 className="mt-1 font-serif text-2xl font-semibold text-[#f1f5f9]">
                     {activeHotspot.label}
                   </h2>
                 </div>
@@ -738,7 +738,7 @@ export function CrimeSceneView({
                       const prev = hotspots[(activeIndex - 1 + hotspots.length) % hotspots.length];
                       handleSelectHotspot(prev);
                     }}
-                    className="p-1.5 border archival-rule text-[#bdb2a0] hover:text-[#f0eae0] cursor-pointer"
+                    className="p-1.5 border archival-rule text-[#a3b3c9] hover:text-[#f1f5f9] cursor-pointer"
                   >
                     <ChevronLeft className="h-3.5 w-3.5" />
                   </button>
@@ -749,19 +749,19 @@ export function CrimeSceneView({
                       const next = hotspots[(activeIndex + 1) % hotspots.length];
                       handleSelectHotspot(next);
                     }}
-                    className="p-1.5 border archival-rule text-[#bdb2a0] hover:text-[#f0eae0] cursor-pointer"
+                    className="p-1.5 border archival-rule text-[#a3b3c9] hover:text-[#f1f5f9] cursor-pointer"
                   >
                     <ChevronRight className="h-3.5 w-3.5" />
                   </button>
                 </div>
               </div>
 
-              <p className="text-sm leading-relaxed text-[#cfc6b8]">
+              <p className="text-sm leading-relaxed text-[#a3b3c9]">
                 {activeHotspot.initialObservation}
               </p>
 
               {activeHotspot.requiredTool && !isRevealed && (
-                <div className="flex items-center justify-between border border-[#c6a564]/45 bg-[#1b1610] px-3 py-2 text-xs text-[#ebd7b0]">
+                <div className="flex items-center justify-between border border-[#f5b841]/45 bg-[#17233a] px-3 py-2 text-xs text-[#fef3c7]">
                   <span>Needs: {TOOL_META[activeHotspot.requiredTool].label}</span>
                   {activeTool !== activeHotspot.requiredTool && (
                     <button
@@ -772,7 +772,7 @@ export function CrimeSceneView({
                         );
                         setActiveTool(activeHotspot.requiredTool!);
                       }}
-                      className="font-mono text-[10px] uppercase text-[#c6a564] underline cursor-pointer"
+                      className="font-mono text-[10px] uppercase text-[#f5b841] underline cursor-pointer"
                     >
                       Equip
                     </button>
@@ -784,7 +784,7 @@ export function CrimeSceneView({
                 <button
                   type="button"
                   onClick={() => void handleRevealHiddenDetail(activeHotspot)}
-                  className="flex w-full items-center justify-center gap-2 bg-[#6e1d27] px-4 py-3 text-xs font-medium uppercase tracking-[0.08em] text-[#f5efe6] hover:bg-[#8a2835] cursor-pointer"
+                  className="flex w-full items-center justify-center gap-2 bg-[#e63956] px-4 py-3 text-xs font-medium uppercase tracking-[0.08em] text-[#f1f5f9] hover:bg-[#f4516c] cursor-pointer"
                 >
                   {activeTool === 'evidence_camera' ? (
                     <Camera className="h-3.5 w-3.5" aria-hidden="true" />
@@ -798,11 +798,11 @@ export function CrimeSceneView({
                   <span>{activeHotspot.hiddenActionLabel}</span>
                 </button>
               ) : (
-                <div className="border border-[#c6a564]/50 bg-[#1d1812] p-4 space-y-1.5 animate-fade-in">
-                  <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#c6a564]">
+                <div className="border border-[#f5b841]/50 bg-[#17233a] p-4 space-y-1.5 animate-fade-in">
+                  <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#f5b841]">
                     Finding Logged {linkedClue ? `· ${linkedClue.state.toUpperCase()}` : ''}
                   </p>
-                  <p className="text-sm leading-relaxed text-[#f5efe6]">
+                  <p className="text-sm leading-relaxed text-[#f1f5f9]">
                     {linkedClue?.revealDetail ??
                       revealedDetails[activeHotspot.id] ??
                       activeHotspot.hiddenDetail ??
@@ -816,7 +816,7 @@ export function CrimeSceneView({
                   type="button"
                   disabled={!linkedPuzzle.unlocked}
                   onClick={() => handleOpenPuzzle(linkedPuzzle)}
-                  className="flex w-full items-center justify-center gap-2 border border-[#c6a564]/60 bg-[#201911] px-4 py-2.5 text-xs font-medium text-[#dbc28c] hover:bg-[#c6a564]/15 disabled:opacity-40 cursor-pointer"
+                  className="flex w-full items-center justify-center gap-2 border border-[#f5b841]/60 bg-[#17233a] px-4 py-2.5 text-xs font-medium text-[#fcd37d] hover:bg-[#f5b841]/15 disabled:opacity-40 cursor-pointer"
                 >
                   <Puzzle className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>
@@ -831,7 +831,7 @@ export function CrimeSceneView({
                 {activeHotspot.linkedStatementIds.map((stId) => (
                   <span
                     key={stId}
-                    className="border archival-rule bg-[#1b1714] px-2 py-0.5 font-mono text-[10px] text-[#dbc28c]"
+                    className="border archival-rule bg-[#17233a] px-2 py-0.5 font-mono text-[10px] text-[#fcd37d]"
                   >
                     Compare {stId}
                   </span>
@@ -841,19 +841,19 @@ export function CrimeSceneView({
               {linkedExhibit && (
                 <div className="border-t archival-rule pt-4 space-y-2">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-mono text-[#c6a564]">{linkedExhibit.catalogCode}</span>
-                    <span className={isLogged ? 'text-[#dbc28c]' : 'text-[#8c8273]'}>
+                    <span className="font-mono text-[#f5b841]">{linkedExhibit.catalogCode}</span>
+                    <span className={isLogged ? 'text-[#fcd37d]' : 'text-[#64748b]'}>
                       {isLogged ? 'Logged' : 'Unread'}
                     </span>
                   </div>
-                  <p className="text-xs font-medium text-[#f0eae0]">{linkedExhibit.name}</p>
+                  <p className="text-xs font-medium text-[#f1f5f9]">{linkedExhibit.name}</p>
                   <button
                     type="button"
                     onClick={() => {
                       audioEngine.playSfx('paper');
                       onOpenEvidence(linkedExhibit.id);
                     }}
-                    className="flex w-full items-center justify-center gap-2 border border-[#c6a564]/55 bg-[#191613] px-4 py-2 text-xs font-medium text-[#dbc28c] hover:bg-[#c6a564]/12 cursor-pointer"
+                    className="flex w-full items-center justify-center gap-2 border border-[#f5b841]/55 bg-[#17233a] px-4 py-2 text-xs font-medium text-[#fcd37d] hover:bg-[#f5b841]/12 cursor-pointer"
                   >
                     <FileSearch className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Open Exhibit Plate</span>

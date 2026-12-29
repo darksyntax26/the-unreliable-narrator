@@ -38,15 +38,15 @@ const STATEMENTS: StatementId[] = ['S1', 'S2', 'S3', 'S4', 'S5', 'S6'];
 const PHASE_META: Record<CoopRoomSnapshot['phase'], { label: string; style: string }> = {
   investigating: {
     label: 'Investigating',
-    style: 'border-[#c6a564]/45 bg-[#1e1812] text-[#dbc28c]',
+    style: 'border-[#f5b841]/45 bg-[#17233a] text-[#fcd37d]',
   },
   accused: {
     label: 'Accusation Filed',
-    style: 'border-[#8a2835]/65 bg-[#231417] text-[#efa2ad]',
+    style: 'border-[#f4516c]/65 bg-[#1a1220] text-[#fda4af]',
   },
   revealed: {
     label: 'Case Unsealed',
-    style: 'border-[#5d7d6e] bg-[#14201b] text-[#a7d2be]',
+    style: 'border-[#2dd4bf] bg-[#0e2427] text-[#5eead4]',
   },
 };
 
@@ -344,7 +344,7 @@ export function CoopRoomModal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[96] flex items-center justify-center bg-[#080706]/88 p-3 sm:p-4 backdrop-blur-sm animate-fade-in"
+      className="fixed inset-0 z-[96] flex items-center justify-center bg-[#060a12]/88 p-3 sm:p-4 backdrop-blur-sm animate-fade-in"
       role="dialog"
       aria-modal="true"
       aria-labelledby="coop-room-title"
@@ -352,23 +352,23 @@ export function CoopRoomModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto border archival-rule bg-[#141210] p-5 sm:p-6 shadow-2xl">
+      <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto border archival-rule bg-[#10192b] p-5 sm:p-6 shadow-2xl">
         <div className="flex items-center justify-between gap-2 border-b archival-rule pb-4">
           <div className="flex flex-wrap items-center gap-2 min-w-0">
-            <Users className="h-4 w-4 shrink-0 text-[#c6a564]" aria-hidden="true" />
-            <h2 id="coop-room-title" className="font-serif text-xl sm:text-2xl font-semibold text-[#f0eae0]">
+            <Users className="h-4 w-4 shrink-0 text-[#f5b841]" aria-hidden="true" />
+            <h2 id="coop-room-title" className="font-serif text-xl sm:text-2xl font-semibold text-[#f1f5f9]">
               Private Co-op Room
             </h2>
             {room && (
               <span
                 className={`inline-flex items-center gap-1 border px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider ${
                   sseStatus === 'live'
-                    ? 'border-[#5d7d6e] bg-[#14201b] text-[#a7d2be]'
+                    ? 'border-[#2dd4bf] bg-[#0e2427] text-[#5eead4]'
                     : sseStatus === 'reconnecting'
-                      ? 'border-[#c6a564]/60 bg-[#211a10] text-[#ebd29a]'
+                      ? 'border-[#f5b841]/60 bg-[#17233a] text-[#fcd37d]'
                       : sseStatus === 'closed'
-                        ? 'border-[#8a2835]/60 bg-[#231417] text-[#efa2ad]'
-                        : 'archival-rule text-[#8c8273]'
+                        ? 'border-[#f4516c]/60 bg-[#1a1220] text-[#fda4af]'
+                        : 'archival-rule text-[#64748b]'
                 }`}
               >
                 <Radio className="h-2.5 w-2.5" aria-hidden="true" />
@@ -385,19 +385,19 @@ export function CoopRoomModal({
             type="button"
             onClick={onClose}
             aria-label="Close co-op room"
-            className="shrink-0 p-1.5 text-[#bdb2a0] hover:text-[#f0eae0] cursor-pointer"
+            className="shrink-0 p-1.5 text-[#a3b3c9] hover:text-[#f1f5f9] cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {notice && (
-          <p role="status" className="mt-4 border border-[#c6a564]/40 bg-[#1e1812] px-3 py-2 text-xs text-[#ebd7b0]">
+          <p role="status" className="mt-4 border border-[#f5b841]/40 bg-[#17233a] px-3 py-2 text-xs text-[#fef3c7]">
             {notice}
           </p>
         )}
         {error && (
-          <p role="alert" className="mt-4 border border-[#8a2835]/60 bg-[#231417] px-3 py-2 text-xs text-[#efa2ad]">
+          <p role="alert" className="mt-4 border border-[#f4516c]/60 bg-[#1a1220] px-3 py-2 text-xs text-[#fda4af]">
             {error}
           </p>
         )}
@@ -405,7 +405,7 @@ export function CoopRoomModal({
         {!room ? (
           <div className="mt-5 space-y-6 text-sm">
             <div>
-              <label htmlFor="coop-name" className="block font-mono text-[10px] uppercase tracking-[0.14em] text-[#c6a564]">
+              <label htmlFor="coop-name" className="block font-mono text-[10px] uppercase tracking-[0.14em] text-[#f5b841]">
                 Display Name in Room
               </label>
               <input
@@ -415,14 +415,14 @@ export function CoopRoomModal({
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 placeholder="Lead Investigator"
-                className="mt-1.5 min-h-[44px] w-full border archival-rule bg-[#0e0d0c] px-3 py-2.5 text-sm text-[#f0eae0] placeholder:text-[#6f6659] focus:border-[#c6a564] focus:outline-none"
+                className="mt-1.5 min-h-[44px] w-full border archival-rule bg-[#060a12] px-3 py-2.5 text-sm text-[#f1f5f9] placeholder:text-[#64748b] focus:border-[#f5b841] focus:outline-none"
               />
             </div>
 
             <div className="grid gap-5 sm:grid-cols-2">
               <div className="border archival-rule bg-[#181512] p-4 space-y-3">
-                <p className="font-serif text-xl text-[#f0eae0]">Host Private Room</p>
-                <p className="text-xs leading-relaxed text-[#bdb2a0]">
+                <p className="font-serif text-xl text-[#f1f5f9]">Host Private Room</p>
+                <p className="text-xs leading-relaxed text-[#a3b3c9]">
                   {sessionId && caseNumber
                     ? `Generate a secure 6-character code for Case ${caseNumber} (up to 4 investigators).`
                     : 'Open any case first to host a private room bound to that dossier.'}
@@ -431,14 +431,14 @@ export function CoopRoomModal({
                   type="button"
                   disabled={busy || !sessionId}
                   onClick={() => void handleCreate()}
-                  className="min-h-[44px] w-full bg-[#6e1d27] px-4 py-2.5 text-xs font-medium uppercase tracking-wider text-[#f5efe6] hover:bg-[#8a2835] disabled:opacity-45 cursor-pointer"
+                  className="min-h-[44px] w-full bg-[#e63956] px-4 py-2.5 text-xs font-medium uppercase tracking-wider text-[#f1f5f9] hover:bg-[#f4516c] disabled:opacity-45 cursor-pointer"
                 >
                   {busy ? 'Creating…' : 'Create Private Room'}
                 </button>
               </div>
 
               <form onSubmit={handleJoin} className="border archival-rule bg-[#181512] p-4 space-y-3">
-                <p className="font-serif text-xl text-[#f0eae0]">Join by Code</p>
+                <p className="font-serif text-xl text-[#f1f5f9]">Join by Code</p>
                 <input
                   type="text"
                   maxLength={6}
@@ -446,19 +446,19 @@ export function CoopRoomModal({
                   onChange={(e) => setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z2-9]/g, ''))}
                   placeholder="ABC234"
                   aria-label="Room code"
-                  className="min-h-[44px] w-full border archival-rule bg-[#0e0d0c] px-3 py-2 font-mono text-sm uppercase tracking-[0.2em] text-[#dbc28c] placeholder:text-[#6f6659] focus:border-[#c6a564] focus:outline-none"
+                  className="min-h-[44px] w-full border archival-rule bg-[#060a12] px-3 py-2 font-mono text-sm uppercase tracking-[0.2em] text-[#fcd37d] placeholder:text-[#64748b] focus:border-[#f5b841] focus:outline-none"
                 />
                 <button
                   type="submit"
                   disabled={busy || joinCode.trim().length !== 6}
-                  className="min-h-[44px] w-full border border-[#c6a564]/60 bg-[#1e1812] px-4 py-2.5 text-xs font-medium uppercase tracking-wider text-[#dbc28c] hover:bg-[#c6a564]/15 disabled:opacity-45 cursor-pointer"
+                  className="min-h-[44px] w-full border border-[#f5b841]/60 bg-[#17233a] px-4 py-2.5 text-xs font-medium uppercase tracking-wider text-[#fcd37d] hover:bg-[#f5b841]/15 disabled:opacity-45 cursor-pointer"
                 >
                   {busy ? 'Joining…' : 'Join Room'}
                 </button>
               </form>
             </div>
-            <p className="text-[11px] leading-relaxed text-[#8c8273]">
-              Real-time updates stream over Server-Sent Events backed by a durable database outbox with monotonic event replay (<code className="font-mono text-[#a99e8d]">Last-Event-ID</code>). Protected by strict membership checks, a 4-player cap, and optimistic concurrency versioning.
+            <p className="text-[11px] leading-relaxed text-[#64748b]">
+              Real-time updates stream over Server-Sent Events backed by a durable database outbox with monotonic event replay (<code className="font-mono text-[#94a3b8]">Last-Event-ID</code>). Protected by strict membership checks, a 4-player cap, and optimistic concurrency versioning.
             </p>
           </div>
         ) : (
@@ -466,28 +466,28 @@ export function CoopRoomModal({
             {/* Header code, invite & host controls */}
             <div className="flex flex-wrap items-center justify-between gap-3 border archival-rule bg-[#181512] p-4">
               <div>
-                <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#8c8273]">
+                <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#64748b]">
                   Case {room.caseNumber} · v{room.version} · {room.inspectedEvidenceIds.length} exhibits logged
                   {lastSyncedAt ? ` · Synced ${lastSyncedAt}` : ''}
                 </p>
                 <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-2xl font-semibold tracking-[0.22em] text-[#dbc28c]">
+                  <span className="font-mono text-2xl font-semibold tracking-[0.22em] text-[#fcd37d]">
                     {room.roomCode}
                   </span>
                   <button
                     type="button"
                     onClick={handleCopyCode}
-                    className="inline-flex min-h-[32px] items-center gap-1 border archival-rule bg-[#110f0d] px-2.5 py-1 text-[10px] text-[#e0d6c7] hover:border-[#c6a564] cursor-pointer"
+                    className="inline-flex min-h-[32px] items-center gap-1 border archival-rule bg-[#0a101d] px-2.5 py-1 text-[10px] text-[#e2e8f0] hover:border-[#f5b841] cursor-pointer"
                   >
-                    {copiedCode ? <Check className="h-3 w-3 text-[#a7d2be]" /> : <Copy className="h-3 w-3" />}
+                    {copiedCode ? <Check className="h-3 w-3 text-[#5eead4]" /> : <Copy className="h-3 w-3" />}
                     <span>{copiedCode ? 'Copied' : 'Copy Code'}</span>
                   </button>
                   <button
                     type="button"
                     onClick={handleCopyInviteLink}
-                    className="inline-flex min-h-[32px] items-center gap-1 border archival-rule bg-[#110f0d] px-2.5 py-1 text-[10px] text-[#dbc28c] hover:border-[#c6a564] cursor-pointer"
+                    className="inline-flex min-h-[32px] items-center gap-1 border archival-rule bg-[#0a101d] px-2.5 py-1 text-[10px] text-[#fcd37d] hover:border-[#f5b841] cursor-pointer"
                   >
-                    {copiedLink ? <Check className="h-3 w-3 text-[#a7d2be]" /> : <Link2 className="h-3 w-3" />}
+                    {copiedLink ? <Check className="h-3 w-3 text-[#5eead4]" /> : <Link2 className="h-3 w-3" />}
                     <span>{copiedLink ? 'Link Copied' : 'Invite Link'}</span>
                   </button>
                 </div>
@@ -499,7 +499,7 @@ export function CoopRoomModal({
                   onClick={() => void handleManualRefresh()}
                   disabled={refreshing}
                   aria-label="Refresh room state"
-                  className="inline-flex min-h-[36px] items-center gap-1 border archival-rule px-2.5 py-1.5 text-xs text-[#bdb2a0] hover:border-[#c6a564]/60 hover:text-[#f0eae0] cursor-pointer"
+                  className="inline-flex min-h-[36px] items-center gap-1 border archival-rule px-2.5 py-1.5 text-xs text-[#a3b3c9] hover:border-[#f5b841]/60 hover:text-[#f1f5f9] cursor-pointer"
                 >
                   <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
                 </button>
@@ -508,7 +508,7 @@ export function CoopRoomModal({
                     type="button"
                     disabled={busy}
                     onClick={() => setConfirmClose((prev) => !prev)}
-                    className="inline-flex min-h-[36px] items-center gap-1.5 border border-[#8a2835]/60 bg-[#231417] px-3 py-1.5 text-xs text-[#efa2ad] hover:bg-[#33191e] cursor-pointer"
+                    className="inline-flex min-h-[36px] items-center gap-1.5 border border-[#f4516c]/60 bg-[#1a1220] px-3 py-1.5 text-xs text-[#fda4af] hover:bg-[#33191e] cursor-pointer"
                   >
                     <ShieldX className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Close Room</span>
@@ -517,7 +517,7 @@ export function CoopRoomModal({
                 <button
                   type="button"
                   onClick={() => void handleLeave()}
-                  className="inline-flex min-h-[36px] items-center gap-1.5 border archival-rule px-3 py-1.5 text-xs text-[#bdb2a0] hover:text-[#f0eae0] cursor-pointer"
+                  className="inline-flex min-h-[36px] items-center gap-1.5 border archival-rule px-3 py-1.5 text-xs text-[#a3b3c9] hover:text-[#f1f5f9] cursor-pointer"
                 >
                   <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Leave</span>
@@ -526,13 +526,13 @@ export function CoopRoomModal({
             </div>
 
             {confirmClose && room.isHost && !isClosed && (
-              <div className="flex flex-wrap items-center justify-between gap-3 border border-[#8a2835]/70 bg-[#241316] p-3 text-xs text-[#f3d6da]">
+              <div className="flex flex-wrap items-center justify-between gap-3 border border-[#f4516c]/70 bg-[#241316] p-3 text-xs text-[#fecdd3]">
                 <span>Close this room for all investigators? Members can no longer sync or ask witnesses.</span>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setConfirmClose(false)}
-                    className="border archival-rule px-3 py-1 text-[#cfc6b8] hover:text-[#f0eae0] cursor-pointer"
+                    className="border archival-rule px-3 py-1 text-[#a3b3c9] hover:text-[#f1f5f9] cursor-pointer"
                   >
                     Cancel
                   </button>
@@ -540,7 +540,7 @@ export function CoopRoomModal({
                     type="button"
                     disabled={busy}
                     onClick={() => void handleCloseRoom()}
-                    className="bg-[#6e1d27] px-3 py-1 font-medium text-[#f5efe6] hover:bg-[#8a2835] cursor-pointer"
+                    className="bg-[#e63956] px-3 py-1 font-medium text-[#f1f5f9] hover:bg-[#f4516c] cursor-pointer"
                   >
                     Confirm Close
                   </button>
@@ -550,14 +550,14 @@ export function CoopRoomModal({
 
             {/* Post-accusation summary (zero lieLedger leak) */}
             {room.accusationSummary && (
-              <div className="border border-[#c6a564]/50 bg-[#1d1811] px-4 py-3 text-xs">
-                <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#c6a564]">
+              <div className="border border-[#f5b841]/50 bg-[#1d1811] px-4 py-3 text-xs">
+                <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#f5b841]">
                   Authoritative Case Verdict
                 </p>
-                <p className="mt-1 text-[#f0eae0]">
-                  Score: <span className="font-mono text-[#dbc28c]">{room.accusationSummary.totalScore}/{room.accusationSummary.maxPossibleScore}</span> ·{' '}
-                  Lies Exposed: <span className="font-mono text-[#dbc28c]">{room.accusationSummary.liesIdentified}/{room.accusationSummary.totalLies}</span> ·{' '}
-                  Rank: <span className="font-serif italic text-[#ebd7b0]">{room.accusationSummary.rankTitle}</span>
+                <p className="mt-1 text-[#f1f5f9]">
+                  Score: <span className="font-mono text-[#fcd37d]">{room.accusationSummary.totalScore}/{room.accusationSummary.maxPossibleScore}</span> ·{' '}
+                  Lies Exposed: <span className="font-mono text-[#fcd37d]">{room.accusationSummary.liesIdentified}/{room.accusationSummary.totalLies}</span> ·{' '}
+                  Rank: <span className="font-serif italic text-[#fef3c7]">{room.accusationSummary.rankTitle}</span>
                 </p>
               </div>
             )}
@@ -567,26 +567,26 @@ export function CoopRoomModal({
               {room.members.map((m, i) => (
                 <span
                   key={`${m.displayName}-${i}`}
-                  className="inline-flex items-center gap-2 border archival-rule bg-[#191613] px-2.5 py-1"
+                  className="inline-flex items-center gap-2 border archival-rule bg-[#17233a] px-2.5 py-1"
                 >
                   <span
-                    className={`h-2 w-2 rounded-full ${m.connected && !isClosed ? 'bg-[#6fb596]' : 'bg-[#6f6659]'}`}
+                    className={`h-2 w-2 rounded-full ${m.connected && !isClosed ? 'bg-[#6fb596]' : 'bg-[#64748b]'}`}
                     aria-hidden="true"
                   />
-                  <span className="text-[#f0eae0]">{m.displayName}</span>
-                  <span className="font-mono text-[9px] uppercase text-[#8c8273]">
+                  <span className="text-[#f1f5f9]">{m.displayName}</span>
+                  <span className="font-mono text-[9px] uppercase text-[#64748b]">
                     {m.role}{m.isYou ? ' · you' : ''}
                   </span>
                 </span>
               ))}
-              <span className="inline-flex items-center border archival-rule bg-[#12100e] px-2.5 py-1 font-mono text-[10px] text-[#8c8273]">
+              <span className="inline-flex items-center border archival-rule bg-[#0a101d] px-2.5 py-1 font-mono text-[10px] text-[#64748b]">
                 {room.members.length}/4 slots
               </span>
             </div>
 
             {/* Shared flags & rationales */}
             <div className="space-y-2">
-              <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#c6a564]">
+              <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#f5b841]">
                 Shared Suspected Lies ({room.sharedFlags.length}/3)
               </p>
               <div className="flex flex-wrap gap-1.5">
@@ -601,14 +601,14 @@ export function CoopRoomModal({
                       onClick={() => handleToggleSharedFlag(stmtId)}
                       className={`inline-flex items-center gap-1.5 border px-3 py-1.5 font-mono text-xs cursor-pointer disabled:opacity-50 ${
                         active
-                          ? 'border-[#8a2835] bg-[#6e1d27] text-[#f5efe6]'
-                          : 'archival-rule bg-[#181512] text-[#bdb2a0] hover:border-[#c6a564]/60'
+                          ? 'border-[#f4516c] bg-[#e63956] text-[#f1f5f9]'
+                          : 'archival-rule bg-[#181512] text-[#a3b3c9] hover:border-[#f5b841]/60'
                       }`}
                     >
                       <Flag className="h-3 w-3" aria-hidden="true" />
                       <span>{stmtId}</span>
                       {pinnedEvidence && (
-                        <span className="text-[9px] text-[#ebd29a]">· {pinnedEvidence}</span>
+                        <span className="text-[9px] text-[#fcd37d]">· {pinnedEvidence}</span>
                       )}
                     </button>
                   );
@@ -619,7 +619,7 @@ export function CoopRoomModal({
             {/* Shared discoveries */}
             <div className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#c6a564]">
+                <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#f5b841]">
                   Shared Discoveries ({room.sharedDiscoveries.length})
                 </p>
                 {evidence.length > 0 && !isClosed && (
@@ -628,7 +628,7 @@ export function CoopRoomModal({
                       value={shareEvidenceId}
                       onChange={(e) => setShareEvidenceId(e.target.value)}
                       aria-label="Choose exhibit to share"
-                      className="max-w-[190px] border archival-rule bg-[#0e0d0c] px-2 py-1 text-[11px] text-[#e0d6c7]"
+                      className="max-w-[190px] border archival-rule bg-[#060a12] px-2 py-1 text-[11px] text-[#e2e8f0]"
                     >
                       {evidence.map((ev) => (
                         <option key={ev.id} value={ev.id}>
@@ -640,7 +640,7 @@ export function CoopRoomModal({
                       type="button"
                       disabled={busy || !shareEvidenceId}
                       onClick={handleShareExhibit}
-                      className="inline-flex items-center gap-1 border border-[#c6a564]/50 bg-[#1e1812] px-2.5 py-1 text-[10px] uppercase tracking-wider text-[#dbc28c] hover:bg-[#c6a564]/15 disabled:opacity-45 cursor-pointer"
+                      className="inline-flex items-center gap-1 border border-[#f5b841]/50 bg-[#17233a] px-2.5 py-1 text-[10px] uppercase tracking-wider text-[#fcd37d] hover:bg-[#f5b841]/15 disabled:opacity-45 cursor-pointer"
                     >
                       <Share2 className="h-3 w-3" aria-hidden="true" />
                       <span>Share</span>
@@ -649,15 +649,15 @@ export function CoopRoomModal({
                 )}
               </div>
               {room.sharedDiscoveries.length === 0 ? (
-                <p className="border archival-rule bg-[#100e0c] px-3 py-2 text-xs text-[#7a7164]">
+                <p className="border archival-rule bg-[#0a101d] px-3 py-2 text-xs text-[#7a7164]">
                   No exhibits or leads pinned yet. Share an exhibit above to highlight it for your team.
                 </p>
               ) : (
-                <ul className="max-h-28 overflow-y-auto divide-y archival-rule border archival-rule bg-[#100e0c] text-xs">
+                <ul className="max-h-28 overflow-y-auto divide-y archival-rule border archival-rule bg-[#0a101d] text-xs">
                   {room.sharedDiscoveries.map((d) => (
                     <li key={`${d.kind}-${d.id}`} className="flex items-center justify-between gap-2 px-3 py-2">
-                      <span className="truncate text-[#e0d6c7]">{d.label}</span>
-                      <span className="shrink-0 font-mono text-[9px] uppercase text-[#8c8273]">
+                      <span className="truncate text-[#e2e8f0]">{d.label}</span>
+                      <span className="shrink-0 font-mono text-[9px] uppercase text-[#64748b]">
                         {d.sharedBy}
                       </span>
                     </li>
@@ -668,7 +668,7 @@ export function CoopRoomModal({
 
             {/* Shared deduction notes */}
             <div className="space-y-2">
-              <label htmlFor="coop-notes" className="block font-mono text-[10px] uppercase tracking-[0.14em] text-[#c6a564]">
+              <label htmlFor="coop-notes" className="block font-mono text-[10px] uppercase tracking-[0.14em] text-[#f5b841]">
                 Shared Case Notes
               </label>
               <textarea
@@ -679,14 +679,14 @@ export function CoopRoomModal({
                 onChange={(e) => setNotesDraft(e.target.value)}
                 maxLength={1200}
                 placeholder="Share contradictions, timestamps, and deduction theories…"
-                className="w-full border archival-rule bg-[#0e0d0c] p-3 text-xs text-[#f0eae0] placeholder:text-[#6f6659] focus:border-[#c6a564] disabled:opacity-55"
+                className="w-full border archival-rule bg-[#060a12] p-3 text-xs text-[#f1f5f9] placeholder:text-[#64748b] focus:border-[#f5b841] disabled:opacity-55"
               />
               {!isClosed && (
                 <button
                   type="button"
                   disabled={busy}
                   onClick={() => void handleSync({ sharedNotes: notesDraft })}
-                  className="inline-flex min-h-[36px] items-center gap-1.5 border border-[#c6a564]/55 bg-[#1e1812] px-3.5 py-1.5 text-xs text-[#dbc28c] hover:bg-[#c6a564]/15 disabled:opacity-45 cursor-pointer"
+                  className="inline-flex min-h-[36px] items-center gap-1.5 border border-[#f5b841]/55 bg-[#17233a] px-3.5 py-1.5 text-xs text-[#fcd37d] hover:bg-[#f5b841]/15 disabled:opacity-45 cursor-pointer"
                 >
                   {busy && <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />}
                   <span>Sync Notes</span>
@@ -697,7 +697,7 @@ export function CoopRoomModal({
             {/* Collaborative interrogation */}
             {witnesses.length > 0 && (
               <form onSubmit={handleAsk} className="space-y-2 border-t archival-rule pt-4">
-                <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#c6a564]">
+                <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#f5b841]">
                   Collaborative Witness Inquiry
                 </p>
                 <div className="flex flex-col gap-2 sm:flex-row">
@@ -706,7 +706,7 @@ export function CoopRoomModal({
                     disabled={isClosed}
                     onChange={(e) => setSelectedWitnessId(e.target.value)}
                     aria-label="Select witness"
-                    className="min-h-[40px] border archival-rule bg-[#0e0d0c] px-3 py-2 text-xs text-[#f0eae0] disabled:opacity-55"
+                    className="min-h-[40px] border archival-rule bg-[#060a12] px-3 py-2 text-xs text-[#f1f5f9] disabled:opacity-55"
                   >
                     {witnesses.map((w) => (
                       <option key={w.id} value={w.id}>
@@ -720,27 +720,31 @@ export function CoopRoomModal({
                     disabled={isClosed}
                     onChange={(e) => setAskText(e.target.value)}
                     placeholder="Ask together in this room…"
-                    className="min-h-[40px] flex-1 border archival-rule bg-[#0e0d0c] px-3 py-2 text-xs text-[#f0eae0] placeholder:text-[#6f6659] disabled:opacity-55"
+                    className="min-h-[40px] flex-1 border archival-rule bg-[#060a12] px-3 py-2 text-xs text-[#f1f5f9] placeholder:text-[#64748b] disabled:opacity-55"
                   />
                   <button
                     type="submit"
                     disabled={busy || isClosed || askText.trim().length < 3}
-                    className="inline-flex min-h-[40px] items-center justify-center gap-1.5 bg-[#6e1d27] px-4 py-2 text-xs text-[#f5efe6] hover:bg-[#8a2835] disabled:opacity-45 cursor-pointer"
+                    className="inline-flex min-h-[40px] items-center justify-center gap-1.5 bg-[#e63956] px-4 py-2 text-xs text-[#f1f5f9] hover:bg-[#f4516c] disabled:opacity-45 cursor-pointer"
                   >
                     <Send className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Ask</span>
                   </button>
                 </div>
                 {room.recentTranscript.length > 0 && (
-                  <ul className="mt-2 max-h-36 overflow-y-auto space-y-1.5 border archival-rule bg-[#100e0c] p-3 text-xs">
-                    {room.recentTranscript.slice(-8).map((m) => (
-                      <li key={m.id}>
-                        <span className="font-mono text-[#c6a564] mr-1.5">
-                          {m.sender === 'detective' ? 'Team:' : `${m.witnessId}:`}
-                        </span>
-                        <span className="text-[#e0d6c7]">{m.text}</span>
-                      </li>
-                    ))}
+                  <ul className="mt-2 max-h-36 overflow-y-auto space-y-1.5 border archival-rule bg-[#0a101d] p-3 text-xs">
+                    {room.recentTranscript.slice(-8).map((m) => {
+                      const speakerLabel =
+                        m.sender === 'detective'
+                          ? 'Team:'
+                          : `${witnesses.find((w) => w.id === m.witnessId)?.name ?? m.witnessId}:`;
+                      return (
+                        <li key={m.id}>
+                          <span className="font-mono text-[#f5b841] mr-1.5">{speakerLabel}</span>
+                          <span className="text-[#f1f5f9]">{m.text}</span>
+                        </li>
+                      );
+                    })}
                   </ul>
                 )}
               </form>

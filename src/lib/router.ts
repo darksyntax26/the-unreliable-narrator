@@ -21,9 +21,9 @@ export type CaseScreen =
   | 'results';
 
 export type RouteDescriptor =
+  | { screen: 'landing'; isRootEmpty?: boolean }
   | { screen: 'cinematic'; isRootEmpty?: boolean }
   | { screen: 'hq' }
-  | { screen: 'landing' }
   | { screen: 'login' }
   | { screen: 'register' }
   | { screen: 'account' }
@@ -122,7 +122,7 @@ export function formatHash(route: RouteDescriptor): string {
     case 'hq':
       return '#/hq';
     case 'landing':
-      return '#/classic';
+      return '#/';
     case 'login':
       return '#/login';
     case 'register':
@@ -188,7 +188,7 @@ export function parseHash(rawHash: string): ParsedHashResult {
 
   if (cleaned === '' || cleaned === '/') {
     return {
-      route: { screen: 'cinematic', isRootEmpty: true },
+      route: { screen: 'landing', isRootEmpty: true },
       valid: true,
       normalizedHash: '',
     };
@@ -372,7 +372,7 @@ export function resolveGuardedRoute(input: RouteGuardInput): GuardedRouteResolut
   if (route.screen === 'landing') {
     return {
       screen: 'landing',
-      canonicalHash: '#/classic',
+      canonicalHash: route.isRootEmpty ? '#/' : '#/classic',
       redirected: false,
     };
   }

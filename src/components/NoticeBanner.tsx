@@ -11,17 +11,17 @@ export function NoticeBanner({ tone, message, onDismiss }: NoticeBannerProps) {
   return (
     <div
       role={isError ? 'alert' : 'status'}
-      className={`mb-6 flex items-start justify-between gap-4 rounded-sm border px-4 py-3 text-sm ${
+      className={`mb-5 flex items-start justify-between gap-4 rounded-sm border px-4 py-3 text-sm ${
         isError
-          ? 'border-[#8a2835]/60 bg-[#2a1216] text-[#f3d6da]'
-          : 'border-[#c6a564]/35 bg-[#1b1712] text-[#dfd1b5]'
+          ? 'border-[#e63956]/55 bg-[#e63956]/12 text-[#fecdd3]'
+          : 'border-[#f5b841]/40 bg-[#f5b841]/10 text-[#fef3c7]'
       }`}
     >
       <div className="flex items-start gap-3">
         {isError ? (
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#e08b96]" aria-hidden="true" />
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#f4516c]" aria-hidden="true" />
         ) : (
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#c6a564]" aria-hidden="true" />
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#f5b841]" aria-hidden="true" />
         )}
         <p className="leading-relaxed">{message}</p>
       </div>

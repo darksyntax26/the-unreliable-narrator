@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Eye, Flag, Link2, Loader2, Radar, Trash2 } from 'lucide-react';
 import { audioEngine } from '../lib/audio';
+import { gsap, useGSAP, useReducedMotion } from '../lib/motion';
 import type {
   AccusationRationale,
   EvidenceId,
@@ -18,10 +19,10 @@ export type TheoryTag = 'unverified' | 'supported' | 'questionable' | 'contradic
 
 const THEORY_CYCLE: readonly TheoryTag[] = ['unverified', 'supported', 'questionable', 'contradiction'];
 const THEORY_STYLES: Record<TheoryTag, { label: string; color: string; stroke: string }> = {
-  unverified: { label: 'Unverified', color: 'border-[#e8dbc6]/25 text-[#bdb2a0]', stroke: '#8c8273' },
-  supported: { label: 'Supported', color: 'border-[#5d7d6e] bg-[#14201b] text-[#a7d2be]', stroke: '#5d7d6e' },
-  questionable: { label: 'Questionable', color: 'border-[#c6a564] bg-[#211a10] text-[#ebd29a]', stroke: '#c6a564' },
-  contradiction: { label: 'Contradiction', color: 'border-[#8a2835] bg-[#261216] text-[#efa2ad]', stroke: '#b03242' },
+  unverified: { label: 'Unverified', color: 'border-[var(--color-rule-strong)] text-[#a3b3c9]', stroke: '#64748b' },
+  supported: { label: 'Supported', color: 'border-[#f5b841] bg-[#f5b841]/12 text-[#fcd37d]', stroke: '#f5b841' },
+  questionable: { label: 'Questionable', color: 'border-[#fb923c] bg-[#fb923c]/12 text-[#fdba74]', stroke: '#fb923c' },
+  contradiction: { label: 'Contradiction', color: 'border-[#e63956] bg-[#e63956]/15 text-[#f4516c]', stroke: '#e63956' },
 };
 
 interface EvidenceBoardViewProps {
@@ -85,8 +86,10 @@ export function EvidenceBoardView({
   const boardRef = useRef<HTMLDivElement | null>(null);
   const stmtRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const evRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const pathRefs = useRef<Record<string, SVGPathElement | null>>({});
+  const drawnIdsRef = useRef<Set<string>>(new Set());
+  const reduced = useReducedMotion();
 
-  // Neutral spoiler-free check: returns true if case timeline logs both the statement & exhibit together.
   const sharesTimelineEvent = useCallback(
     (stmtId: StatementId, evId: EvidenceId) =>
       timelineEvents.some(
@@ -119,7 +122,7 @@ export function EvidenceBoardView({
         x2: er.left - base.left,
         y2: er.top + er.height / 2 - base.top,
         kind: 'scanner',
-        stroke: '#c6a564',
+        stroke: '#2dd4bf',
       });
     }
 
@@ -131,7 +134,7 @@ export function EvidenceBoardView({
       if (!sEl || !eEl) continue;
       const sr = sEl.getBoundingClientRect();
       const er = eEl.getBoundingClientRect();
-      const tag = theoryTags[stmt.id] ?? (flaggedLieIds.includes(stmt.id) ? 'contradiction' : 'unverified');
+      const tag = theoryTags[stmt.id] ?? (flaggedLieIds.includes(stmt.id) ? 'contradiction' : 'supported');
       next.push({
         id: `pin-${stmt.id}-${evId}`,
         x1: sr.right - base.left,
@@ -155,6 +158,43 @@ export function EvidenceBoardView({
     return () => window.removeEventListener('resize', recomputeLines);
   }, [recomputeLines]);
 
+  // Animate newly added SVG connection threads via stroke-dashoffset
+  useGSAP(
+    () => {
+      if (reduced || lines.length === 0) return;
+      for (const line of lines) {
+        if (drawnIdsRef.current.has(line.id)) continue;
+        const path = pathRefs.current[line.id];
+        if (!path || typeof path.getTotalLength !== 'function') continue;
+        drawnIdsRef.current.add(line.id);
+        try {
+          const len = path.getTotalLength();
+          if (!Number.isFinite(len) || len <= 0) continue;
+          if (line.kind === 'player') {
+            gsap.fromTo(
+              path,
+              { strokeDasharray: len, strokeDashoffset: len },
+              {
+                strokeDashoffset: 0,
+                duration: 0.55,
+                ease: 'power3.out',
+                onComplete: () => {
+                  path.style.strokeDasharray = '';
+                  path.style.strokeDashoffset = '';
+                },
+              },
+            );
+          } else {
+            gsap.fromTo(path, { opacity: 0 }, { opacity: 0.72, duration: 0.45, ease: 'power2.out' });
+          }
+        } catch {
+          // fail open
+        }
+      }
+    },
+    { scope: boardRef, dependencies: [lines, reduced] },
+  );
+
   const handleSelectEvidence = (evId: EvidenceId) => {
     if (!selectedStmtId) {
       onOpenEvidence(evId);
@@ -168,7 +208,7 @@ export function EvidenceBoardView({
   const cycleTheory = (stmtId: StatementId) => {
     audioEngine.playSfx('click');
     setTheoryTags((prev) => {
-      const current = prev[stmtId] ?? (flaggedLieIds.includes(stmtId) ? 'contradiction' : 'unverified');
+      const current = prev[stmtId] ?? (flaggedLieIds.includes(stmtId) ? 'contradiction' : 'supported');
       const next = THEORY_CYCLE[(THEORY_CYCLE.indexOf(current) + 1) % THEORY_CYCLE.length];
       return { ...prev, [stmtId]: next };
     });
@@ -178,22 +218,22 @@ export function EvidenceBoardView({
   const scannedStatementIds = new Set(scannerLinks.map((l) => l.statementId));
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 animate-fade-in">
-      <div className="flex flex-col gap-4 border-b archival-rule pb-5 lg:flex-row lg:items-end lg:justify-between">
+    <div className="mx-auto max-w-7xl px-4 py-7 sm:px-6 lg:px-8 animate-fade-in">
+      <div className="flex flex-col gap-4 border-b border-[var(--color-rule)] pb-5 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 text-xs text-[#c6a564] hover:text-[#dbc28c] cursor-pointer"
+            className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-[#5eead4] hover:text-[#f1f5f9] cursor-pointer"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Back to Investigation Workspace</span>
+            <span>Back to Workspace</span>
           </button>
-          <h1 className="mt-2 font-serif text-3xl sm:text-4xl font-semibold text-[#f0eae0]">
+          <h1 className="mt-1.5 font-serif text-3xl sm:text-4xl font-semibold text-[#f1f5f9]">
             Investigation Board
           </h1>
-          <p className="mt-1 text-sm text-[#bdb2a0]">
-            Pin statements to exhibits, label your own deduction status (Supported / Questionable / Contradiction), and sync straight to Formal Accusation.
+          <p className="mt-1 text-sm text-[#a3b3c9]">
+            Connect statements to physical exhibits. Cyan lines mark Scanner leads, Amber marks supported links, Crimson marks contradictions.
           </p>
         </div>
 
@@ -202,9 +242,9 @@ export function EvidenceBoardView({
             <button
               type="button"
               onClick={onOpenScene}
-              className="inline-flex items-center gap-1.5 border archival-rule bg-[#151311] px-3.5 py-2.5 text-xs text-[#e0d6c7] hover:border-[#c6a564]/60 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-sm border border-[var(--color-rule)] bg-[#10192b] px-3.5 py-2 text-xs text-[#f1f5f9] hover:border-[#2dd4bf]/60 cursor-pointer"
             >
-              <Eye className="h-3.5 w-3.5 text-[#c6a564]" aria-hidden="true" />
+              <Eye className="h-3.5 w-3.5 text-[#2dd4bf]" aria-hidden="true" />
               <span>Crime Scene</span>
             </button>
           )}
@@ -212,9 +252,9 @@ export function EvidenceBoardView({
             <button
               type="button"
               onClick={onOpenArchive}
-              className="inline-flex items-center gap-1.5 border archival-rule bg-[#151311] px-3.5 py-2.5 text-xs text-[#dbc28c] hover:border-[#c6a564]/60 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-sm border border-[var(--color-rule)] bg-[#10192b] px-3.5 py-2 text-xs text-[#fcd37d] hover:border-[#f5b841]/60 cursor-pointer"
             >
-              <Link2 className="h-3.5 w-3.5 text-[#c6a564]" aria-hidden="true" />
+              <Link2 className="h-3.5 w-3.5 text-[#f5b841]" aria-hidden="true" />
               <span>Archive Forge</span>
             </button>
           )}
@@ -225,7 +265,7 @@ export function EvidenceBoardView({
               audioEngine.playSfx('scan');
               onRunScanner();
             }}
-            className="inline-flex items-center gap-2 border border-[#c6a564]/60 bg-[#1e1911] px-4 py-2.5 text-xs font-medium text-[#dbc28c] hover:bg-[#c6a564]/15 disabled:opacity-45 cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-sm border border-[#2dd4bf]/60 bg-[#2dd4bf]/12 px-4 py-2 text-xs font-medium text-[#5eead4] hover:bg-[#2dd4bf]/20 disabled:opacity-45 cursor-pointer"
           >
             {isScanning ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -233,16 +273,14 @@ export function EvidenceBoardView({
               <Radar className="h-3.5 w-3.5" aria-hidden="true" />
             )}
             <span>
-              {scannerUsed
-                ? 'Scanner Active'
-                : `Run Scanner (${scannerCharges} left)`}
+              {scannerUsed ? 'Scanner Active' : `Run Scanner (${scannerCharges} left)`}
             </span>
           </button>
 
           <button
             type="button"
             onClick={onGoToAccusation}
-            className="inline-flex items-center gap-2 bg-[#6e1d27] px-4 py-2.5 text-xs font-medium uppercase tracking-wider text-[#f5efe6] hover:bg-[#8a2835] cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-sm bg-[#e63956] px-4 py-2 text-xs font-semibold uppercase tracking-wider text-[#f1f5f9] hover:bg-[#f4516c] cursor-pointer"
           >
             <span>Accusation</span>
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -251,9 +289,9 @@ export function EvidenceBoardView({
       </div>
 
       {intelligence && (
-        <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border archival-rule bg-[#161310] px-4 py-3 text-xs">
-          <p className="text-[#cfc6b8]">
-            <span className="font-mono text-[#c6a564] mr-2">
+        <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border border-[var(--color-rule)] bg-[#10192b] px-4 py-3 text-xs">
+          <p className="text-[#a3b3c9]">
+            <span className="mr-2 font-mono text-[#5eead4] tabular-nums">
               {intelligence.coveragePercent}% COVERAGE
             </span>
             {intelligence.recommendedNextAction}
@@ -262,7 +300,7 @@ export function EvidenceBoardView({
             <button
               type="button"
               onClick={onOpenArchive}
-              className="shrink-0 font-mono text-[10px] uppercase tracking-wider text-[#a7d2be] underline cursor-pointer"
+              className="shrink-0 font-mono text-[10px] uppercase tracking-wider text-[#fcd37d] underline cursor-pointer"
             >
               {intelligence.readyCombinations.length} clue pair ready
             </button>
@@ -271,17 +309,19 @@ export function EvidenceBoardView({
       )}
 
       {selectedStmtId && (
-        <div className="mt-5 flex items-center justify-between border border-[#c6a564]/50 bg-[#1f1811] px-4 py-3 text-xs text-[#ebd7b0]">
+        <div className="mt-5 flex items-center justify-between border border-[#f5b841]/55 bg-[#f5b841]/12 px-4 py-3 text-xs text-[#fef3c7]">
           <p className="inline-flex items-center gap-2">
-            <Link2 className="h-3.5 w-3.5 text-[#c6a564]" aria-hidden="true" />
+            <Link2 className="h-3.5 w-3.5 text-[#f5b841]" aria-hidden="true" />
             <span>
-              Connecting <span className="font-mono font-semibold text-[#f5efe6]">{selectedStmtId}</span> — click any exhibit on the right to pin the thread.
+              Connecting{' '}
+              <span className="font-mono font-semibold text-[#fcd37d]">{selectedStmtId}</span> —
+              click any exhibit on the right to draw the thread.
             </span>
           </p>
           <button
             type="button"
             onClick={() => setSelectedStmtId(null)}
-            className="text-[#dbc28c] underline cursor-pointer"
+            className="text-[#fcd37d] underline cursor-pointer"
           >
             Cancel
           </button>
@@ -291,9 +331,9 @@ export function EvidenceBoardView({
       {/* Slate Board */}
       <div
         ref={boardRef}
-        className="relative mt-7 border archival-rule bg-[#12100e] p-5 sm:p-7"
+        className="registration-marks relative mt-6 border border-[var(--color-rule-strong)] bg-[#060a12] p-5 sm:p-7"
         style={{
-          backgroundImage: 'radial-gradient(rgba(198,165,100,0.08) 1px, transparent 1px)',
+          backgroundImage: 'radial-gradient(rgba(45,212,191,0.11) 1px, transparent 1px)',
           backgroundSize: '26px 26px',
         }}
       >
@@ -307,21 +347,24 @@ export function EvidenceBoardView({
             return (
               <path
                 key={line.id}
+                ref={(el) => {
+                  pathRefs.current[line.id] = el;
+                }}
                 d={d}
                 fill="none"
                 stroke={line.stroke}
-                strokeWidth={line.kind === 'player' ? 2.2 : 1.5}
+                strokeWidth={line.kind === 'player' ? 2.4 : 1.75}
                 strokeDasharray={line.kind === 'scanner' ? '5 6' : undefined}
-                strokeOpacity={line.kind === 'player' ? 0.92 : 0.65}
+                strokeOpacity={line.kind === 'player' ? 0.94 : 0.72}
               />
             );
           })}
         </svg>
 
         <div className="relative z-10 grid gap-8 md:grid-cols-12 items-start">
-          {/* Left: Statements S1–S6 */}
+          {/* Left: Statements */}
           <div className="md:col-span-6 space-y-3">
-            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#c6a564]">
+            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#f5b841]">
               Narrator Statements (Pin &amp; Rate Theory)
             </p>
             {statements.map((stmt) => {
@@ -330,7 +373,7 @@ export function EvidenceBoardView({
               const isSelected = selectedStmtId === stmt.id;
               const isFlagged = flaggedLieIds.includes(stmt.id);
               const scanHit = scannerUsed && scannedStatementIds.has(stmt.id);
-              const theory = theoryTags[stmt.id] ?? (isFlagged ? 'contradiction' : 'unverified');
+              const theory = theoryTags[stmt.id] ?? (isFlagged ? 'contradiction' : 'supported');
               const overlapsTimeline = linkedEvId ? sharesTimelineEvent(stmt.id, linkedEvId) : false;
               const stmtIntel = intelligence?.statementLinks.find((l) => l.statementId === stmt.id);
               const noPublicOverlap =
@@ -347,24 +390,24 @@ export function EvidenceBoardView({
                   }}
                   className={`border p-4 transition-colors ${
                     isSelected
-                      ? 'border-[#c6a564] bg-[#241c13]'
+                      ? 'border-[#f5b841] bg-[#17233a]'
                       : isFlagged
-                        ? 'border-[#8a2835]/70 bg-[#211316]'
+                        ? 'border-[#e63956]/75 bg-[#1a1220]'
                         : scanHit
-                          ? 'border-[#c6a564]/45 bg-[#1b1712]'
-                          : 'archival-rule bg-[#171412]'
+                          ? 'border-[#2dd4bf]/55 bg-[#10192b]'
+                          : 'border-[var(--color-rule)] bg-[#10192b]'
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-mono text-xs text-[#c6a564]">{stmt.id}</span>
+                    <span className="font-mono text-xs text-[#f5b841]">{stmt.id}</span>
                     <div className="flex items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() => onToggleFlag(stmt.id)}
-                        className={`inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-medium cursor-pointer ${
+                        className={`inline-flex items-center gap-1 rounded-sm px-2 py-0.5 text-[10px] font-medium cursor-pointer ${
                           isFlagged
-                            ? 'bg-[#6e1d27] text-[#f5efe6]'
-                            : 'border archival-rule text-[#bdb2a0] hover:text-[#dbc28c]'
+                            ? 'bg-[#e63956] text-[#f1f5f9]'
+                            : 'border border-[var(--color-rule)] text-[#a3b3c9] hover:text-[#f4516c]'
                         }`}
                       >
                         <Flag className="h-2.5 w-2.5" aria-hidden="true" />
@@ -373,28 +416,29 @@ export function EvidenceBoardView({
                       <button
                         type="button"
                         onClick={() => setSelectedStmtId(isSelected ? null : stmt.id)}
-                        className="inline-flex items-center gap-1 border border-[#c6a564]/45 bg-[#141210] px-2 py-0.5 text-[10px] text-[#dbc28c] hover:bg-[#c6a564]/15 cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded-sm border border-[#2dd4bf]/50 bg-[#0a101d] px-2 py-0.5 text-[10px] text-[#5eead4] hover:bg-[#2dd4bf]/15 cursor-pointer"
                       >
                         <Link2 className="h-2.5 w-2.5" aria-hidden="true" />
                         <span>{isSelected ? 'Picking…' : 'Pin'}</span>
                       </button>
                     </div>
                   </div>
-                  <p className="mt-2 text-xs leading-relaxed text-[#f0eae0]">{stmt.text}</p>
+                  <p className="mt-2 text-xs leading-relaxed text-[#f1f5f9]">{stmt.text}</p>
 
                   {linkedEv && (
-                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t archival-rule pt-2 text-[11px]">
+                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-rule)] pt-2 text-[11px]">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-[#f0eae0]">
-                          <span className="font-mono text-[#c6a564]">{linkedEv.catalogCode}</span> · {linkedEv.name}
+                        <span className="text-[#f1f5f9]">
+                          <span className="font-mono text-[#fcd37d]">{linkedEv.catalogCode}</span> ·{' '}
+                          {linkedEv.name}
                         </span>
                         {overlapsTimeline && (
-                          <span className="border archival-rule bg-[#12100e] px-1.5 py-0.5 font-mono text-[9px] uppercase text-[#a89d8c]">
+                          <span className="border border-[#2dd4bf]/40 bg-[#2dd4bf]/10 px-1.5 py-0.5 font-mono text-[9px] uppercase text-[#5eead4]">
                             Shared event
                           </span>
                         )}
                         {noPublicOverlap && (
-                          <span className="border border-[#c6a564]/45 bg-[#211a10] px-1.5 py-0.5 font-mono text-[9px] uppercase text-[#ebd29a]">
+                          <span className="border border-[#f5b841]/45 bg-[#f5b841]/10 px-1.5 py-0.5 font-mono text-[9px] uppercase text-[#fcd37d]">
                             Check link
                           </span>
                         )}
@@ -404,7 +448,7 @@ export function EvidenceBoardView({
                           type="button"
                           onClick={() => cycleTheory(stmt.id)}
                           title="Click to cycle your personal assessment"
-                          className={`border px-2 py-0.5 font-mono text-[10px] cursor-pointer ${THEORY_STYLES[theory].color}`}
+                          className={`rounded-sm border px-2 py-0.5 font-mono text-[10px] cursor-pointer ${THEORY_STYLES[theory].color}`}
                         >
                           {THEORY_STYLES[theory].label}
                         </button>
@@ -412,7 +456,7 @@ export function EvidenceBoardView({
                           type="button"
                           aria-label={`Remove link from ${stmt.id}`}
                           onClick={() => onLinkStatementToEvidence(stmt.id, '')}
-                          className="text-[#8c8273] hover:text-[#f0eae0] cursor-pointer"
+                          className="text-[#64748b] hover:text-[#f4516c] cursor-pointer"
                         >
                           <Trash2 className="h-3 w-3" />
                         </button>
@@ -424,9 +468,9 @@ export function EvidenceBoardView({
             })}
           </div>
 
-          {/* Right: Exhibits & Related Witnesses */}
+          {/* Right: Exhibits */}
           <div className="md:col-span-5 md:col-start-8 space-y-3">
-            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#c6a564]">
+            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#2dd4bf]">
               Case Exhibits ({selectedStmtId ? 'Click to Pin' : 'Click to Inspect'})
             </p>
             {evidence.map((ev) => {
@@ -443,37 +487,37 @@ export function EvidenceBoardView({
                   }}
                   className={`border transition-colors ${
                     selectedStmtId
-                      ? 'border-[#c6a564]/65 bg-[#1e1812]'
+                      ? 'border-[#f5b841]/70 bg-[#17233a]'
                       : scanHit
-                        ? 'border-[#c6a564]/50 bg-[#1c1712]'
-                        : 'archival-rule bg-[#171412]'
+                        ? 'border-[#2dd4bf]/60 bg-[#10192b]'
+                        : 'border-[var(--color-rule)] bg-[#10192b]'
                   }`}
                 >
                   <button
                     type="button"
                     onClick={() => handleSelectEvidence(ev.id)}
-                    className="w-full p-4 text-left hover:bg-[#221c16] cursor-pointer"
+                    className="w-full p-4 text-left hover:bg-[#1f2f4c] cursor-pointer"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-[11px] text-[#c6a564]">{ev.catalogCode}</span>
+                      <span className="font-mono text-[11px] text-[#f5b841]">{ev.catalogCode}</span>
                       {scanHit && (
-                        <span className="font-mono text-[10px] uppercase text-[#dbc28c]">
+                        <span className="font-mono text-[10px] uppercase text-[#5eead4]">
                           Scanner Lead
                         </span>
                       )}
                     </div>
-                    <p className="mt-1 text-sm font-medium text-[#f0eae0]">{ev.name}</p>
-                    <p className="mt-1 text-xs leading-relaxed text-[#bdb2a0]">{ev.summary}</p>
+                    <p className="mt-1 text-sm font-medium text-[#f1f5f9]">{ev.name}</p>
+                    <p className="mt-1 text-xs leading-relaxed text-[#a3b3c9]">{ev.summary}</p>
                   </button>
                   {linkedWitnesses.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-2 border-t archival-rule px-4 py-2 text-[10px]">
-                      <span className="text-[#8c8273]">Witnesses:</span>
+                    <div className="flex flex-wrap items-center gap-2 border-t border-[var(--color-rule)] px-4 py-2 text-[10px]">
+                      <span className="text-[#64748b]">Witnesses:</span>
                       {linkedWitnesses.map((w) => (
                         <button
                           key={w.id}
                           type="button"
                           onClick={() => onOpenWitness(w.id)}
-                          className="text-[#dbc28c] underline decoration-[#c6a564]/40 underline-offset-2 hover:text-[#f5efe6] cursor-pointer"
+                          className="text-[#5eead4] underline decoration-[#2dd4bf]/40 underline-offset-2 hover:text-[#f1f5f9] cursor-pointer"
                         >
                           {w.name.split(' ')[0]}
                         </button>
@@ -487,21 +531,24 @@ export function EvidenceBoardView({
         </div>
       </div>
 
-      {/* Scanner clues list when active */}
+      {/* Scanner clues list */}
       {scannerUsed && scannerLinks.length > 0 && (
-        <section className="mt-7 border border-[#c6a564]/40 bg-[#1a1611] p-5">
-          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#c6a564]">
+        <section className="mt-7 border border-[#2dd4bf]/45 bg-[#10192b] p-5">
+          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#2dd4bf]">
             Evidence Scanner Cross-Reference Leads
           </p>
           <ul className="mt-3 grid gap-3 sm:grid-cols-2">
             {scannerLinks.map((link) => {
               const ev = evidence.find((e) => e.id === link.evidenceId);
               return (
-                <li key={`${link.statementId}-${link.evidenceId}`} className="border archival-rule bg-[#12100e] p-3.5 text-xs">
-                  <p className="font-mono text-[#dbc28c]">
+                <li
+                  key={`${link.statementId}-${link.evidenceId}`}
+                  className="border border-[var(--color-rule)] bg-[#0a101d] p-3.5 text-xs"
+                >
+                  <p className="font-mono text-[#5eead4]">
                     {link.statementId} ↔ {ev?.catalogCode ?? link.evidenceId}
                   </p>
-                  <p className="mt-1 leading-relaxed text-[#cfc6b8]">{link.clue}</p>
+                  <p className="mt-1 leading-relaxed text-[#a3b3c9]">{link.clue}</p>
                 </li>
               );
             })}

@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Film, Mic, MicOff, Settings, Sparkles, Volume2, VolumeX, X } from 'lucide-react';
 import { audioEngine, type AudioSettings } from '../lib/audio';
+import { gsap, MOTION_DURATION, MOTION_EASE, useGSAP, useReducedMotion } from '../lib/motion';
+import { SquashToggle, VelocityVolumeSlider } from './ui';
 
 interface SettingsModalProps {
   voiceOverEnabled: boolean;
@@ -21,11 +23,30 @@ export function SettingsModal({
   onClose,
 }: SettingsModalProps) {
   const [audio, setAudio] = useState<AudioSettings>(() => audioEngine.getSettings());
-  const [voiceSquashKey, setVoiceSquashKey] = useState(0);
-  const [motionSquashKey, setMotionSquashKey] = useState(0);
-  const [sliderVelocity, setSliderVelocity] = useState(0);
-  const lastVolRef = useRef<{ val: number; at: number }>({ val: audio.volume, at: Date.now() });
-  const decayTimerRef = useRef<number | null>(null);
+  const overlayRef = useRef<HTMLDivElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const reduced = useReducedMotion(reducedMotionOverride);
+
+  useGSAP(
+    () => {
+      if (reduced || !panelRef.current || !overlayRef.current) return;
+      try {
+        gsap.fromTo(
+          overlayRef.current,
+          { opacity: 0 },
+          { opacity: 1, duration: MOTION_DURATION.micro, ease: MOTION_EASE.micro },
+        );
+        gsap.fromTo(
+          panelRef.current,
+          { opacity: 0, y: 12, scale: 0.97 },
+          { opacity: 1, y: 0, scale: 1, duration: MOTION_DURATION.panel, ease: MOTION_EASE.panel },
+        );
+      } catch {
+        // fail open
+      }
+    },
+    { scope: overlayRef },
+  );
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -42,14 +63,6 @@ export function SettingsModal({
   };
 
   const handleVolume = (value: number) => {
-    const now = Date.now();
-    const dt = Math.max(16, now - lastVolRef.current.at);
-    const dv = Math.abs(value - lastVolRef.current.val);
-    lastVolRef.current = { val: value, at: now };
-    setSliderVelocity(Math.min(1, (dv / dt) * 65));
-    if (decayTimerRef.current) window.clearTimeout(decayTimerRef.current);
-    decayTimerRef.current = window.setTimeout(() => setSliderVelocity(0), 220);
-
     audioEngine.unlockAndStartAmbience();
     const updated = audioEngine.setVolume(value);
     setAudio(updated);
@@ -60,40 +73,59 @@ export function SettingsModal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[95] flex items-center justify-center bg-[#080706]/86 p-4 backdrop-blur-sm animate-fade-in"
+      ref={overlayRef}
+      onClick={(e) => {
+        if (e.target === overlayRef.current) onClose();
+      }}
+      className="fixed inset-0 z-[95] flex items-center justify-center bg-[#060a12]/88 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="settings-modal-title"
     >
-      <div className="w-full max-w-md border archival-rule bg-[#141210] p-6 shadow-2xl">
-        <div className="flex items-center justify-between border-b archival-rule pb-4">
-          <div className="flex items-center gap-2">
-            <Settings className="h-4 w-4 text-[#c6a564]" aria-hidden="true" />
-            <h2 id="settings-modal-title" className="font-serif text-2xl font-semibold text-[#f0eae0]">
-              Settings &amp; Accessibility
-            </h2>
+      <div
+        ref={panelRef}
+        className="registration-marks w-full max-w-md border border-[var(--color-rule-strong)] bg-[#10192b] p-6 shadow-2xl"
+      >
+        <div className="flex items-center justify-between border-b border-[var(--color-rule)] pb-4">
+          <div className="flex items-center gap-2.5">
+            <Settings className="h-4 w-4 text-[#2dd4bf]" aria-hidden="true" />
+            <div>
+              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#64748b]">
+                Desk Controls
+              </p>
+              <h2
+                id="settings-modal-title"
+                className="font-serif text-2xl font-semibold text-[#f1f5f9] leading-tight"
+              >
+                Settings &amp; Accessibility
+              </h2>
+            </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close settings"
-            className="p-1.5 text-[#bdb2a0] hover:text-[#f0eae0] cursor-pointer"
+            className="rounded-sm p-1.5 text-[#a3b3c9] hover:bg-[#1f2f4c] hover:text-[#f1f5f9] cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         <div className="mt-5 space-y-5 text-sm">
-          {/* Audio Volume & Mute */}
-          <div className="space-y-2.5">
+          {/* Audio Volume & Mute with Velocity-Tilt Slider */}
+          <div className="space-y-1">
             <div className="flex items-center justify-between">
-              <span className="text-xs uppercase tracking-[0.14em] text-[#c6a564] font-mono">
+              <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#f5b841]">
                 Ambience &amp; Soundscapes
               </span>
               <button
                 type="button"
                 onClick={handleMuteToggle}
-                className="inline-flex items-center gap-1.5 border archival-rule bg-[#1a1714] px-2.5 py-1 text-xs text-[#dbc28c] hover:border-[#c6a564]/65 cursor-pointer"
+                className={`inline-flex items-center gap-1.5 rounded-sm border px-2.5 py-1 text-xs cursor-pointer ${
+                  audio.muted || audio.volume === 0
+                    ? 'border-[#e63956]/55 bg-[#e63956]/10 text-[#f4516c]'
+                    : 'border-[var(--color-rule)] bg-[#17233a] text-[#5eead4] hover:border-[#2dd4bf]/60'
+                }`}
               >
                 {audio.muted || audio.volume === 0 ? (
                   <>
@@ -103,106 +135,71 @@ export function SettingsModal({
                 ) : (
                   <>
                     <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{Math.round(audio.volume * 100)}%</span>
+                    <span className="font-mono tabular-nums">{Math.round(audio.volume * 100)}%</span>
                   </>
                 )}
               </button>
             </div>
-            <input
-              type="range"
-              aria-label="Master audio volume"
-              min={0}
-              max={1}
-              step={0.05}
-              value={audio.muted ? 0 : audio.volume}
-              onChange={(e) => handleVolume(Number(e.target.value))}
-              className="w-full accent-[#c6a564] cursor-pointer"
+            <VelocityVolumeSlider
+              id="settings-volume-slider"
+              ariaLabel="Master audio volume"
+              value={audio.volume}
+              muted={audio.muted}
+              accent="amber"
+              alwaysShowBubble
+              onChange={handleVolume}
             />
-            <div className="h-[3px] w-full overflow-hidden bg-[#241f1a]" aria-hidden="true">
-              <div
-                className="h-full bg-[#c6a564] transition-all duration-150"
-                style={{
-                  width: `${Math.round((audio.muted ? 0 : audio.volume) * 100)}%`,
-                  opacity: 0.45 + sliderVelocity * 0.55,
-                  transform: `scaleY(${1 + sliderVelocity * 1.4})`,
-                }}
-              />
-            </div>
           </div>
 
-          {/* Voice-Over Toggle */}
-          <div className="flex items-center justify-between gap-4 border-t archival-rule pt-4">
+          {/* Voice-Over Squash Toggle */}
+          <div className="flex items-center justify-between gap-4 border-t border-[var(--color-rule)] pt-4">
             <div>
-              <p className="inline-flex items-center gap-1.5 font-medium text-[#f0eae0]">
+              <p className="inline-flex items-center gap-1.5 font-medium text-[#f1f5f9]">
                 {voiceOverEnabled ? (
-                  <Mic className="h-3.5 w-3.5 text-[#c6a564]" aria-hidden="true" />
+                  <Mic className="h-3.5 w-3.5 text-[#2dd4bf]" aria-hidden="true" />
                 ) : (
-                  <MicOff className="h-3.5 w-3.5 text-[#8c8273]" aria-hidden="true" />
+                  <MicOff className="h-3.5 w-3.5 text-[#64748b]" aria-hidden="true" />
                 )}
                 <span>Narrator Voice-Over</span>
               </p>
-              <p className="mt-0.5 text-xs text-[#8c8273]">
+              <p className="mt-0.5 text-xs text-[#a3b3c9]">
                 Browser speech synthesis during openings (after sound is enabled).
               </p>
             </div>
-            <button
-              key={`voice-${voiceSquashKey}`}
-              type="button"
-              role="switch"
-              aria-label="Narrator Voice-Over"
-              aria-checked={voiceOverEnabled}
-              onClick={() => {
-                setVoiceSquashKey((k) => k + 1);
-                if (voiceOverEnabled) audioEngine.stopNarration();
-                onToggleVoiceOver(!voiceOverEnabled);
+            <SquashToggle
+              id="settings-voice-toggle"
+              ariaLabel="Narrator Voice-Over"
+              checked={voiceOverEnabled}
+              accent="cyan"
+              onChange={(next) => {
+                if (!next) audioEngine.stopNarration();
+                onToggleVoiceOver(next);
               }}
-              className={`border px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider cursor-pointer ${
-                voiceSquashKey > 0 && !reducedMotionOverride ? 'animate-toggle-squash ' : ''
-              }${
-                voiceOverEnabled
-                  ? 'border-[#c6a564] bg-[#241b12] text-[#dbc28c]'
-                  : 'archival-rule bg-[#191613] text-[#8c8273]'
-              }`}
-            >
-              {voiceOverEnabled ? 'On' : 'Off'}
-            </button>
+            />
           </div>
 
-          {/* Reduced Motion Toggle */}
-          <div className="flex items-center justify-between gap-4 border-t archival-rule pt-4">
+          {/* Reduced Motion Squash Toggle */}
+          <div className="flex items-center justify-between gap-4 border-t border-[var(--color-rule)] pt-4">
             <div>
-              <p className="inline-flex items-center gap-1.5 font-medium text-[#f0eae0]">
-                <Sparkles className="h-3.5 w-3.5 text-[#c6a564]" aria-hidden="true" />
+              <p className="inline-flex items-center gap-1.5 font-medium text-[#f1f5f9]">
+                <Sparkles className="h-3.5 w-3.5 text-[#f5b841]" aria-hidden="true" />
                 <span>Reduced Motion</span>
               </p>
-              <p className="mt-0.5 text-xs text-[#8c8273]">
-                Disable cinematic camera pans and jump straight to still frames.
+              <p className="mt-0.5 text-xs text-[#a3b3c9]">
+                Disable rain, parallax, pinning, squash, and typing delays.
               </p>
             </div>
-            <button
-              key={`motion-${motionSquashKey}`}
-              type="button"
-              role="switch"
-              aria-label="Reduced Motion"
-              aria-checked={reducedMotionOverride}
-              onClick={() => {
-                setMotionSquashKey((k) => k + 1);
-                onToggleReducedMotion(!reducedMotionOverride);
-              }}
-              className={`border px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider cursor-pointer ${
-                motionSquashKey > 0 ? 'animate-toggle-squash ' : ''
-              }${
-                reducedMotionOverride
-                  ? 'border-[#c6a564] bg-[#241b12] text-[#dbc28c]'
-                  : 'archival-rule bg-[#191613] text-[#8c8273]'
-              }`}
-            >
-              {reducedMotionOverride ? 'On' : 'Off'}
-            </button>
+            <SquashToggle
+              id="settings-motion-toggle"
+              ariaLabel="Reduced Motion"
+              checked={reducedMotionOverride}
+              accent="amber"
+              onChange={onToggleReducedMotion}
+            />
           </div>
 
           {/* Replay Main Opening */}
-          <div className="border-t archival-rule pt-4">
+          <div className="border-t border-[var(--color-rule)] pt-4">
             <button
               type="button"
               onClick={() => {
@@ -210,7 +207,7 @@ export function SettingsModal({
                 onClose();
                 onReplayMainIntro();
               }}
-              className="flex w-full items-center justify-center gap-2 border border-[#c6a564]/55 bg-[#1e1812] px-4 py-2.5 text-xs font-medium uppercase tracking-[0.1em] text-[#dbc28c] hover:bg-[#c6a564]/15 cursor-pointer"
+              className="flex w-full items-center justify-center gap-2 rounded-sm border border-[#f5b841]/45 bg-[#17233a] px-4 py-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#fcd37d] hover:bg-[#1f2f4c] hover:border-[#f5b841]/75 cursor-pointer"
             >
               <Film className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Replay Main Opening Sequence</span>

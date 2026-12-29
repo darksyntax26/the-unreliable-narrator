@@ -27,6 +27,7 @@ import {
 import type { AuthStatus } from '../types/game';
 import { NoticeBanner } from './NoticeBanner';
 import { SafeImage } from './SafeImage';
+import { SlidingPillNav } from './ui';
 
 export interface AuthPageProps {
   mode: 'login' | 'register';
@@ -297,14 +298,14 @@ export function AuthPage({
             audioEngine.playSfx('click');
             onContinueAsGuest();
           }}
-          className="inline-flex min-h-[44px] items-center gap-2 text-xs font-mono uppercase tracking-[0.16em] text-[#bdb2a0] hover:text-[#dbc28c] cursor-pointer"
+          className="inline-flex min-h-[44px] items-center gap-2 text-xs font-mono uppercase tracking-[0.16em] text-[#a3b3c9] hover:text-[#fcd37d] cursor-pointer"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Return to Headquarters</span>
         </button>
       </div>
 
-      <section className="grid overflow-hidden border archival-rule bg-[#12100e] shadow-2xl lg:grid-cols-12">
+      <section className="grid overflow-hidden border archival-rule bg-[#0a101d] shadow-2xl lg:grid-cols-12">
         {/* Atmospheric editorial panel */}
         <div className="relative flex min-h-[220px] flex-col justify-between overflow-hidden border-b archival-rule p-7 sm:p-9 lg:col-span-5 lg:min-h-[600px] lg:border-b-0 lg:border-r">
           <div className="absolute inset-0">
@@ -314,18 +315,18 @@ export function AuthPage({
               fallbackLabel="Archival Division"
               className="h-full w-full object-cover object-center opacity-40"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0b0a09] via-[#0d0c0b]/78 to-[#0e0d0c]/60" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#060a12] via-[#0d0c0b]/78 to-[#060a12]/60" />
             <div className="film-grain pointer-events-none absolute inset-0 opacity-[0.06]" />
           </div>
 
           <div className="relative z-10">
-            <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#c6a564]">
+            <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#f5b841]">
               Archival Division · Investigator Credentials
             </p>
-            <h1 className="mt-3 font-serif text-4xl font-semibold tracking-tight text-[#f5efe6] sm:text-[2.65rem] sm:leading-[1.05]">
+            <h1 className="mt-3 font-serif text-4xl font-semibold tracking-tight text-[#f1f5f9] sm:text-[2.65rem] sm:leading-[1.05]">
               {isRegister ? 'Open Your Dossier' : 'Access the Archive'}
             </h1>
-            <p className="mt-3 max-w-sm text-sm leading-relaxed text-[#cfc6b8]">
+            <p className="mt-3 max-w-sm text-sm leading-relaxed text-[#a3b3c9]">
               {isRegister
                 ? 'Create an investigator account to preserve campaign unlocks, career XP, forensic tools, and solved case records.'
                 : 'Sign in to restore your verified dossier, case progress, and active investigation across sessions.'}
@@ -336,54 +337,38 @@ export function AuthPage({
             <blockquote className="font-serif text-lg italic leading-snug text-[#e6dccb]">
               “Every record remembers what the witness tried to forget.”
             </blockquote>
-            <div className="mt-4 flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.16em] text-[#a99e8d]">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#c6a564]" aria-hidden="true" />
+            <div className="mt-4 flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.16em] text-[#94a3b8]">
+              <ShieldCheck className="h-3.5 w-3.5 text-[#f5b841]" aria-hidden="true" />
               <span>HttpOnly Session Cookies · Server-Verified Identity</span>
             </div>
           </div>
         </div>
 
         {/* Form card */}
-        <div className="bg-[#151311] p-6 sm:p-9 lg:col-span-7 lg:p-11">
-          {/* Tabs */}
-          <div
-            role="tablist"
-            aria-label="Authentication mode"
-            className="grid grid-cols-2 border archival-rule bg-[#0e0d0c] p-1"
-          >
-            <button
-              type="button"
-              role="tab"
-              id="auth-tab-login"
-              aria-selected={!isRegister}
-              aria-controls="auth-panel"
-              onClick={() => handleTabSwitch('login')}
-              className={`min-h-[44px] min-w-0 inline-flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-3 whitespace-nowrap text-[11px] sm:text-xs font-mono uppercase tracking-[0.08em] sm:tracking-[0.16em] cursor-pointer ${
-                !isRegister
-                  ? 'bg-[#221e1a] text-[#dbc28c] border border-[#c6a564]/45'
-                  : 'text-[#9d9281] hover:text-[#f0eae0] border border-transparent'
-              }`}
-            >
-              <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>Sign In</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              id="auth-tab-register"
-              aria-selected={isRegister}
-              aria-controls="auth-panel"
-              onClick={() => handleTabSwitch('register')}
-              className={`min-h-[44px] min-w-0 inline-flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-3 whitespace-nowrap text-[11px] sm:text-xs font-mono uppercase tracking-[0.08em] sm:tracking-[0.16em] cursor-pointer ${
-                isRegister
-                  ? 'bg-[#221e1a] text-[#dbc28c] border border-[#c6a564]/45'
-                  : 'text-[#9d9281] hover:text-[#f0eae0] border border-transparent'
-              }`}
-            >
-              <UserPlus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>Create Account</span>
-            </button>
-          </div>
+        <div className="bg-[#10192b] p-6 sm:p-9 lg:col-span-7 lg:p-11">
+          {/* Liquid-mercury sliding pill tabs */}
+          <SlidingPillNav
+            items={[
+              {
+                id: 'login',
+                label: 'Sign In',
+                buttonId: 'auth-tab-login',
+                icon: <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />,
+              },
+              {
+                id: 'register',
+                label: 'Create Account',
+                buttonId: 'auth-tab-register',
+                icon: <UserPlus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />,
+              },
+            ]}
+            activeId={isRegister ? 'register' : 'login'}
+            onSelect={(next) => handleTabSwitch(next)}
+            ariaLabel="Authentication mode"
+            size="md"
+            tone="amber"
+            fullWidth
+          />
 
           <div
             id="auth-panel"
@@ -412,7 +397,7 @@ export function AuthPage({
                   <div>
                     <label
                       htmlFor="auth-display-name"
-                      className="block font-mono text-[11px] uppercase tracking-[0.15em] text-[#c6a564]"
+                      className="block font-mono text-[11px] uppercase tracking-[0.15em] text-[#f5b841]"
                     >
                       Display Name
                     </label>
@@ -434,13 +419,13 @@ export function AuthPage({
                         fieldErrors.displayName ? 'auth-display-name-error' : undefined
                       }
                       placeholder="Inspector Maya Rao"
-                      className="mt-1.5 min-h-[44px] w-full border archival-rule bg-[#0e0d0c] px-3.5 text-sm text-[#f0eae0] placeholder:text-[#6f6659] focus:border-[#c6a564]/75 focus:outline-none"
+                      className="mt-1.5 min-h-[44px] w-full border archival-rule bg-[#060a12] px-3.5 text-sm text-[#f1f5f9] placeholder:text-[#64748b] focus:border-[#f5b841]/75 focus:outline-none"
                     />
                     {fieldErrors.displayName && (
                       <p
                         id="auth-display-name-error"
                         role="alert"
-                        className="mt-1 text-xs text-[#e69ca6]"
+                        className="mt-1 text-xs text-[#fda4af]"
                       >
                         {fieldErrors.displayName}
                       </p>
@@ -450,13 +435,13 @@ export function AuthPage({
                   <div>
                     <label
                       htmlFor="auth-username"
-                      className="block font-mono text-[11px] uppercase tracking-[0.15em] text-[#c6a564]"
+                      className="block font-mono text-[11px] uppercase tracking-[0.15em] text-[#f5b841]"
                     >
-                      Username <span className="text-[#8c8273]">(Optional)</span>
+                      Username <span className="text-[#64748b]">(Optional)</span>
                     </label>
                     <div className="relative mt-1.5">
                       <span
-                        className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-mono text-xs text-[#8c8273]"
+                        className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-mono text-xs text-[#64748b]"
                         aria-hidden="true"
                       >
                         @
@@ -479,19 +464,19 @@ export function AuthPage({
                           fieldErrors.username ? 'auth-username-error' : 'auth-username-hint'
                         }
                         placeholder="noir_sleuth"
-                        className="min-h-[44px] w-full border archival-rule bg-[#0e0d0c] pl-7 pr-3.5 text-sm text-[#f0eae0] placeholder:text-[#6f6659] focus:border-[#c6a564]/75 focus:outline-none"
+                        className="min-h-[44px] w-full border archival-rule bg-[#060a12] pl-7 pr-3.5 text-sm text-[#f1f5f9] placeholder:text-[#64748b] focus:border-[#f5b841]/75 focus:outline-none"
                       />
                     </div>
                     {fieldErrors.username ? (
                       <p
                         id="auth-username-error"
                         role="alert"
-                        className="mt-1 text-xs text-[#e69ca6]"
+                        className="mt-1 text-xs text-[#fda4af]"
                       >
                         {fieldErrors.username}
                       </p>
                     ) : (
-                      <p id="auth-username-hint" className="mt-1 text-[11px] text-[#8c8273]">
+                      <p id="auth-username-hint" className="mt-1 text-[11px] text-[#64748b]">
                         3–24 lowercase letters, numbers, or underscores.
                       </p>
                     )}
@@ -502,7 +487,7 @@ export function AuthPage({
               <div>
                 <label
                   htmlFor="auth-email"
-                  className="block font-mono text-[11px] uppercase tracking-[0.15em] text-[#c6a564]"
+                  className="block font-mono text-[11px] uppercase tracking-[0.15em] text-[#f5b841]"
                 >
                   Email Address
                 </label>
@@ -523,10 +508,10 @@ export function AuthPage({
                   aria-invalid={Boolean(fieldErrors.email)}
                   aria-describedby={fieldErrors.email ? 'auth-email-error' : undefined}
                   placeholder="investigator@example.com"
-                  className="mt-1.5 min-h-[44px] w-full border archival-rule bg-[#0e0d0c] px-3.5 text-sm text-[#f0eae0] placeholder:text-[#6f6659] focus:border-[#c6a564]/75 focus:outline-none"
+                  className="mt-1.5 min-h-[44px] w-full border archival-rule bg-[#060a12] px-3.5 text-sm text-[#f1f5f9] placeholder:text-[#64748b] focus:border-[#f5b841]/75 focus:outline-none"
                 />
                 {fieldErrors.email && (
-                  <p id="auth-email-error" role="alert" className="mt-1 text-xs text-[#e69ca6]">
+                  <p id="auth-email-error" role="alert" className="mt-1 text-xs text-[#fda4af]">
                     {fieldErrors.email}
                   </p>
                 )}
@@ -535,7 +520,7 @@ export function AuthPage({
               <div>
                 <label
                   htmlFor="auth-password"
-                  className="block font-mono text-[11px] uppercase tracking-[0.15em] text-[#c6a564]"
+                  className="block font-mono text-[11px] uppercase tracking-[0.15em] text-[#f5b841]"
                 >
                   Password
                 </label>
@@ -562,14 +547,14 @@ export function AuthPage({
                           : undefined
                     }
                     placeholder={isRegister ? 'Minimum 8 characters' : 'Enter your password'}
-                    className="min-h-[44px] w-full border archival-rule bg-[#0e0d0c] pl-3.5 pr-12 text-sm text-[#f0eae0] placeholder:text-[#6f6659] focus:border-[#c6a564]/75 focus:outline-none"
+                    className="min-h-[44px] w-full border archival-rule bg-[#060a12] pl-3.5 pr-12 text-sm text-[#f1f5f9] placeholder:text-[#64748b] focus:border-[#f5b841]/75 focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                     aria-pressed={showPassword}
-                    className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center text-[#9d9281] hover:text-[#dbc28c] cursor-pointer"
+                    className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center text-[#94a3b8] hover:text-[#fcd37d] cursor-pointer"
                   >
                     {showPassword ? (
                       <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -579,12 +564,12 @@ export function AuthPage({
                   </button>
                 </div>
                 {fieldErrors.password ? (
-                  <p id="auth-password-error" role="alert" className="mt-1 text-xs text-[#e69ca6]">
+                  <p id="auth-password-error" role="alert" className="mt-1 text-xs text-[#fda4af]">
                     {fieldErrors.password}
                   </p>
                 ) : (
                   isRegister && (
-                    <p id="auth-password-hint" className="mt-1 text-[11px] text-[#8c8273]">
+                    <p id="auth-password-hint" className="mt-1 text-[11px] text-[#64748b]">
                       At least 8 characters. Protected with salted scrypt hashing server-side.
                     </p>
                   )
@@ -594,7 +579,7 @@ export function AuthPage({
               {/* Opt-in guest progress migration — strictly unchecked by default */}
               <label
                 htmlFor="auth-migrate-guest"
-                className="flex min-h-[44px] cursor-pointer items-start gap-3 border archival-rule bg-[#100e0c] px-3.5 py-3 text-xs leading-relaxed text-[#cfc6b8]"
+                className="flex min-h-[44px] cursor-pointer items-start gap-3 border archival-rule bg-[#0a101d] px-3.5 py-3 text-xs leading-relaxed text-[#a3b3c9]"
               >
                 <input
                   id="auth-migrate-guest"
@@ -602,13 +587,13 @@ export function AuthPage({
                   type="checkbox"
                   checked={migrateGuest}
                   onChange={(e) => setMigrateGuest(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 shrink-0 accent-[#c6a564] cursor-pointer"
+                  className="mt-0.5 h-4 w-4 shrink-0 accent-[#f5b841] cursor-pointer"
                 />
                 <span>
-                  <span className="block font-medium text-[#f0eae0]">
+                  <span className="block font-medium text-[#f1f5f9]">
                     Link my current guest progress
                   </span>
-                  <span className="text-[#8c8273]">
+                  <span className="text-[#64748b]">
                     Optional. Leave unchecked on shared devices. Progress merges safely without overwriting higher scores or XP.
                   </span>
                 </span>
@@ -617,7 +602,7 @@ export function AuthPage({
               <button
                 type="submit"
                 disabled={isSubmitting || cooldownSeconds > 0}
-                className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 bg-[#6e1d27] px-5 py-3 text-xs font-mono uppercase tracking-[0.18em] text-[#f5efe6] hover:bg-[#8a2835] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
+                className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 bg-[#e63956] px-5 py-3 text-xs font-mono uppercase tracking-[0.18em] text-[#f1f5f9] hover:bg-[#f4516c] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
               >
                 {isSubmitting ? (
                   <>
@@ -637,11 +622,11 @@ export function AuthPage({
 
             {/* Divider */}
             <div className="my-6 flex items-center gap-3">
-              <div className="h-px flex-1 bg-[#e8dbc6]/12" />
-              <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#8c8273]">
+              <div className="h-px flex-1 bg-[#cbd5e1]/12" />
+              <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#64748b]">
                 Or continue with
               </span>
-              <div className="h-px flex-1 bg-[#e8dbc6]/12" />
+              <div className="h-px flex-1 bg-[#cbd5e1]/12" />
             </div>
 
             {/* Google Sign-In slot (live GIS when GOOGLE_CLIENT_ID configured; honest disabled state otherwise) */}
@@ -655,12 +640,12 @@ export function AuthPage({
                     ref={googleBtnRef}
                   />
                   {googleBusy && (
-                    <p className="flex items-center justify-center gap-2 text-xs text-[#dbc28c]">
+                    <p className="flex items-center justify-center gap-2 text-xs text-[#fcd37d]">
                       <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                       <span>Verifying Google credentials…</span>
                     </p>
                   )}
-                  <p id="google-signin-note" className="text-center text-[11px] text-[#8c8273]">
+                  <p id="google-signin-note" className="text-center text-[11px] text-[#64748b]">
                     Uses Google Identity Services with strict server-side RS256 verification.
                   </p>
                 </div>
@@ -671,18 +656,18 @@ export function AuthPage({
                     disabled
                     aria-disabled="true"
                     aria-describedby="google-signin-note"
-                    className="flex min-h-[44px] w-full items-center justify-between gap-3 border archival-rule bg-[#100e0c]/70 px-4 py-2.5 text-sm text-[#8c8273] opacity-75 cursor-not-allowed"
+                    className="flex min-h-[44px] w-full items-center justify-between gap-3 border archival-rule bg-[#0a101d]/70 px-4 py-2.5 text-sm text-[#64748b] opacity-75 cursor-not-allowed"
                   >
                     <span className="inline-flex items-center gap-2.5">
                       <span
-                        className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-[#8c8273]/40 font-serif text-xs font-semibold text-[#bdb2a0]"
+                        className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-[#64748b]/40 font-serif text-xs font-semibold text-[#a3b3c9]"
                         aria-hidden="true"
                       >
                         G
                       </span>
                       <span>Continue with Google</span>
                     </span>
-                    <span className="border border-[#c6a564]/35 bg-[#1b1712] px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[#c6a564]">
+                    <span className="border border-[#f5b841]/35 bg-[#17233a] px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[#f5b841]">
                       Coming Soon
                     </span>
                   </button>
@@ -692,7 +677,7 @@ export function AuthPage({
                     ) : (
                       <>
                         Google Sign-In activates automatically once{' '}
-                        <code className="font-mono text-[#9d9281]">GOOGLE_CLIENT_ID</code> is configured server-side.
+                        <code className="font-mono text-[#94a3b8]">GOOGLE_CLIENT_ID</code> is configured server-side.
                       </>
                     )}
                   </p>
@@ -707,7 +692,7 @@ export function AuthPage({
                   audioEngine.playSfx('click');
                   onContinueAsGuest();
                 }}
-                className="min-h-[44px] px-4 text-xs font-mono uppercase tracking-[0.16em] text-[#bdb2a0] underline decoration-[#c6a564]/45 underline-offset-4 hover:text-[#dbc28c] cursor-pointer"
+                className="min-h-[44px] px-4 text-xs font-mono uppercase tracking-[0.16em] text-[#a3b3c9] underline decoration-[#f5b841]/45 underline-offset-4 hover:text-[#fcd37d] cursor-pointer"
               >
                 Continue Playing as Guest
               </button>

@@ -18,13 +18,13 @@ export function SafeImage({ src, alt, className = '', fallbackLabel }: SafeImage
   if (failed) {
     return (
       <div
-        className={`flex flex-col items-center justify-center bg-[#1b1815] text-[#8c8273] ${className}`}
+        className={`flex flex-col items-center justify-center bg-[#17233a] text-[#64748b] ${className}`}
         role="img"
         aria-label={alt}
       >
         <FileSearch className="h-7 w-7 opacity-60" aria-hidden="true" />
         {fallbackLabel && (
-          <span className="mt-2 px-4 text-center text-xs text-[#bdb2a0]">{fallbackLabel}</span>
+          <span className="mt-2 px-4 text-center text-xs text-[#a3b3c9]">{fallbackLabel}</span>
         )}
       </div>
     );

@@ -91,7 +91,7 @@ function AvatarFrame({
       <div
         role="img"
         aria-label={`${displayName} initials avatar`}
-        className={`flex shrink-0 items-center justify-center rounded-sm border border-[#c6a564]/50 bg-[#221c16] font-serif text-2xl font-semibold tracking-wider text-[#dbc28c] ${sizeClass}`}
+        className={`flex shrink-0 items-center justify-center rounded-sm border border-[#f5b841]/50 bg-[#1f2f4c] font-serif text-2xl font-semibold tracking-wider text-[#fcd37d] ${sizeClass}`}
       >
         {initials}
       </div>
@@ -104,7 +104,7 @@ function AvatarFrame({
       alt={`${displayName} profile picture`}
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
-      className={`shrink-0 rounded-sm border border-[#c6a564]/50 bg-[#1b1815] object-cover object-center ${sizeClass}`}
+      className={`shrink-0 rounded-sm border border-[#f5b841]/50 bg-[#17233a] object-cover object-center ${sizeClass}`}
     />
   );
 }
@@ -276,12 +276,12 @@ export function AccountPage({
         aria-busy="true"
         aria-label="Loading investigator dossier"
       >
-        <div className="border archival-rule bg-[#12100e] p-8 sm:p-10">
+        <div className="border archival-rule bg-[#0a101d] p-8 sm:p-10">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
             <div className="h-20 w-20 rounded-sm bg-[#1f1b17] animate-pulse" />
             <div className="flex-1 space-y-3">
               <div className="h-3 w-40 bg-[#1f1b17] animate-pulse" />
-              <div className="h-8 w-64 bg-[#241f1a] animate-pulse" />
+              <div className="h-8 w-64 bg-[#1f2f4c] animate-pulse" />
               <div className="h-3 w-48 bg-[#1f1b17] animate-pulse" />
             </div>
           </div>
@@ -424,7 +424,7 @@ export function AccountPage({
             audioEngine.playSfx('click');
             onReturnToHq();
           }}
-          className="inline-flex min-h-[44px] items-center gap-2 font-mono text-xs uppercase tracking-[0.16em] text-[#bdb2a0] hover:text-[#dbc28c] cursor-pointer"
+          className="inline-flex min-h-[44px] items-center gap-2 font-mono text-xs uppercase tracking-[0.16em] text-[#a3b3c9] hover:text-[#fcd37d] cursor-pointer"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Back to Headquarters</span>
@@ -437,7 +437,7 @@ export function AccountPage({
               audioEngine.playSfx('open');
               onContinueSession();
             }}
-            className="min-h-[44px] border border-[#c6a564]/45 bg-[#1b1712] px-4 text-xs font-mono uppercase tracking-[0.14em] text-[#dbc28c] hover:border-[#c6a564] cursor-pointer"
+            className="min-h-[44px] border border-[#f5b841]/45 bg-[#17233a] px-4 text-xs font-mono uppercase tracking-[0.14em] text-[#fcd37d] hover:border-[#f5b841] cursor-pointer"
           >
             Resume Active Case
           </button>
@@ -452,7 +452,7 @@ export function AccountPage({
       )}
 
       {/* Hero Dossier Header */}
-      <section className="relative overflow-hidden border archival-rule bg-[#12100e]">
+      <section className="relative overflow-hidden border archival-rule bg-[#0a101d]">
         <div className="absolute inset-0">
           <SafeImage
             src={ASSETS.hqArchiveHero}
@@ -460,7 +460,7 @@ export function AccountPage({
             fallbackLabel="Investigator Dossier"
             className="h-full w-full object-cover object-center opacity-28"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#0d0c0b]/96 via-[#100e0c]/88 to-[#12100e]/82" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#0d0c0b]/96 via-[#0a101d]/88 to-[#0a101d]/82" />
         </div>
 
         <div className="relative z-10 flex flex-col gap-6 p-6 sm:p-8 lg:flex-row lg:items-center lg:justify-between">
@@ -472,26 +472,26 @@ export function AccountPage({
               sizeClass="h-20 w-20 sm:h-24 sm:w-24"
             />
             <div className="min-w-0">
-              <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#c6a564]">
+              <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#f5b841]">
                 Investigator Dossier · Read-Only Identity
               </p>
-              <h1 className="mt-1 truncate font-serif text-3xl font-semibold text-[#f5efe6] sm:text-4xl">
+              <h1 className="mt-1 truncate font-serif text-3xl font-semibold text-[#f1f5f9] sm:text-4xl">
                 {account.displayName}
               </h1>
-              <p className="mt-0.5 font-mono text-xs text-[#bdb2a0]">
+              <p className="mt-0.5 font-mono text-xs text-[#a3b3c9]">
                 {account.username ? `@${account.username}` : 'No username set'}
               </p>
 
               <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px] font-mono">
-                <span className="inline-flex items-center gap-1.5 border archival-rule bg-[#181512]/90 px-2.5 py-1 text-[#dfd5c5]">
-                  <Mail className="h-3 w-3 text-[#c6a564]" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1.5 border archival-rule bg-[#181512]/90 px-2.5 py-1 text-[#e2e8f0]">
+                  <Mail className="h-3 w-3 text-[#f5b841]" aria-hidden="true" />
                   <span className="truncate max-w-[240px]">{account.email}</span>
                 </span>
                 <span
                   className={`inline-flex items-center gap-1 border px-2.5 py-1 ${
                     account.emailVerified
-                      ? 'border-[#5d7d6e]/65 bg-[#131f1a]/80 text-[#a7d2be]'
-                      : 'border-[#c6a564]/35 bg-[#1b1712]/80 text-[#cdb992]'
+                      ? 'border-[#2dd4bf]/65 bg-[#131f1a]/80 text-[#5eead4]'
+                      : 'border-[#f5b841]/35 bg-[#17233a]/80 text-[#cdb992]'
                   }`}
                 >
                   {account.emailVerified ? (
@@ -501,15 +501,15 @@ export function AccountPage({
                   )}
                   <span>{account.emailVerified ? 'Verified' : 'Unverified'}</span>
                 </span>
-                <span className="inline-flex items-center gap-1 border border-[#c6a564]/45 bg-[#201914]/90 px-2.5 py-1 text-[#dbc28c]">
+                <span className="inline-flex items-center gap-1 border border-[#f5b841]/45 bg-[#201914]/90 px-2.5 py-1 text-[#fcd37d]">
                   <Shield className="h-3 w-3" aria-hidden="true" />
                   <span>{account.role === 'admin' ? 'Administrator' : 'Investigator'}</span>
                 </span>
               </div>
 
-              <p className="mt-2.5 text-xs text-[#8c8273]">
+              <p className="mt-2.5 text-xs text-[#64748b]">
                 Signed in via{' '}
-                <span className="text-[#cfc6b8]">
+                <span className="text-[#a3b3c9]">
                   {account.providers.map(formatProviderLabel).join(', ')}
                 </span>{' '}
                 · Member since {formatMemberDate(account.createdAt)}
@@ -522,7 +522,7 @@ export function AccountPage({
               type="button"
               onClick={() => void handleLogout()}
               disabled={isLoggingOut}
-              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 border border-[#8a2835]/65 bg-[#2a1216]/90 px-5 py-2.5 font-mono text-xs uppercase tracking-[0.16em] text-[#f3d6da] hover:bg-[#3a171d] disabled:opacity-60 sm:w-auto cursor-pointer"
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 border border-[#f4516c]/65 bg-[#211320]/90 px-5 py-2.5 font-mono text-xs uppercase tracking-[0.16em] text-[#fecdd3] hover:bg-[#3a171d] disabled:opacity-60 sm:w-auto cursor-pointer"
             >
               {isLoggingOut ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -536,17 +536,17 @@ export function AccountPage({
       </section>
 
       {/* Campaign Statistics (read-only, server-authoritative) */}
-      <section className="mt-6 border archival-rule bg-[#151311] p-6" aria-labelledby="career-stats-heading">
+      <section className="mt-6 border archival-rule bg-[#10192b] p-6" aria-labelledby="career-stats-heading">
         <div className="flex flex-col gap-3 border-b archival-rule pb-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#c6a564]">
+            <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#f5b841]">
               Server-Verified Record · Read-Only
             </p>
-            <h2 id="career-stats-heading" className="mt-1 font-serif text-2xl font-semibold text-[#f5efe6]">
+            <h2 id="career-stats-heading" className="mt-1 font-serif text-2xl font-semibold text-[#f1f5f9]">
               {profile?.careerRank.title ?? 'Rookie Detective'}
             </h2>
           </div>
-          <p className="font-mono text-xs text-[#dbc28c] tabular-nums">
+          <p className="font-mono text-xs text-[#fcd37d] tabular-nums">
             Level {profile?.careerRank.level ?? 1} · {profile?.xp ?? 0} XP
             {profile?.careerRank.nextRankXp !== null && profile?.careerRank.nextRankXp !== undefined
               ? ` / ${profile.careerRank.nextRankXp} XP`
@@ -554,9 +554,9 @@ export function AccountPage({
           </p>
         </div>
 
-        <div className="mt-4 h-1.5 w-full overflow-hidden bg-[#0e0d0c]">
+        <div className="mt-4 h-1.5 w-full overflow-hidden bg-[#060a12]">
           <div
-            className="h-full bg-[#c6a564] transition-all duration-300"
+            className="h-full bg-[#f5b841] transition-all duration-300"
             style={{ width: `${profile?.careerRank.progressPercent ?? 0}%` }}
             role="progressbar"
             aria-valuenow={profile?.careerRank.progressPercent ?? 0}
@@ -567,58 +567,58 @@ export function AccountPage({
         </div>
 
         <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="border archival-rule bg-[#100e0c] p-4">
-            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#8c8273]">
+          <div className="border archival-rule bg-[#0a101d] p-4">
+            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#64748b]">
               Cases Solved
             </p>
-            <p className="mt-1 font-serif text-2xl text-[#f5efe6] tabular-nums">
+            <p className="mt-1 font-serif text-2xl text-[#f1f5f9] tabular-nums">
               {profile?.totalCasesCompleted ?? 0}
-              <span className="ml-1.5 font-mono text-xs text-[#8c8273]">/ 7</span>
+              <span className="ml-1.5 font-mono text-xs text-[#64748b]">/ 7</span>
             </p>
           </div>
-          <div className="border archival-rule bg-[#100e0c] p-4">
-            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#8c8273]">
+          <div className="border archival-rule bg-[#0a101d] p-4">
+            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#64748b]">
               Perfect Clears
             </p>
-            <p className="mt-1 flex items-center gap-1.5 font-serif text-2xl text-[#dbc28c] tabular-nums">
-              <Sparkles className="h-4 w-4 text-[#c6a564]" aria-hidden="true" />
+            <p className="mt-1 flex items-center gap-1.5 font-serif text-2xl text-[#fcd37d] tabular-nums">
+              <Sparkles className="h-4 w-4 text-[#f5b841]" aria-hidden="true" />
               <span>{profile?.perfectCaseIds.length ?? 0}</span>
             </p>
           </div>
-          <div className="border archival-rule bg-[#100e0c] p-4">
-            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#8c8273]">
+          <div className="border archival-rule bg-[#0a101d] p-4">
+            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#64748b]">
               Achievements
             </p>
-            <p className="mt-1 flex items-center gap-1.5 font-serif text-2xl text-[#f5efe6] tabular-nums">
-              <Award className="h-4 w-4 text-[#c6a564]" aria-hidden="true" />
+            <p className="mt-1 flex items-center gap-1.5 font-serif text-2xl text-[#f1f5f9] tabular-nums">
+              <Award className="h-4 w-4 text-[#f5b841]" aria-hidden="true" />
               <span>
                 {unlockedAchievements}
-                <span className="ml-1 font-mono text-xs text-[#8c8273]">/ {totalAchievements}</span>
+                <span className="ml-1 font-mono text-xs text-[#64748b]">/ {totalAchievements}</span>
               </span>
             </p>
           </div>
-          <div className="border archival-rule bg-[#100e0c] p-4">
-            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#8c8273]">
+          <div className="border archival-rule bg-[#0a101d] p-4">
+            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#64748b]">
               Forensic Tools
             </p>
-            <p className="mt-1 flex items-center gap-1.5 font-serif text-2xl text-[#f5efe6] tabular-nums">
-              <Wrench className="h-4 w-4 text-[#c6a564]" aria-hidden="true" />
+            <p className="mt-1 flex items-center gap-1.5 font-serif text-2xl text-[#f1f5f9] tabular-nums">
+              <Wrench className="h-4 w-4 text-[#f5b841]" aria-hidden="true" />
               <span>{unlockedTools}</span>
             </p>
           </div>
         </div>
 
-        <div className="mt-4 flex flex-wrap gap-3 text-xs font-mono text-[#cfc6b8]">
-          <span className="inline-flex items-center gap-1.5 border archival-rule bg-[#0e0d0c] px-3 py-1.5 tabular-nums">
-            <Lightbulb className="h-3.5 w-3.5 text-[#c6a564]" aria-hidden="true" />
+        <div className="mt-4 flex flex-wrap gap-3 text-xs font-mono text-[#a3b3c9]">
+          <span className="inline-flex items-center gap-1.5 border archival-rule bg-[#060a12] px-3 py-1.5 tabular-nums">
+            <Lightbulb className="h-3.5 w-3.5 text-[#f5b841]" aria-hidden="true" />
             <span>Hints: {profile?.inventory.hintTokens ?? 0}</span>
           </span>
-          <span className="inline-flex items-center gap-1.5 border archival-rule bg-[#0e0d0c] px-3 py-1.5 tabular-nums">
-            <Radar className="h-3.5 w-3.5 text-[#c6a564]" aria-hidden="true" />
+          <span className="inline-flex items-center gap-1.5 border archival-rule bg-[#060a12] px-3 py-1.5 tabular-nums">
+            <Radar className="h-3.5 w-3.5 text-[#f5b841]" aria-hidden="true" />
             <span>Scanners: {profile?.inventory.scannerCharges ?? 0}</span>
           </span>
-          <span className="inline-flex items-center gap-1.5 border archival-rule bg-[#0e0d0c] px-3 py-1.5 tabular-nums">
-            <RotateCcw className="h-3.5 w-3.5 text-[#c6a564]" aria-hidden="true" />
+          <span className="inline-flex items-center gap-1.5 border archival-rule bg-[#060a12] px-3 py-1.5 tabular-nums">
+            <RotateCcw className="h-3.5 w-3.5 text-[#f5b841]" aria-hidden="true" />
             <span>Retries: {profile?.inventory.retryTokens ?? 0}</span>
           </span>
         </div>
@@ -627,17 +627,17 @@ export function AccountPage({
       <div className="mt-6 grid gap-6 lg:grid-cols-12">
         {/* Editable Profile Form */}
         <section
-          className="border archival-rule bg-[#151311] p-6 lg:col-span-7"
+          className="border archival-rule bg-[#10192b] p-6 lg:col-span-7"
           aria-labelledby="edit-profile-heading"
         >
           <div className="border-b archival-rule pb-4">
-            <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#c6a564]">
+            <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#f5b841]">
               Identity Preferences
             </p>
-            <h2 id="edit-profile-heading" className="mt-1 font-serif text-2xl font-semibold text-[#f5efe6]">
+            <h2 id="edit-profile-heading" className="mt-1 font-serif text-2xl font-semibold text-[#f1f5f9]">
               Edit Profile
             </h2>
-            <p className="mt-1 text-xs text-[#8c8273]">
+            <p className="mt-1 text-xs text-[#64748b]">
               Email, role, XP, and verification status are read-only and managed by the server.
             </p>
           </div>
@@ -660,7 +660,7 @@ export function AccountPage({
             <div>
               <label
                 htmlFor="profile-display-name"
-                className="block font-mono text-[11px] uppercase tracking-[0.15em] text-[#c6a564]"
+                className="block font-mono text-[11px] uppercase tracking-[0.15em] text-[#f5b841]"
               >
                 Display Name
               </label>
@@ -679,10 +679,10 @@ export function AccountPage({
                 aria-describedby={
                   fieldErrors.displayName ? 'profile-display-name-error' : undefined
                 }
-                className="mt-1.5 min-h-[44px] w-full border archival-rule bg-[#0e0d0c] px-3.5 text-sm text-[#f0eae0] focus:border-[#c6a564]/75 focus:outline-none"
+                className="mt-1.5 min-h-[44px] w-full border archival-rule bg-[#060a12] px-3.5 text-sm text-[#f1f5f9] focus:border-[#f5b841]/75 focus:outline-none"
               />
               {fieldErrors.displayName && (
-                <p id="profile-display-name-error" role="alert" className="mt-1 text-xs text-[#e69ca6]">
+                <p id="profile-display-name-error" role="alert" className="mt-1 text-xs text-[#fda4af]">
                   {fieldErrors.displayName}
                 </p>
               )}
@@ -692,7 +692,7 @@ export function AccountPage({
               <div className="flex items-center justify-between gap-2">
                 <label
                   htmlFor="profile-username"
-                  className="block font-mono text-[11px] uppercase tracking-[0.15em] text-[#c6a564]"
+                  className="block font-mono text-[11px] uppercase tracking-[0.15em] text-[#f5b841]"
                 >
                   Username
                 </label>
@@ -703,7 +703,7 @@ export function AccountPage({
                       setUsername('');
                       setFieldErrors((prev) => ({ ...prev, username: undefined }));
                     }}
-                    className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.14em] text-[#8c8273] hover:text-[#dbc28c] cursor-pointer"
+                    className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.14em] text-[#64748b] hover:text-[#fcd37d] cursor-pointer"
                   >
                     <X className="h-3 w-3" aria-hidden="true" />
                     <span>Clear</span>
@@ -712,7 +712,7 @@ export function AccountPage({
               </div>
               <div className="relative mt-1.5">
                 <span
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-mono text-xs text-[#8c8273]"
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-mono text-xs text-[#64748b]"
                   aria-hidden="true"
                 >
                   @
@@ -733,15 +733,15 @@ export function AccountPage({
                     fieldErrors.username ? 'profile-username-error' : 'profile-username-hint'
                   }
                   placeholder="noir_sleuth"
-                  className="min-h-[44px] w-full border archival-rule bg-[#0e0d0c] pl-7 pr-3.5 text-sm text-[#f0eae0] placeholder:text-[#6f6659] focus:border-[#c6a564]/75 focus:outline-none"
+                  className="min-h-[44px] w-full border archival-rule bg-[#060a12] pl-7 pr-3.5 text-sm text-[#f1f5f9] placeholder:text-[#64748b] focus:border-[#f5b841]/75 focus:outline-none"
                 />
               </div>
               {fieldErrors.username ? (
-                <p id="profile-username-error" role="alert" className="mt-1 text-xs text-[#e69ca6]">
+                <p id="profile-username-error" role="alert" className="mt-1 text-xs text-[#fda4af]">
                   {fieldErrors.username}
                 </p>
               ) : (
-                <p id="profile-username-hint" className="mt-1 text-[11px] text-[#8c8273]">
+                <p id="profile-username-hint" className="mt-1 text-[11px] text-[#64748b]">
                   Optional unique handle (3–24 lowercase letters, numbers, or underscores).
                 </p>
               )}
@@ -751,7 +751,7 @@ export function AccountPage({
               <div className="flex items-center justify-between gap-2">
                 <label
                   htmlFor="profile-photo-url"
-                  className="block font-mono text-[11px] uppercase tracking-[0.15em] text-[#c6a564]"
+                  className="block font-mono text-[11px] uppercase tracking-[0.15em] text-[#f5b841]"
                 >
                   Profile Picture
                 </label>
@@ -762,7 +762,7 @@ export function AccountPage({
                       setPhotoUrl('');
                       setFieldErrors((prev) => ({ ...prev, photoUrl: undefined }));
                     }}
-                    className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.14em] text-[#8c8273] hover:text-[#dbc28c] cursor-pointer"
+                    className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.14em] text-[#64748b] hover:text-[#fcd37d] cursor-pointer"
                   >
                     <X className="h-3 w-3" aria-hidden="true" />
                     <span>Clear</span>
@@ -793,15 +793,15 @@ export function AccountPage({
                     fieldErrors.photoUrl ? 'profile-photo-error' : 'profile-photo-hint'
                   }
                   placeholder="https://example.com/portrait.jpg"
-                  className="min-h-[44px] min-w-0 flex-1 border archival-rule bg-[#0e0d0c] px-3.5 text-sm text-[#f0eae0] placeholder:text-[#6f6659] focus:border-[#c6a564]/75 focus:outline-none"
+                  className="min-h-[44px] min-w-0 flex-1 border archival-rule bg-[#060a12] px-3.5 text-sm text-[#f1f5f9] placeholder:text-[#64748b] focus:border-[#f5b841]/75 focus:outline-none"
                 />
               </div>
               {fieldErrors.photoUrl ? (
-                <p id="profile-photo-error" role="alert" className="mt-1 text-xs text-[#e69ca6]">
+                <p id="profile-photo-error" role="alert" className="mt-1 text-xs text-[#fda4af]">
                   {fieldErrors.photoUrl}
                 </p>
               ) : (
-                <p id="profile-photo-hint" className="mt-1 text-[11px] text-[#8c8273]">
+                <p id="profile-photo-hint" className="mt-1 text-[11px] text-[#64748b]">
                   Use an HTTPS image URL or select a built-in archival portrait below.
                 </p>
               )}
@@ -822,8 +822,8 @@ export function AccountPage({
                       aria-pressed={selected}
                       className={`relative aspect-square overflow-hidden border p-0.5 cursor-pointer ${
                         selected
-                          ? 'border-[#c6a564] ring-1 ring-[#c6a564]/70'
-                          : 'archival-rule opacity-80 hover:opacity-100 hover:border-[#c6a564]/50'
+                          ? 'border-[#f5b841] ring-1 ring-[#f5b841]/70'
+                          : 'archival-rule opacity-80 hover:opacity-100 hover:border-[#f5b841]/50'
                       }`}
                     >
                       <img
@@ -833,7 +833,7 @@ export function AccountPage({
                       />
                       {selected && (
                         <span
-                          className="absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#c6a564] text-[#0e0d0c]"
+                          className="absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#f5b841] text-[#060a12]"
                           aria-hidden="true"
                         >
                           <Check className="h-2.5 w-2.5" />
@@ -848,7 +848,7 @@ export function AccountPage({
             <button
               type="submit"
               disabled={!isDirty || isSaving || cooldownSeconds > 0}
-              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 bg-[#6e1d27] px-5 py-2.5 font-mono text-xs uppercase tracking-[0.16em] text-[#f5efe6] hover:bg-[#8a2835] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto cursor-pointer"
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 bg-[#e63956] px-5 py-2.5 font-mono text-xs uppercase tracking-[0.16em] text-[#f1f5f9] hover:bg-[#f4516c] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto cursor-pointer"
             >
               {isSaving ? (
                 <>
@@ -869,26 +869,26 @@ export function AccountPage({
 
         {/* Guest Progress Migration Card */}
         <section
-          className="flex flex-col justify-between border archival-rule bg-[#151311] p-6 lg:col-span-5"
+          className="flex flex-col justify-between border archival-rule bg-[#10192b] p-6 lg:col-span-5"
           aria-labelledby="guest-migration-heading"
         >
           <div>
             <div className="border-b archival-rule pb-4">
-              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#c6a564]">
+              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#f5b841]">
                 Progress Consolidation
               </p>
               <h2
                 id="guest-migration-heading"
-                className="mt-1 font-serif text-2xl font-semibold text-[#f5efe6]"
+                className="mt-1 font-serif text-2xl font-semibold text-[#f1f5f9]"
               >
                 Guest Progress Migration
               </h2>
             </div>
 
-            <p className="mt-4 text-sm leading-relaxed text-[#cfc6b8]">
+            <p className="mt-4 text-sm leading-relaxed text-[#a3b3c9]">
               Played earlier in this browser before signing in? Link your current guest dossier to merge unlocked cases, clues, achievements, and career XP into this account.
             </p>
-            <p className="mt-2 text-xs leading-relaxed text-[#8c8273]">
+            <p className="mt-2 text-xs leading-relaxed text-[#64748b]">
               Merges use conservative maximum values so higher scores and tokens are always preserved. Each guest record can only be linked to one account.
             </p>
 
@@ -905,18 +905,18 @@ export function AccountPage({
             {migrationState && (
               <div
                 role="status"
-                className="mt-4 border border-[#c6a564]/35 bg-[#1b1712] p-4 text-xs leading-relaxed text-[#dfd1b5]"
+                className="mt-4 border border-[#f5b841]/35 bg-[#17233a] p-4 text-xs leading-relaxed text-[#dfd1b5]"
               >
                 {migrationState.status === 'migrated' && (
                   <>
-                    <p className="font-mono uppercase tracking-[0.14em] text-[#c6a564]">
+                    <p className="font-mono uppercase tracking-[0.14em] text-[#f5b841]">
                       Migration Complete
                     </p>
                     <p className="mt-1.5">
                       Guest progress merged cleanly into your investigator dossier.
                     </p>
                     {migrationState.summary && (
-                      <ul className="mt-2.5 space-y-1 font-mono text-[11px] text-[#cfc6b8] tabular-nums">
+                      <ul className="mt-2.5 space-y-1 font-mono text-[11px] text-[#a3b3c9] tabular-nums">
                         <li>
                           XP: {migrationState.summary.xpBefore} → {migrationState.summary.xpAfter}
                         </li>
@@ -936,7 +936,7 @@ export function AccountPage({
                   <p>No unlinked guest progress was found in this browser.</p>
                 )}
                 {migrationState.status === 'failed' && (
-                  <p className="text-[#f3d6da]">
+                  <p className="text-[#fecdd3]">
                     {migrationState.message ?? 'Guest progress could not be linked.'}
                   </p>
                 )}
@@ -948,7 +948,7 @@ export function AccountPage({
             type="button"
             onClick={() => void handleMigrateGuest()}
             disabled={isMigrating}
-            className="mt-6 inline-flex min-h-[44px] w-full items-center justify-center gap-2 border border-[#c6a564]/50 bg-[#1e1913] px-4 py-2.5 font-mono text-xs uppercase tracking-[0.16em] text-[#dbc28c] hover:border-[#c6a564] hover:bg-[#272017] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
+            className="mt-6 inline-flex min-h-[44px] w-full items-center justify-center gap-2 border border-[#f5b841]/50 bg-[#1e1913] px-4 py-2.5 font-mono text-xs uppercase tracking-[0.16em] text-[#fcd37d] hover:border-[#f5b841] hover:bg-[#272017] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
           >
             {isMigrating ? (
               <>
@@ -967,14 +967,14 @@ export function AccountPage({
 
       {/* Linked Sign-In Methods */}
       <section
-        className="mt-6 border archival-rule bg-[#151311] p-6"
+        className="mt-6 border archival-rule bg-[#10192b] p-6"
         aria-labelledby="linked-methods-heading"
       >
         <div className="border-b archival-rule pb-4">
-          <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#c6a564]">
+          <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#f5b841]">
             Account Security
           </p>
-          <h2 id="linked-methods-heading" className="mt-1 font-serif text-2xl font-semibold text-[#f5efe6]">
+          <h2 id="linked-methods-heading" className="mt-1 font-serif text-2xl font-semibold text-[#f1f5f9]">
             Linked Sign-In Methods
           </h2>
         </div>
@@ -990,22 +990,22 @@ export function AccountPage({
         )}
 
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <div className="flex items-center justify-between gap-3 border archival-rule bg-[#100e0c] px-4 py-3.5 text-xs">
+          <div className="flex items-center justify-between gap-3 border archival-rule bg-[#0a101d] px-4 py-3.5 text-xs">
             <div>
-              <p className="font-medium text-[#f0eae0]">Email &amp; Password</p>
-              <p className="mt-0.5 text-[#8c8273]">
+              <p className="font-medium text-[#f1f5f9]">Email &amp; Password</p>
+              <p className="mt-0.5 text-[#64748b]">
                 {account.providers.includes('local') ? 'Active (scrypt protected)' : 'Not configured'}
               </p>
             </div>
-            <span className="font-mono text-[10px] uppercase tracking-wider text-[#dbc28c]">
+            <span className="font-mono text-[10px] uppercase tracking-wider text-[#fcd37d]">
               {account.providers.includes('local') ? 'Linked' : 'Optional'}
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border archival-rule bg-[#100e0c] px-4 py-3.5 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3 border archival-rule bg-[#0a101d] px-4 py-3.5 text-xs">
             <div>
-              <p className="font-medium text-[#f0eae0]">Google Sign-In</p>
-              <p className="mt-0.5 text-[#8c8273]">
+              <p className="font-medium text-[#f1f5f9]">Google Sign-In</p>
+              <p className="mt-0.5 text-[#64748b]">
                 {isGoogleLinked
                   ? 'Linked to your verified Google identity'
                   : googleLinkInfo.enabled
@@ -1014,7 +1014,7 @@ export function AccountPage({
               </p>
             </div>
             {isGoogleLinked ? (
-              <span className="font-mono text-[10px] uppercase tracking-wider text-[#a7d2be]">
+              <span className="font-mono text-[10px] uppercase tracking-wider text-[#5eead4]">
                 Linked
               </span>
             ) : googleLinkInfo.enabled ? (
@@ -1023,7 +1023,7 @@ export function AccountPage({
                 ref={googleLinkBtnRef}
               />
             ) : (
-              <span className="border border-[#c6a564]/35 bg-[#1b1712] px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[#c6a564]">
+              <span className="border border-[#f5b841]/35 bg-[#17233a] px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[#f5b841]">
                 Pending
               </span>
             )}
