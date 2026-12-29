@@ -2,7 +2,11 @@ import { isGeminiConfigured } from '../config.js';
 import { getEvidenceItem, getWitnessDefinition } from '../game/caseLoader.js';
 import { stripAccidentalMetaLeak } from '../game/sanitizers.js';
 import type { AiMode, CaseDefinition, EvidenceId, EvidenceItem, InterrogationMessage, WitnessId } from '../types.js';
-import { GeminiServiceError, runTextInteraction } from './geminiClient.js';
+import {
+  GeminiServiceError,
+  logGeminiFallback,
+  runTextInteraction,
+} from './geminiClient.js';
 
 function pickFallbackWitnessReply(
   caseDef: CaseDefinition,
@@ -176,6 +180,11 @@ export async function interrogateWitness(params: {
       .trim();
 
     if (cleaned.length < 12) {
+      logGeminiFallback(
+        'witness',
+        confrontedEvidence ? 'evidence_confrontation' : pressureMode ? 'pressure_interrogation' : 'interrogation',
+        'validation_rejected',
+      );
       return {
         reply: pickFallbackWitnessReply(caseDef, witnessId, question, pressureMode, confrontedEvidence),
         aiMode: 'fallback',
@@ -189,6 +198,11 @@ export async function interrogateWitness(params: {
       confrontedEvidenceLabel,
     };
   } catch (err) {
+    logGeminiFallback(
+      'witness',
+      confrontedEvidence ? 'evidence_confrontation' : pressureMode ? 'pressure_interrogation' : 'interrogation',
+      err,
+    );
     const notice =
       err instanceof GeminiServiceError
         ? err.userMessage

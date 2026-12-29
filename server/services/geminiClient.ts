@@ -25,6 +25,78 @@ export class GeminiServiceError extends Error {
 
 let cachedClient: GoogleGenAI | null = null;
 let cachedKey = '';
+let overrideClient: GoogleGenAI | null = null;
+let cooldownUntilMs = 0;
+let cooldownKind: GeminiErrorKind | null = null;
+
+const COOLDOWN_MS_BY_KIND: Partial<Record<GeminiErrorKind, number>> = {
+  quota_exceeded: 60_000,
+  auth_error: 5 * 60_000,
+  model_not_found: 5 * 60_000,
+};
+
+const COOLDOWN_USER_MESSAGES: Partial<Record<GeminiErrorKind, string>> = {
+  quota_exceeded:
+    'Gemini quota or rate limit was recently reached. Running in archival mode temporarily while your progress stays intact.',
+  auth_error:
+    'Gemini authentication failed recently. Continuing in deterministic archival mode while your progress stays intact.',
+  model_not_found:
+    'The configured Gemini model was recently unavailable. Continuing in deterministic archival mode.',
+};
+
+export function setGeminiClientForTest(client: GoogleGenAI | null): void {
+  overrideClient = client;
+}
+
+export function resetGeminiCooldownForTest(): void {
+  cooldownUntilMs = 0;
+  cooldownKind = null;
+}
+
+function assertNotInCooldown(): void {
+  if (cooldownKind && Date.now() < cooldownUntilMs) {
+    throw new GeminiServiceError(
+      cooldownKind,
+      `Gemini client in cooldown (${cooldownKind}).`,
+      COOLDOWN_USER_MESSAGES[cooldownKind] ??
+        'Gemini is temporarily paused. Continuing in deterministic archival mode.',
+    );
+  }
+  if (cooldownKind && Date.now() >= cooldownUntilMs) {
+    cooldownUntilMs = 0;
+    cooldownKind = null;
+  }
+}
+
+function activateCooldown(kind: GeminiErrorKind): void {
+  const durationMs = COOLDOWN_MS_BY_KIND[kind];
+  if (!durationMs) return;
+  cooldownKind = kind;
+  cooldownUntilMs = Date.now() + durationMs;
+}
+
+function clearCooldown(): void {
+  cooldownUntilMs = 0;
+  cooldownKind = null;
+}
+
+/**
+ * Logs strictly non-sensitive fallback metadata (agent, action, error category only).
+ * Never logs API keys, prompts, player inputs, emails, or raw error messages.
+ */
+export function logGeminiFallback(
+  agent: 'narrator' | 'witness' | 'judge' | 'case_designer',
+  action: string,
+  errorOrKind: unknown,
+): void {
+  const kind =
+    typeof errorOrKind === 'string'
+      ? errorOrKind
+      : errorOrKind instanceof GeminiServiceError
+        ? errorOrKind.kind
+        : 'unknown';
+  console.warn(`[gemini fallback] agent=${agent} action=${action} kind=${kind}`);
+}
 
 function getClient(): GoogleGenAI {
   if (!isGeminiConfigured()) {
@@ -33,6 +105,9 @@ function getClient(): GoogleGenAI {
       'GEMINI_API_KEY is not configured on the server.',
       'Gemini API key is not configured on the server. Running in deterministic archival mode while keeping the full case playable.',
     );
+  }
+  if (overrideClient) {
+    return overrideClient;
   }
   if (!cachedClient || cachedKey !== config.geminiApiKey) {
     cachedClient = new GoogleGenAI({
@@ -48,8 +123,18 @@ function getClient(): GoogleGenAI {
   return cachedClient;
 }
 
-function redactPotentialSecrets(message: string): string {
-  return message
+export function redactPotentialSecrets(message: string): string {
+  let redacted = message;
+  const configuredKey = config.geminiApiKey;
+  if (configuredKey && configuredKey.length >= 6) {
+    redacted = redacted.split(configuredKey).join('[redacted-key]');
+    const encodedKey = encodeURIComponent(configuredKey);
+    if (encodedKey !== configuredKey) {
+      redacted = redacted.split(encodedKey).join('[redacted-key]');
+    }
+  }
+  return redacted
+    .replace(/Bearer\s+[A-Za-z0-9._~+/=-]+/gi, 'Bearer [redacted-token]')
     .replace(/AIza[0-9A-Za-z_-]{20,}/g, '[redacted-key]')
     .replace(/([?&]key=)[^&\s]+/gi, '$1[redacted]');
 }
@@ -114,6 +199,7 @@ export async function runTextInteraction(options: {
   retries?: number;
 }): Promise<string> {
   const client = getClient();
+  assertNotInCooldown();
   const maxRetries = options.retries ?? 1;
   const timeoutMs = options.timeoutMs ?? 12000;
 
@@ -149,10 +235,12 @@ export async function runTextInteraction(options: {
           'The AI service returned an empty reply. Using archival records instead.',
         );
       }
+      clearCooldown();
       return text;
     } catch (err) {
       const classified = classifyError(err);
       lastError = classified;
+      activateCooldown(classified.kind);
       if (
         classified.kind === 'missing_key' ||
         classified.kind === 'quota_exceeded' ||
@@ -178,6 +266,7 @@ export async function runJsonInteraction<T>(options: {
   retries?: number;
 }): Promise<T> {
   const client = getClient();
+  assertNotInCooldown();
   const maxRetries = options.retries ?? 1;
   const timeoutMs = options.timeoutMs ?? 12000;
 
@@ -226,6 +315,7 @@ export async function runJsonInteraction<T>(options: {
         .trim();
 
       const parsed = JSON.parse(cleaned) as T;
+      clearCooldown();
       return parsed;
     } catch (err) {
       const classified =
@@ -237,6 +327,7 @@ export async function runJsonInteraction<T>(options: {
             )
           : classifyError(err);
       lastError = classified;
+      activateCooldown(classified.kind);
 
       if (
         classified.kind === 'missing_key' ||

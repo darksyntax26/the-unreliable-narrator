@@ -8,7 +8,12 @@ import type {
   SecretLieEntry,
   StatementId,
 } from '../types.js';
-import { GeminiServiceError, runJsonInteraction, runTextInteraction } from './geminiClient.js';
+import {
+  GeminiServiceError,
+  logGeminiFallback,
+  runJsonInteraction,
+  runTextInteraction,
+} from './geminiClient.js';
 
 interface NarratorGeneratedPayload {
   statements: Array<{
@@ -189,6 +194,7 @@ export async function generateNarratorBriefing(caseDef: CaseDefinition): Promise
       lieLedger.length !== 3 ||
       (caseDef.caseNumber === '0427' && !lieLedger[0].falseStatement.includes('9:42'))
     ) {
+      logGeminiFallback('narrator', 'create_briefing', 'validation_rejected');
       return { ...fallback, aiMode: 'fallback' };
     }
 
@@ -198,6 +204,7 @@ export async function generateNarratorBriefing(caseDef: CaseDefinition): Promise
       aiMode: 'gemini',
     };
   } catch (err) {
+    logGeminiFallback('narrator', 'create_briefing', err);
     const notice =
       err instanceof GeminiServiceError
         ? err.userMessage
@@ -259,6 +266,7 @@ export async function generateStatementHint(params: {
       /\bis\s+a\s+lie\b/i.test(cleaned) ||
       /\bthis\s+is\s+false\b/i.test(cleaned)
     ) {
+      logGeminiFallback('narrator', 'generate_hint', 'validation_rejected');
       return { statementId: target.statementId, hint: fallbackHint, aiMode: 'fallback' };
     }
 
@@ -267,7 +275,8 @@ export async function generateStatementHint(params: {
       hint: cleaned,
       aiMode: 'gemini',
     };
-  } catch {
+  } catch (err) {
+    logGeminiFallback('narrator', 'generate_hint', err);
     return {
       statementId: target.statementId,
       hint: fallbackHint,
@@ -302,10 +311,12 @@ export async function generateNarratorConfession(
 
     const cleaned = stripAccidentalMetaLeak(text);
     if (cleaned.length < 120) {
+      logGeminiFallback('narrator', 'generate_confession', 'validation_rejected');
       return { confession: caseDef.defaultConfession, aiMode: 'fallback' };
     }
     return { confession: cleaned, aiMode: 'gemini' };
-  } catch {
+  } catch (err) {
+    logGeminiFallback('narrator', 'generate_confession', err);
     return { confession: caseDef.defaultConfession, aiMode: 'fallback' };
   }
 }

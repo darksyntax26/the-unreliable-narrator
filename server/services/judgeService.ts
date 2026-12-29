@@ -8,7 +8,11 @@ import type {
   ScoreBreakdown,
   StatementId,
 } from '../types.js';
-import { GeminiServiceError, runJsonInteraction } from './geminiClient.js';
+import {
+  GeminiServiceError,
+  logGeminiFallback,
+  runJsonInteraction,
+} from './geminiClient.js';
 
 interface JudgeNotesResponse {
   evaluations: Array<{
@@ -83,6 +87,7 @@ export async function evaluateAccusation(params: {
     });
 
     if (!result?.evaluations || !Array.isArray(result.evaluations)) {
+      logGeminiFallback('judge', 'evaluate_accusation', 'validation_rejected');
       return { score: baseScore };
     }
 
@@ -97,12 +102,14 @@ export async function evaluateAccusation(params: {
     }
 
     if (Object.keys(judgeNotes).length === 0) {
+      logGeminiFallback('judge', 'evaluate_accusation', 'validation_rejected');
       return { score: baseScore };
     }
 
     const enrichedScore = buildAuthoritativeScore(session, caseDef, input, judgeNotes, 'gemini');
     return { score: enrichedScore };
   } catch (err) {
+    logGeminiFallback('judge', 'evaluate_accusation', err);
     const notice =
       err instanceof GeminiServiceError
         ? err.userMessage

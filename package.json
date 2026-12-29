@@ -27,6 +27,7 @@
     "test:phase2b-step2": "tsx tests/verify-phase2b-step2.ts",
     "test:phase2b-step3": "tsx tests/verify-phase2b-step3.ts",
     "test:phase2b-step3b": "tsx tests/verify-phase2b-step3b.ts",
+    "test:gemini": "tsx tests/verify-gemini-client.ts",
     "test:cloudrun-step1": "tsx tests/verify-cloudrun-step1.ts"
   },
   "dependencies": {
