@@ -58,8 +58,15 @@ export default function App() {
   const [profile, setProfile] = useState<PublicPlayerProfile | null>(null);
   const [newlyUnlockedCaseIds, setNewlyUnlockedCaseIds] = useState<CaseId[]>([]);
 
-  // Session token lives strictly in React memory (never persisted in localStorage).
-  const [sessionId, setSessionId] = useState<string | null>(null);
+  // Tab-scoped session token in sessionStorage enables durable refresh resume;
+  // server enforces strict ownership binding against HttpOnly un_player_token cookie.
+  const [sessionId, setSessionId] = useState<string | null>(() => {
+    try {
+      return window.sessionStorage.getItem('un_active_session_id');
+    } catch {
+      return null;
+    }
+  });
   const [activeCaseId, setActiveCaseId] = useState<CaseId>('case_0427');
   const [startingCaseId, setStartingCaseId] = useState<CaseId | null>(null);
   const [caseInfo, setCaseInfo] = useState<PublicCaseInfo | null>(null);
@@ -128,6 +135,55 @@ export default function App() {
         // non-blocking
       });
 
+    let storedSessionId: string | null = null;
+    try {
+      storedSessionId = window.sessionStorage.getItem('un_active_session_id');
+    } catch {
+      storedSessionId = null;
+    }
+
+    if (storedSessionId) {
+      gameApi
+        .resumeSession(storedSessionId)
+        .then((res) => {
+          if (!active) return;
+          setSessionId(storedSessionId);
+          setActiveCaseId(res.caseId);
+          setCaseInfo(res.caseInfo);
+          setStatements(res.statements);
+          setEvidence(res.evidence);
+          setInspectedEvidenceIds(res.inspectedEvidenceIds);
+          setActiveEvidenceId(res.evidence[0]?.id ?? '');
+          setInterrogationHistory(res.interrogationHistory);
+          setActiveWitnessId(res.caseInfo.witnesses[0]?.id ?? '');
+          setRevealedHints(res.revealedHints);
+          setScannerUsed(res.scannerUsed);
+          setScannerLinks(res.scannerLinks);
+          setFlaggedLieIds(res.submittedLieIds);
+          setRationales(res.submittedRationales);
+          setGeneralNote(res.generalNote);
+          setScore(res.score);
+          setReveal(res.reveal);
+          setInvestigationState(res.investigationState ?? null);
+          setDiscoveredHotspotIds(res.investigationState?.inspectedHotspotIds ?? []);
+          setProfile(res.profile);
+          setAiConfigured(res.aiConfigured);
+          if (res.aiNotice) {
+            setInfoNotice(res.aiNotice);
+          }
+          setScreen(res.phase === 'revealed' && res.reveal ? 'results' : 'workspace');
+        })
+        .catch(() => {
+          if (!active) return;
+          try {
+            window.sessionStorage.removeItem('un_active_session_id');
+          } catch {
+            // ignore storage errors
+          }
+          setSessionId(null);
+        });
+    }
+
     return () => {
       active = false;
     };
@@ -182,6 +238,11 @@ export default function App() {
         }
 
         setSessionId(started.sessionId);
+        try {
+          window.sessionStorage.setItem('un_active_session_id', started.sessionId);
+        } catch {
+          // ignore storage errors
+        }
         setActiveCaseId(started.caseId);
         setCaseInfo(started.caseInfo);
         setStatements(started.statements);

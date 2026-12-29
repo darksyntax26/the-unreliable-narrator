@@ -2,16 +2,24 @@ import path from 'node:path';
 import fs from 'node:fs';
 import express from 'express';
 import { config, isGeminiConfigured } from './server/config.js';
-import { closeProfileRepository, getProfileRepository } from './server/game/profileStore.js';
-import { migrateJsonProfilesToSqlite } from './server/repositories/migrateJsonToSqlite.js';
+import { setProfileRepository } from './server/game/profileStore.js';
+import { setSessionRepository } from './server/game/sessionStore.js';
 import { resolveLegacyJsonPath } from './server/repositories/createProfileRepository.js';
+import { createRepositories } from './server/repositories/createRepositories.js';
+import { migrateJsonProfilesToSqlite } from './server/repositories/migrateJsonToSqlite.js';
 import { SqliteProfileRepository } from './server/repositories/sqliteProfileRepository.js';
 import { gameRouter } from './server/routes/gameRoutes.js';
 
 async function bootstrap() {
-  const repo = getProfileRepository();
-  if (repo instanceof SqliteProfileRepository) {
-    const migration = await migrateJsonProfilesToSqlite(resolveLegacyJsonPath(), repo);
+  const repositories = createRepositories();
+  setProfileRepository(repositories.profileRepo);
+  setSessionRepository(repositories.sessionRepo);
+
+  if (repositories.profileRepo instanceof SqliteProfileRepository) {
+    const migration = await migrateJsonProfilesToSqlite(
+      resolveLegacyJsonPath(),
+      repositories.profileRepo,
+    );
     if (migration.profilesMigrated > 0) {
       console.log(
         `[db] Migrated ${migration.profilesMigrated} profile(s) from legacy profiles.json into SQLite (source file preserved read-only).`,
@@ -94,13 +102,13 @@ async function bootstrap() {
 
   const server = app.listen(config.port, '0.0.0.0', () => {
     console.log(
-      `The Unreliable Narrator server running on http://localhost:${config.port} (mode=${config.nodeEnv}, db=${config.dbProvider}, gemini=${isGeminiConfigured() ? config.geminiModel : 'fallback'})`,
+      `The Unreliable Narrator server running on http://localhost:${config.port} (mode=${config.nodeEnv}, db=${repositories.provider}, sessions=${repositories.sessionRepo.provider}, gemini=${isGeminiConfigured() ? config.geminiModel : 'fallback'})`,
     );
   });
 
   const shutdown = () => {
     server.close(() => {
-      closeProfileRepository();
+      repositories.close();
       process.exit(0);
     });
   };

@@ -38,7 +38,15 @@ import {
   sanitizeUserText,
   toPublicStatement,
 } from '../game/sanitizers.js';
-import { createSession, getSession } from '../game/sessionStore.js';
+import {
+  appendInterrogationTurnsAsync,
+  createSessionAsync,
+  findLatestSessionByOwnerAsync,
+  getSessionAsync,
+  getSessionRepository,
+  saveSessionAsync,
+} from '../game/sessionStore.js';
+import { hashSessionId } from '../repositories/sessionRepository.js';
 import type {
   CaseDefinition,
   ClueDiscoveryState,
@@ -176,11 +184,11 @@ function resolveOrIssuePlayerTokenHash(req: Request, res: Response): string {
 
 /**
  * Enforces both valid session token AND strict ownership binding against the caller's
- * player cookie / X-Player-Token header.
+ * player cookie / X-Player-Token header, hydrated durably from SessionRepository.
  */
-function requireOwnedSession(req: Request, res: Response): GameSession | null {
+async function requireOwnedSession(req: Request, res: Response): Promise<GameSession | null> {
   const token = extractSessionToken(req);
-  const session = getSession(token);
+  const session = await getSessionAsync(token);
   if (!session) {
     res.status(401).json({
       error: 'INVALID_SESSION',
@@ -210,6 +218,28 @@ function requireOwnedSession(req: Request, res: Response): GameSession | null {
   return session;
 }
 
+function createKeyedMutex() {
+  const tails = new Map<string, Promise<void>>();
+  return async function withKeyLock<T>(key: string, fn: () => Promise<T>): Promise<T> {
+    const prev = tails.get(key) ?? Promise.resolve();
+    let release!: () => void;
+    const current = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const chained = prev.then(() => current, () => current);
+    tails.set(key, chained);
+    await prev;
+    try {
+      return await fn();
+    } finally {
+      release();
+      if (tails.get(key) === chained) {
+        tails.delete(key);
+      }
+    }
+  };
+}
+
 function resolveSessionCase(caseId: string): CaseDefinition {
   return getCaseById(caseId) ?? loadCase0427();
 }
@@ -229,6 +259,7 @@ export function createGameRouter(): Router {
   const accuseLimiter = createIpRateLimiter({ windowMs: 60_000, maxRequests: 15, label: 'accusation' });
   const revealLimiter = createIpRateLimiter({ windowMs: 60_000, maxRequests: 15, label: 'reveal' });
   const investigateLimiter = createIpRateLimiter({ windowMs: 60_000, maxRequests: 60, label: 'investigation' });
+  const withSessionLock = createKeyedMutex();
 
   gameRouter.use((_req, res, next) => {
     res.setHeader('Cache-Control', 'no-store');
@@ -240,9 +271,95 @@ export function createGameRouter(): Router {
       ok: true,
       version: config.appVersion,
       dbProvider: getActiveDbProvider(),
+      sessionProvider: getSessionRepository().provider,
       aiConfigured: isGeminiConfigured(),
       model: isGeminiConfigured() ? config.geminiModel : null,
     });
+  });
+
+  /**
+   * GET /api/session/resume
+   * Safely rehydrates an active or completed investigation session after page refresh
+   * or server restart using a strict whitelist projection (zero pre-reveal secrets).
+   */
+  gameRouter.get('/session/resume', readLimiter, async (req: Request, res: Response) => {
+    const explicitSessionToken = extractSessionToken(req);
+    let session: GameSession | null = null;
+
+    if (explicitSessionToken) {
+      session = await requireOwnedSession(req, res);
+      if (!session) return;
+    } else {
+      const callerHash = extractCallerPlayerTokenHash(req);
+      if (!callerHash) {
+        res.status(401).json({
+          error: 'PLAYER_AUTH_REQUIRED',
+          message: 'Investigator session credentials are required to resume a case.',
+        });
+        return;
+      }
+      const latest = await findLatestSessionByOwnerAsync(callerHash);
+      if (!latest) {
+        res.status(404).json({
+          error: 'NO_ACTIVE_SESSION',
+          message: 'No active investigation session was found.',
+        });
+        return;
+      }
+      session = latest;
+    }
+
+    try {
+      const caseDef = resolveSessionCase(session.caseId);
+      const tokenHash = session.playerTokenHash ?? extractCallerPlayerTokenHash(req)!;
+      const profile = await getOrCreateProfile(tokenHash);
+      const investigationState = await getInvestigationSnapshotForProfile({ tokenHash, caseDef });
+
+      const interrogationHistory: Record<string, InterrogationMessage[]> = {};
+      for (const w of caseDef.witnesses) {
+        interrogationHistory[w.id] = session.interrogationHistory[w.id] ?? [];
+      }
+
+      res.json({
+        resumed: true,
+        hasSessionToken: Boolean(explicitSessionToken),
+        caseId: session.caseId,
+        caseNumber: session.caseNumber,
+        phase: session.phase,
+        aiConfigured: isGeminiConfigured(),
+        aiMode: session.aiModeUsed,
+        aiNotice: session.aiNotice ?? null,
+        caseInfo: getPublicCaseInfo(caseDef, profile),
+        statements: session.statements.map(toPublicStatement),
+        evidence: caseDef.evidence,
+        inspectedEvidenceIds: session.inspectedEvidenceIds,
+        interrogationHistory,
+        hintsUsed: session.hintsUsed,
+        revealedHints: session.revealedHints,
+        scannerUsed: session.scannerUsed,
+        scannerLinks: session.scannerUsed && session.scannerResult ? session.scannerResult.links : [],
+        retryUsedCount: session.retryUsedCount,
+        pressuredWitnessIds: session.pressuredWitnessIds,
+        submittedLieIds:
+          session.phase !== 'investigating' ? (session.submittedAccusation?.selectedLieIds ?? []) : [],
+        submittedRationales:
+          session.phase !== 'investigating'
+            ? (session.submittedAccusation?.rationaleByStatement ?? {})
+            : {},
+        generalNote:
+          session.phase !== 'investigating' ? (session.submittedAccusation?.generalNote ?? '') : '',
+        score: session.phase !== 'investigating' ? (session.score ?? null) : null,
+        reveal: session.phase === 'revealed' ? (session.revealedPayload ?? null) : null,
+        investigationState,
+        profile: toPublicProfile(profile),
+      });
+    } catch (err) {
+      console.error('[GET /api/session/resume] failed:', err instanceof Error ? err.message : 'unknown');
+      res.status(500).json({
+        error: 'RESUME_FAILED',
+        message: 'Unable to resume the investigation session right now.',
+      });
+    }
   });
 
 /**
@@ -328,7 +445,7 @@ gameRouter.post('/start', startLimiter, async (req: Request, res: Response) => {
     }
 
     const generated = await agentOrchestrator.createBriefing(caseDef);
-    const session = createSession({
+    const session = await createSessionAsync({
       caseId: caseDef.caseId!,
       caseNumber: caseDef.caseNumber,
       witnessIds: caseDef.witnesses.map((w) => w.id),
@@ -339,6 +456,7 @@ gameRouter.post('/start', startLimiter, async (req: Request, res: Response) => {
       aiNotice: generated.notice,
     });
     session.telemetry.push(generated.telemetry);
+    await saveSessionAsync(session);
 
     const updatedProfile = await recordCaseAttempt(tokenHash, caseDef.caseId!);
     const investigationState = await getInvestigationSnapshotForProfile({
@@ -375,8 +493,8 @@ gameRouter.post('/start', startLimiter, async (req: Request, res: Response) => {
  * GET /api/evidence
  * Returns player-visible forensic exhibits for the active session's case (or Case 0427 fallback).
  */
-gameRouter.get('/evidence', evidenceLimiter, (req: Request, res: Response) => {
-  const session = requireOwnedSession(req, res);
+gameRouter.get('/evidence', evidenceLimiter, async (req: Request, res: Response) => {
+  const session = await requireOwnedSession(req, res);
   if (!session) return;
 
   const caseDef = resolveSessionCase(session.caseId);
@@ -384,6 +502,7 @@ gameRouter.get('/evidence', evidenceLimiter, (req: Request, res: Response) => {
   if (evidenceIdParam && isValidEvidenceIdForCase(caseDef, evidenceIdParam)) {
     if (!session.inspectedEvidenceIds.includes(evidenceIdParam)) {
       session.inspectedEvidenceIds.push(evidenceIdParam);
+      await saveSessionAsync(session);
     }
   }
 
@@ -400,7 +519,7 @@ gameRouter.get('/evidence', evidenceLimiter, (req: Request, res: Response) => {
  * Sends a player question to a specific witness grounded strictly in the active case's truth.
  */
 gameRouter.post('/ask', askLimiter, async (req: Request, res: Response) => {
-  const session = requireOwnedSession(req, res);
+  const session = await requireOwnedSession(req, res);
   if (!session) return;
 
   const caseDef = resolveSessionCase(session.caseId);
@@ -500,6 +619,9 @@ gameRouter.post('/ask', askLimiter, async (req: Request, res: Response) => {
       session.interrogationHistory[witnessId] = priorHistory.slice(-40);
     }
 
+    await appendInterrogationTurnsAsync(session.sessionId, witnessId, [detectiveMsg, witnessMsg]);
+    await saveSessionAsync(session);
+
     res.json({
       witnessId,
       reply: result.reply,
@@ -522,7 +644,7 @@ gameRouter.post('/ask', askLimiter, async (req: Request, res: Response) => {
  * Consumes 1 Interrogation Retry token to press a witness under heightened scrutiny (Agent 2 pressureMode).
  */
 gameRouter.post('/retry-question', toolLimiter, async (req: Request, res: Response) => {
-  const session = requireOwnedSession(req, res);
+  const session = await requireOwnedSession(req, res);
   if (!session) return;
   if (session.phase !== 'investigating') {
     res.status(403).json({
@@ -639,6 +761,9 @@ gameRouter.post('/retry-question', toolLimiter, async (req: Request, res: Respon
       session.interrogationHistory[witnessId] = priorHistory.slice(-40);
     }
 
+    await appendInterrogationTurnsAsync(session.sessionId, witnessId, [detectiveMsg, witnessMsg]);
+    await saveSessionAsync(session);
+
     res.json({
       witnessId,
       reply: result.reply,
@@ -670,7 +795,7 @@ gameRouter.post('/retry-question', toolLimiter, async (req: Request, res: Respon
  * Consumes 1 Hint Token atomically and returns a subtle directional clue via Agent 1 (Narrator).
  */
 gameRouter.post('/hint', toolLimiter, async (req: Request, res: Response) => {
-  const session = requireOwnedSession(req, res);
+  const session = await requireOwnedSession(req, res);
   if (!session) return;
   if (session.phase !== 'investigating') {
     res.status(403).json({
@@ -712,6 +837,7 @@ gameRouter.post('/hint', toolLimiter, async (req: Request, res: Response) => {
     };
     session.hintsUsed += 1;
     session.revealedHints.push(entry);
+    await saveSessionAsync(session);
 
     res.json({
       hint: entry,
@@ -741,7 +867,7 @@ gameRouter.post('/hint', toolLimiter, async (req: Request, res: Response) => {
  * statement-to-exhibit connections on the interactive Evidence Board.
  */
 gameRouter.post('/scan', toolLimiter, async (req: Request, res: Response) => {
-  const session = requireOwnedSession(req, res);
+  const session = await requireOwnedSession(req, res);
   if (!session) return;
   if (session.phase !== 'investigating') {
     res.status(403).json({
@@ -780,6 +906,7 @@ gameRouter.post('/scan', toolLimiter, async (req: Request, res: Response) => {
       durationMs: 0,
       fallbackUsed: true,
     });
+    await saveSessionAsync(session);
 
     res.json({
       alreadyScanned: false,
@@ -809,112 +936,118 @@ gameRouter.post('/scan', toolLimiter, async (req: Request, res: Response) => {
  * against the server-side lie_ledger, and prevents duplicate scoring.
  */
 gameRouter.post('/accuse', accuseLimiter, async (req: Request, res: Response) => {
-  const session = requireOwnedSession(req, res);
-  if (!session) return;
+  const initialSession = await requireOwnedSession(req, res);
+  if (!initialSession) return;
+  const sessionKey = hashSessionId(initialSession.sessionId);
 
-  if (session.phase === 'accused' || session.phase === 'revealed') {
-    if (session.score) {
+  await withSessionLock(sessionKey, async () => {
+    const session = (await getSessionAsync(initialSession.sessionId)) ?? initialSession;
+
+    if (session.phase === 'accused' || session.phase === 'revealed') {
+      if (session.score) {
+        res.json({
+          phase: session.phase,
+          score: {
+            ...session.score,
+            duplicatePrevented: true,
+          },
+          aiNotice: 'Your accusation was already locked and scored. Duplicate scoring is disabled.',
+        });
+        return;
+      }
+    }
+
+    const body = req.body as Record<string, unknown> | undefined;
+    const rawIds = body?.selectedLieIds;
+    if (!Array.isArray(rawIds) || rawIds.length === 0) {
+      res.status(400).json({
+        error: 'MISSING_ACCUSATIONS',
+        message: 'Select the narrator statements you accuse of being lies before submitting.',
+      });
+      return;
+    }
+
+    const dedupedIds: StatementId[] = [];
+    for (const id of rawIds) {
+      if (!isValidStatementId(id)) {
+        res.status(400).json({
+          error: 'INVALID_STATEMENT_ID',
+          message: 'Invalid statement ID supplied. Expected one of S1 through S6.',
+        });
+        return;
+      }
+      if (!dedupedIds.includes(id)) {
+        dedupedIds.push(id);
+      }
+    }
+
+    if (dedupedIds.length > 3) {
+      res.status(400).json({
+        error: 'TOO_MANY_ACCUSATIONS',
+        message: 'Exactly three lies are hidden in the briefing. Select at most three statements to accuse.',
+      });
+      return;
+    }
+
+    const caseDef = resolveSessionCase(session.caseId);
+    const sanitizedRationales: PlayerAccusationInput['rationaleByStatement'] = {};
+    const rawRationales = body?.rationaleByStatement;
+    if (rawRationales && typeof rawRationales === 'object' && !Array.isArray(rawRationales)) {
+      for (const [key, val] of Object.entries(rawRationales as Record<string, unknown>)) {
+        if (!isValidStatementId(key) || !dedupedIds.includes(key) || !val || typeof val !== 'object') {
+          continue;
+        }
+        const entry = val as Record<string, unknown>;
+        let evId: EvidenceId | '' = '';
+        if (entry.evidenceId !== undefined && entry.evidenceId !== null && entry.evidenceId !== '') {
+          if (!isValidEvidenceIdForCase(caseDef, entry.evidenceId)) {
+            res.status(400).json({
+              error: 'INVALID_EVIDENCE_ID',
+              message: 'Invalid evidence ID supplied for supporting proof.',
+            });
+            return;
+          }
+          evId = entry.evidenceId;
+        }
+        const explanation = sanitizeUserText(entry.explanation, config.maxExplanationLength);
+        sanitizedRationales[key] = {
+          evidenceId: evId,
+          explanation,
+        };
+      }
+    }
+
+    const accusationInput: PlayerAccusationInput = {
+      selectedLieIds: dedupedIds,
+      rationaleByStatement: sanitizedRationales,
+      generalNote: sanitizeUserText(body?.generalNote, config.maxGeneralNoteLength),
+    };
+
+    try {
+      const { score, notice } = await agentOrchestrator.judgeAccusation({
+        session,
+        caseDef,
+        input: accusationInput,
+      });
+
+      session.submittedAccusation = accusationInput;
+      session.score = score;
+      session.phase = 'accused';
+      await saveSessionAsync(session);
+
       res.json({
         phase: session.phase,
-        score: {
-          ...session.score,
-          duplicatePrevented: true,
-        },
-        aiNotice: 'Your accusation was already locked and scored. Duplicate scoring is disabled.',
+        score,
+        aiNotice: notice ?? null,
       });
-      return;
-    }
-  }
-
-  const body = req.body as Record<string, unknown> | undefined;
-  const rawIds = body?.selectedLieIds;
-  if (!Array.isArray(rawIds) || rawIds.length === 0) {
-    res.status(400).json({
-      error: 'MISSING_ACCUSATIONS',
-      message: 'Select the narrator statements you accuse of being lies before submitting.',
-    });
-    return;
-  }
-
-  const dedupedIds: StatementId[] = [];
-  for (const id of rawIds) {
-    if (!isValidStatementId(id)) {
-      res.status(400).json({
-        error: 'INVALID_STATEMENT_ID',
-        message: 'Invalid statement ID supplied. Expected one of S1 through S6.',
+    } catch (err) {
+      console.error('[POST /api/accuse] failed:', err instanceof Error ? err.message : 'unknown');
+      res.status(500).json({
+        error: 'ACCUSATION_FAILED',
+        message: 'Failed to evaluate your accusation. Please try again.',
       });
-      return;
     }
-    if (!dedupedIds.includes(id)) {
-      dedupedIds.push(id);
-    }
-  }
-
-  if (dedupedIds.length > 3) {
-    res.status(400).json({
-      error: 'TOO_MANY_ACCUSATIONS',
-      message: 'Exactly three lies are hidden in the briefing. Select at most three statements to accuse.',
-    });
-    return;
-  }
-
-  const caseDef = resolveSessionCase(session.caseId);
-  const sanitizedRationales: PlayerAccusationInput['rationaleByStatement'] = {};
-  const rawRationales = body?.rationaleByStatement;
-  if (rawRationales && typeof rawRationales === 'object' && !Array.isArray(rawRationales)) {
-    for (const [key, val] of Object.entries(rawRationales as Record<string, unknown>)) {
-      if (!isValidStatementId(key) || !dedupedIds.includes(key) || !val || typeof val !== 'object') {
-        continue;
-      }
-      const entry = val as Record<string, unknown>;
-      let evId: EvidenceId | '' = '';
-      if (entry.evidenceId !== undefined && entry.evidenceId !== null && entry.evidenceId !== '') {
-        if (!isValidEvidenceIdForCase(caseDef, entry.evidenceId)) {
-          res.status(400).json({
-            error: 'INVALID_EVIDENCE_ID',
-            message: 'Invalid evidence ID supplied for supporting proof.',
-          });
-          return;
-        }
-        evId = entry.evidenceId;
-      }
-      const explanation = sanitizeUserText(entry.explanation, config.maxExplanationLength);
-      sanitizedRationales[key] = {
-        evidenceId: evId,
-        explanation,
-      };
-    }
-  }
-
-  const accusationInput: PlayerAccusationInput = {
-    selectedLieIds: dedupedIds,
-    rationaleByStatement: sanitizedRationales,
-    generalNote: sanitizeUserText(body?.generalNote, config.maxGeneralNoteLength),
-  };
-
-  try {
-    const { score, notice } = await agentOrchestrator.judgeAccusation({
-      session,
-      caseDef,
-      input: accusationInput,
-    });
-
-    session.submittedAccusation = accusationInput;
-    session.score = score;
-    session.phase = 'accused';
-
-    res.json({
-      phase: session.phase,
-      score,
-      aiNotice: notice ?? null,
-    });
-  } catch (err) {
-    console.error('[POST /api/accuse] failed:', err instanceof Error ? err.message : 'unknown');
-    res.status(500).json({
-      error: 'ACCUSATION_FAILED',
-      message: 'Failed to evaluate your accusation. Please try again.',
-    });
-  }
+  });
 });
 
 /**
@@ -923,97 +1056,104 @@ gameRouter.post('/accuse', accuseLimiter, async (req: Request, res: Response) =>
  * and idempotent server-authoritative campaign rewards/unlocks.
  */
 gameRouter.post('/reveal', revealLimiter, async (req: Request, res: Response) => {
-  const session = requireOwnedSession(req, res);
-  if (!session) return;
+  const initialSession = await requireOwnedSession(req, res);
+  if (!initialSession) return;
+  const sessionKey = hashSessionId(initialSession.sessionId);
 
-  if (session.phase === 'investigating' || !session.score) {
-    res.status(403).json({
-      error: 'ACCUSATION_REQUIRED',
-      message: 'Submit your formal accusation before unlocking the secret ledger and confession.',
-    });
-    return;
-  }
+  await withSessionLock(sessionKey, async () => {
+    const session = (await getSessionAsync(initialSession.sessionId)) ?? initialSession;
 
-  if (session.revealedPayload) {
-    res.json(session.revealedPayload);
-    return;
-  }
+    if (session.phase === 'investigating' || !session.score) {
+      res.status(403).json({
+        error: 'ACCUSATION_REQUIRED',
+        message: 'Submit your formal accusation before unlocking the secret ledger and confession.',
+      });
+      return;
+    }
 
-  try {
-    const caseDef = resolveSessionCase(session.caseId);
-    const selectedSet = new Set<StatementId>(session.submittedAccusation?.selectedLieIds ?? []);
-    const evalById = new Map(session.score.statementEvaluations.map((ev) => [ev.statementId, ev]));
+    if (session.revealedPayload) {
+      res.json(session.revealedPayload);
+      return;
+    }
 
-    const { confession, aiMode } = await agentOrchestrator.unsealConfession({
-      session,
-      caseDef,
-    });
+    try {
+      const caseDef = resolveSessionCase(session.caseId);
+      const selectedSet = new Set<StatementId>(session.submittedAccusation?.selectedLieIds ?? []);
+      const evalById = new Map(session.score.statementEvaluations.map((ev) => [ev.statementId, ev]));
 
-    const culpritWitness = caseDef.witnesses.find((w) => w.isCulprit);
-    const culprit = caseDef.culprit ?? {
-      name: culpritWitness?.name ?? 'Unknown Culprit',
-      role: culpritWitness?.role ?? 'Suspect',
-      motive: 'Exposed by physical evidence.',
-    };
-
-    let rewards;
-    const tokenHash = session.playerTokenHash;
-    if (tokenHash) {
-      rewards = await grantInvestigationRewards({
-        tokenHash,
+      const { confession, aiMode } = await agentOrchestrator.unsealConfession({
         session,
         caseDef,
       });
-      session.rewardGrant = rewards;
+
+      const culpritWitness = caseDef.witnesses.find((w) => w.isCulprit);
+      const culprit = caseDef.culprit ?? {
+        name: culpritWitness?.name ?? 'Unknown Culprit',
+        role: culpritWitness?.role ?? 'Suspect',
+        motive: 'Exposed by physical evidence.',
+      };
+
+      let rewards;
+      const tokenHash = session.playerTokenHash;
+      if (tokenHash) {
+        rewards = await grantInvestigationRewards({
+          tokenHash,
+          session,
+          caseDef,
+          sessionRepo: getSessionRepository(),
+        });
+        session.rewardGrant = rewards;
+      }
+
+      const payload: RevealPayload = {
+        caseId: caseDef.caseId ?? `case_${caseDef.caseNumber}`,
+        caseNumber: caseDef.caseNumber,
+        caseTitle: caseDef.caseTitle,
+        levelNumber: caseDef.levelNumber ?? 1,
+        difficulty: caseDef.difficulty ?? 'Easy',
+        score: session.score,
+        culprit: {
+          name: culprit.name,
+          role: culprit.role,
+          motive: culprit.motive,
+        },
+        establishedTruth: caseDef.establishedTruth,
+        lieLedger: session.lieLedger.map((entry) => {
+          const evalItem = evalById.get(entry.statementId);
+          return {
+            ...entry,
+            playerCaughtLie: selectedSet.has(entry.statementId),
+            evidenceBonusEarned: Boolean(evalItem?.evidenceBonusAwarded),
+          };
+        }),
+        trueStatements: session.statements
+          .filter((s) => !s.isLie)
+          .sort((a, b) => a.order - b.order)
+          .map((s) => ({
+            statementId: s.id,
+            text: s.text,
+            verificationNote: s.explanation,
+            playerMarkedTrue: !selectedSet.has(s.id),
+          })),
+        confession,
+        caseResolutionSummary: caseDef.caseResolutionSummary,
+        aiMode,
+        rewards,
+      };
+
+      session.revealedPayload = payload;
+      session.phase = 'revealed';
+      await saveSessionAsync(session);
+
+      res.json(payload);
+    } catch (err) {
+      console.error('[POST /api/reveal] failed:', err instanceof Error ? err.message : 'unknown');
+      res.status(500).json({
+        error: 'REVEAL_FAILED',
+        message: 'Unable to unseal the confession right now. Please try again.',
+      });
     }
-
-    const payload: RevealPayload = {
-      caseId: caseDef.caseId ?? `case_${caseDef.caseNumber}`,
-      caseNumber: caseDef.caseNumber,
-      caseTitle: caseDef.caseTitle,
-      levelNumber: caseDef.levelNumber ?? 1,
-      difficulty: caseDef.difficulty ?? 'Easy',
-      score: session.score,
-      culprit: {
-        name: culprit.name,
-        role: culprit.role,
-        motive: culprit.motive,
-      },
-      establishedTruth: caseDef.establishedTruth,
-      lieLedger: session.lieLedger.map((entry) => {
-        const evalItem = evalById.get(entry.statementId);
-        return {
-          ...entry,
-          playerCaughtLie: selectedSet.has(entry.statementId),
-          evidenceBonusEarned: Boolean(evalItem?.evidenceBonusAwarded),
-        };
-      }),
-      trueStatements: session.statements
-        .filter((s) => !s.isLie)
-        .sort((a, b) => a.order - b.order)
-        .map((s) => ({
-          statementId: s.id,
-          text: s.text,
-          verificationNote: s.explanation,
-          playerMarkedTrue: !selectedSet.has(s.id),
-        })),
-      confession,
-      caseResolutionSummary: caseDef.caseResolutionSummary,
-      aiMode,
-      rewards,
-    };
-
-    session.revealedPayload = payload;
-    session.phase = 'revealed';
-
-    res.json(payload);
-  } catch (err) {
-    console.error('[POST /api/reveal] failed:', err instanceof Error ? err.message : 'unknown');
-    res.status(500).json({
-      error: 'REVEAL_FAILED',
-      message: 'Unable to unseal the confession right now. Please try again.',
-    });
-  }
+  });
 });
 
 /**
@@ -1022,7 +1162,7 @@ gameRouter.post('/reveal', revealLimiter, async (req: Request, res: Response) =>
  * puzzles (solutions stripped), combinations, and unlocked tools for the active session.
  */
 gameRouter.get('/investigation/state', investigateLimiter, async (req: Request, res: Response) => {
-  const session = requireOwnedSession(req, res);
+  const session = await requireOwnedSession(req, res);
   if (!session) return;
 
   try {
@@ -1041,7 +1181,7 @@ gameRouter.get('/investigation/state', investigateLimiter, async (req: Request, 
  * Records a visit to an unlocked location node in the active investigation.
  */
 gameRouter.post('/location/visit', investigateLimiter, async (req: Request, res: Response) => {
-  const session = requireOwnedSession(req, res);
+  const session = await requireOwnedSession(req, res);
   if (!session) return;
 
   const body = req.body as Record<string, unknown> | undefined;
@@ -1075,7 +1215,7 @@ gameRouter.post('/location/visit', investigateLimiter, async (req: Request, res:
  * Validates tool ownership, prerequisites, and monotonic state progression.
  */
 gameRouter.post('/clue/discover', investigateLimiter, async (req: Request, res: Response) => {
-  const session = requireOwnedSession(req, res);
+  const session = await requireOwnedSession(req, res);
   if (!session) return;
 
   const body = req.body as Record<string, unknown> | undefined;
@@ -1130,6 +1270,7 @@ gameRouter.post('/clue/discover', investigateLimiter, async (req: Request, res: 
     const clueDef = caseDef.clues?.find((c) => c.id === clueId);
     if (clueDef?.linkedEvidenceId && !session.inspectedEvidenceIds.includes(clueDef.linkedEvidenceId)) {
       session.inspectedEvidenceIds.push(clueDef.linkedEvidenceId);
+      await saveSessionAsync(session);
     }
 
     res.json({
@@ -1160,7 +1301,7 @@ gameRouter.post('/clue/discover', investigateLimiter, async (req: Request, res: 
  * returning hiddenDetail and granting any linked clue.
  */
 gameRouter.post('/hotspot/inspect', investigateLimiter, async (req: Request, res: Response) => {
-  const session = requireOwnedSession(req, res);
+  const session = await requireOwnedSession(req, res);
   if (!session) return;
 
   const body = req.body as Record<string, unknown> | undefined;
@@ -1205,6 +1346,7 @@ gameRouter.post('/hotspot/inspect', investigateLimiter, async (req: Request, res
       !session.inspectedEvidenceIds.includes(result.linkedEvidenceId)
     ) {
       session.inspectedEvidenceIds.push(result.linkedEvidenceId);
+      await saveSessionAsync(session);
     }
 
     res.json({
@@ -1228,7 +1370,7 @@ gameRouter.post('/hotspot/inspect', investigateLimiter, async (req: Request, res
 });
 
 gameRouter.post('/clue/combine', investigateLimiter, async (req: Request, res: Response) => {
-  const session = requireOwnedSession(req, res);
+  const session = await requireOwnedSession(req, res);
   if (!session) return;
 
   const body = req.body as Record<string, unknown> | undefined;
@@ -1267,7 +1409,7 @@ gameRouter.post('/clue/combine', investigateLimiter, async (req: Request, res: R
  * Never returns expected answers on incorrect attempts.
  */
 gameRouter.post('/puzzle/solve', investigateLimiter, async (req: Request, res: Response) => {
-  const session = requireOwnedSession(req, res);
+  const session = await requireOwnedSession(req, res);
   if (!session) return;
 
   const body = req.body as Record<string, unknown> | undefined;

@@ -77,8 +77,39 @@ async function requestJson<T>(url: string, options: RequestInit = {}, sessionTok
 export interface HealthResponse {
   ok: boolean;
   version?: string;
+  dbProvider?: string;
+  sessionProvider?: string;
   aiConfigured: boolean;
   model: string | null;
+}
+
+export interface ResumeSessionResponse {
+  resumed: boolean;
+  hasSessionToken: boolean;
+  caseId: CaseId;
+  caseNumber: string;
+  phase: 'investigating' | 'accused' | 'revealed';
+  aiConfigured: boolean;
+  aiMode: AiMode;
+  aiNotice: string | null;
+  caseInfo: PublicCaseInfo;
+  statements: PublicStatement[];
+  evidence: EvidenceItem[];
+  inspectedEvidenceIds: EvidenceId[];
+  interrogationHistory: Record<WitnessId, InterrogationMessage[]>;
+  hintsUsed: number;
+  revealedHints: RevealedHint[];
+  scannerUsed: boolean;
+  scannerLinks: ScannerLink[];
+  retryUsedCount: number;
+  pressuredWitnessIds: WitnessId[];
+  submittedLieIds: StatementId[];
+  submittedRationales: Partial<Record<StatementId, AccusationRationale>>;
+  generalNote: string;
+  score: ScoreBreakdown | null;
+  reveal: RevealPayload | null;
+  investigationState?: InvestigationStateSnapshot;
+  profile: PublicPlayerProfile;
 }
 
 export interface ProfileResponse {
@@ -216,6 +247,14 @@ export const gameApi = {
       method: 'POST',
       body: JSON.stringify({ caseId }),
     });
+  },
+
+  resumeSession(sessionToken?: string | null): Promise<ResumeSessionResponse> {
+    return requestJson<ResumeSessionResponse>(
+      '/api/session/resume',
+      { method: 'GET' },
+      sessionToken,
+    );
   },
 
   getEvidence(sessionToken: string | null, inspectId?: EvidenceId): Promise<EvidenceResponse> {

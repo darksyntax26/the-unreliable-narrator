@@ -6,15 +6,20 @@ import express, { type Express } from 'express';
 import http from 'node:http';
 import { config } from '../../server/config.js';
 import { resetCaseCacheForTest } from '../../server/game/caseLoader.js';
-import { JsonProfileRepository } from '../../server/game/jsonProfileRepository.js';
 import type { ProfileRepository } from '../../server/game/profileRepository.js';
 import {
   peekProfileRepository,
   resetProfileRepositoryForTest,
   setProfileRepository,
 } from '../../server/game/profileStore.js';
-import { resetSessionsForTest } from '../../server/game/sessionStore.js';
-import { SqliteProfileRepository } from '../../server/repositories/sqliteProfileRepository.js';
+import {
+  peekSessionRepository,
+  resetSessionRepositoryForTest,
+  resetSessionsForTest,
+  setSessionRepository,
+} from '../../server/game/sessionStore.js';
+import { createRepositories } from '../../server/repositories/createRepositories.js';
+import type { SessionRepository } from '../../server/repositories/sessionRepository.js';
 import { createGameRouter } from '../../server/routes/gameRoutes.js';
 
 export interface MockResponse {
@@ -34,6 +39,7 @@ export interface IsolatedTestContext {
   tmpDir: string;
   dbPath: string;
   repo: ProfileRepository;
+  sessionRepo: SessionRepository;
   app: Express;
   request: TestFetch;
 }
@@ -227,39 +233,53 @@ export async function withIsolatedTestEnv<T>(
   const provider = options?.provider ?? 'sqlite';
   const disableLiveAi = options?.disableLiveAi ?? true;
   const prevRepo = peekProfileRepository();
+  const prevSessionRepo = peekSessionRepository();
   const prevGeminiKey = config.geminiApiKey;
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'unreliable-narrator-test-'));
   const dbPath =
     provider === 'sqlite'
       ? path.join(tmpDir, 'test.sqlite')
       : path.join(tmpDir, 'profiles.json');
-  const repo =
-    provider === 'sqlite'
-      ? new SqliteProfileRepository(dbPath, options?.maxProfiles ?? 2000)
-      : new JsonProfileRepository(dbPath, options?.maxProfiles ?? 2000);
+  const bundle = createRepositories({
+    provider,
+    sqlitePath: provider === 'sqlite' ? dbPath : undefined,
+    jsonPath: provider === 'json' ? dbPath : undefined,
+    maxProfiles: options?.maxProfiles ?? 2000,
+  });
 
   if (disableLiveAi) {
     config.geminiApiKey = '';
   }
-  setProfileRepository(repo);
+  setProfileRepository(bundle.profileRepo);
+  setSessionRepository(bundle.sessionRepo);
   resetSessionsForTest();
   resetCaseCacheForTest();
   const app = createIsolatedApp();
   const request = createInProcessRequest(app);
 
   try {
-    return await fn({ tmpDir, dbPath, repo, app, request });
+    return await fn({
+      tmpDir,
+      dbPath,
+      repo: bundle.profileRepo,
+      sessionRepo: bundle.sessionRepo,
+      app,
+      request,
+    });
   } finally {
     config.geminiApiKey = prevGeminiKey;
     resetSessionsForTest();
     resetCaseCacheForTest();
-    if (repo instanceof SqliteProfileRepository) {
-      repo.close();
-    }
+    bundle.close();
     if (prevRepo) {
       setProfileRepository(prevRepo);
     } else {
       resetProfileRepositoryForTest();
+    }
+    if (prevSessionRepo) {
+      setSessionRepository(prevSessionRepo);
+    } else {
+      resetSessionRepositoryForTest();
     }
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }

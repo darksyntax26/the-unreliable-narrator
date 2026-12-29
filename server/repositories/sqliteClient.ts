@@ -99,4 +99,73 @@ function runSchemaMigrations(db: DatabaseSync): void {
       throw err;
     }
   }
+
+  if (!applied.has(2)) {
+    db.exec('BEGIN IMMEDIATE;');
+    try {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS sessions (
+          session_id_hash TEXT PRIMARY KEY,
+          owner_token_hash TEXT NOT NULL,
+          case_id TEXT NOT NULL,
+          case_number TEXT NOT NULL,
+          case_source TEXT NOT NULL DEFAULT 'official',
+          phase TEXT NOT NULL,
+          ai_mode_used TEXT NOT NULL,
+          ai_notice TEXT,
+          statements_json TEXT NOT NULL,
+          lie_ledger_json TEXT NOT NULL,
+          inspected_evidence_json TEXT NOT NULL,
+          hints_used INTEGER NOT NULL DEFAULT 0,
+          revealed_hints_json TEXT NOT NULL,
+          scanner_used INTEGER NOT NULL DEFAULT 0,
+          scanner_result_json TEXT,
+          retry_used_count INTEGER NOT NULL DEFAULT 0,
+          pressured_witness_ids_json TEXT NOT NULL,
+          submitted_accusation_json TEXT,
+          score_json TEXT,
+          reveal_json TEXT,
+          reward_grant_json TEXT,
+          reward_claimed_at TEXT,
+          telemetry_json TEXT NOT NULL,
+          last_ask_at INTEGER,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          expires_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS interrogation_turns (
+          id TEXT PRIMARY KEY,
+          session_id_hash TEXT NOT NULL,
+          witness_id TEXT NOT NULL,
+          turn_index INTEGER NOT NULL,
+          sender TEXT NOT NULL,
+          text TEXT NOT NULL,
+          timestamp_label TEXT NOT NULL,
+          ai_mode TEXT,
+          pressured INTEGER NOT NULL DEFAULT 0,
+          confronted_evidence_id TEXT,
+          confronted_evidence_label TEXT,
+          input_modality TEXT NOT NULL DEFAULT 'text',
+          created_at TEXT NOT NULL,
+          FOREIGN KEY (session_id_hash) REFERENCES sessions (session_id_hash) ON DELETE CASCADE
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_sessions_owner_updated
+          ON sessions (owner_token_hash, updated_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_sessions_expires
+          ON sessions (expires_at);
+        CREATE INDEX IF NOT EXISTS idx_turns_session_witness_idx
+          ON interrogation_turns (session_id_hash, witness_id, turn_index ASC);
+      `);
+
+      db.prepare(
+        'INSERT INTO schema_migrations (version, name, applied_at) VALUES (?, ?, ?)',
+      ).run(2, 'v3_phase2a_durable_sessions', new Date().toISOString());
+      db.exec('COMMIT;');
+    } catch (err) {
+      db.exec('ROLLBACK;');
+      throw err;
+    }
+  }
 }

@@ -72,14 +72,54 @@ export class SqliteProfileRepository implements ManagedProfileRepository {
   public readonly provider = 'sqlite' as const;
   public readonly dbPath: string;
   private readonly db: DatabaseSync;
+  private readonly ownsConnection: boolean;
   private readonly maxProfiles: number;
   private queue: Promise<void> = Promise.resolve();
   private closed = false;
 
-  constructor(dbPath: string, maxProfiles = 2000) {
+  constructor(dbPath: string, maxProfiles = 2000, sharedDb?: DatabaseSync) {
     this.dbPath = dbPath;
     this.maxProfiles = maxProfiles;
-    this.db = openSqliteDatabase(dbPath);
+    if (sharedDb) {
+      this.db = sharedDb;
+      this.ownsConnection = false;
+    } else {
+      this.db = openSqliteDatabase(dbPath);
+      this.ownsConnection = true;
+    }
+  }
+
+  getDatabaseHandle(): DatabaseSync {
+    return this.db;
+  }
+
+  /**
+   * Executes an atomic SQLite `BEGIN IMMEDIATE` transaction serialized behind
+   * the repository queue, enabling cross-table atomic commits (e.g. reward grant
+   * + session `reward_claimed_at` claim lock).
+   */
+  async withProfileLockAtomic<T>(
+    tokenHash: string,
+    factory: () => PlayerProfile,
+    mutator: (
+      profile: PlayerProfile,
+      db: DatabaseSync,
+    ) => { result: T; persist: boolean },
+  ): Promise<T> {
+    return this.runSerialized(() =>
+      this.runInTransactionSync(() => {
+        const existing = this.readProfileSync(tokenHash);
+        const current = existing ? structuredClone(existing) : factory();
+        const existed = Boolean(existing);
+
+        const { result, persist } = mutator(current, this.db);
+        if (persist || !existed) {
+          current.updatedAt = new Date().toISOString();
+          this.writeProfileSync(current);
+        }
+        return result;
+      }),
+    );
   }
 
   private runSerialized<T>(operation: () => Promise<T> | T): Promise<T> {
@@ -394,7 +434,7 @@ export class SqliteProfileRepository implements ManagedProfileRepository {
   }
 
   close(): void {
-    if (this.closed) return;
+    if (!this.ownsConnection || this.closed) return;
     this.closed = true;
     this.db.close();
   }

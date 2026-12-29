@@ -1,29 +1,39 @@
 import crypto from 'node:crypto';
 import { config } from '../config.js';
-import type { AiMode, CaseId, GameSession, InterrogationMessage, InternalStatement, SecretLieEntry, WitnessId } from '../types.js';
+import { InMemorySessionRepository } from '../repositories/inMemorySessionRepository.js';
+import type { SessionRepository } from '../repositories/sessionRepository.js';
+import type {
+  AiMode,
+  CaseId,
+  GameSession,
+  InterrogationMessage,
+  InternalStatement,
+  SecretLieEntry,
+  WitnessId,
+} from '../types.js';
 
-const sessions = new Map<string, GameSession>();
+let activeSessionRepo: SessionRepository | null = null;
 
-function pruneExpiredSessions(): void {
-  const now = Date.now();
-  for (const [id, session] of sessions.entries()) {
-    const createdAt = Date.parse(session.createdAt);
-    if (Number.isNaN(createdAt) || now - createdAt > config.sessionTtlMs) {
-      sessions.delete(id);
-    }
-  }
-  if (sessions.size > config.maxSessions) {
-    const entries = Array.from(sessions.entries()).sort(
-      (a, b) => Date.parse(a[1].createdAt) - Date.parse(b[1].createdAt),
-    );
-    const excess = sessions.size - config.maxSessions;
-    for (let i = 0; i < excess; i += 1) {
-      sessions.delete(entries[i][0]);
-    }
-  }
+export function setSessionRepository(repo: SessionRepository): void {
+  activeSessionRepo = repo;
 }
 
-export function createSession(params: {
+export function peekSessionRepository(): SessionRepository | null {
+  return activeSessionRepo;
+}
+
+export function resetSessionRepositoryForTest(): void {
+  activeSessionRepo = null;
+}
+
+export function getSessionRepository(): SessionRepository {
+  if (!activeSessionRepo) {
+    activeSessionRepo = new InMemorySessionRepository(config.maxSessions);
+  }
+  return activeSessionRepo;
+}
+
+function buildSessionObject(params: {
   caseId: CaseId;
   caseNumber: string;
   witnessIds: WitnessId[];
@@ -33,16 +43,13 @@ export function createSession(params: {
   aiModeUsed: AiMode;
   aiNotice?: string;
 }): GameSession {
-  pruneExpiredSessions();
-
   const interrogationHistory: Record<WitnessId, InterrogationMessage[]> = {};
   for (const wId of params.witnessIds) {
     interrogationHistory[wId] = [];
   }
 
-  const sessionId = crypto.randomBytes(32).toString('hex');
-  const session: GameSession = {
-    sessionId,
+  return {
+    sessionId: crypto.randomBytes(32).toString('hex'),
     caseId: params.caseId,
     caseNumber: params.caseNumber,
     playerTokenHash: params.playerTokenHash,
@@ -61,27 +68,77 @@ export function createSession(params: {
     pressuredWitnessIds: [],
     telemetry: [],
   };
+}
 
-  sessions.set(sessionId, session);
+export async function createSessionAsync(params: {
+  caseId: CaseId;
+  caseNumber: string;
+  witnessIds: WitnessId[];
+  playerTokenHash?: string;
+  statements: InternalStatement[];
+  lieLedger: SecretLieEntry[];
+  aiModeUsed: AiMode;
+  aiNotice?: string;
+}): Promise<GameSession> {
+  const session = buildSessionObject(params);
+  await getSessionRepository().create(session, config.sessionTtlMs);
   return session;
 }
 
-export function getSession(sessionId: string | undefined | null): GameSession | undefined {
+export async function getSessionAsync(
+  sessionId: string | undefined | null,
+): Promise<GameSession | undefined> {
   if (!sessionId || typeof sessionId !== 'string') return undefined;
-  const session = sessions.get(sessionId);
-  if (!session) return undefined;
-  if (Date.now() - Date.parse(session.createdAt) > config.sessionTtlMs) {
-    sessions.delete(sessionId);
-    return undefined;
-  }
+  return getSessionRepository().findBySessionId(sessionId);
+}
+
+export async function findLatestSessionByOwnerAsync(
+  ownerTokenHash: string,
+): Promise<GameSession | undefined> {
+  return getSessionRepository().findLatestByOwner(ownerTokenHash);
+}
+
+export async function saveSessionAsync(session: GameSession): Promise<void> {
+  await getSessionRepository().save(session, config.sessionTtlMs);
+}
+
+export async function appendInterrogationTurnsAsync(
+  sessionId: string,
+  witnessId: WitnessId,
+  turns: InterrogationMessage[],
+): Promise<void> {
+  await getSessionRepository().appendTurns(sessionId, witnessId, turns);
+}
+
+export async function getActiveSessionCountAsync(): Promise<number> {
+  return getSessionRepository().count();
+}
+
+export function resetSessionsForTest(): void {
+  activeSessionRepo?.clear?.();
+}
+
+/**
+ * Legacy helper retained for direct unit tests operating on the default in-memory repo.
+ */
+export function createSession(params: {
+  caseId: CaseId;
+  caseNumber: string;
+  witnessIds: WitnessId[];
+  playerTokenHash?: string;
+  statements: InternalStatement[];
+  lieLedger: SecretLieEntry[];
+  aiModeUsed: AiMode;
+  aiNotice?: string;
+}): GameSession {
+  const session = buildSessionObject(params);
+  const repo = getSessionRepository();
+  void repo.create(session, config.sessionTtlMs);
   return session;
 }
 
 export function getActiveSessionCount(): number {
-  pruneExpiredSessions();
-  return sessions.size;
-}
-
-export function resetSessionsForTest(): void {
-  sessions.clear();
+  const repo = activeSessionRepo;
+  if (!repo || repo.provider !== 'memory') return 0;
+  return (repo as InMemorySessionRepository).sizeSync();
 }

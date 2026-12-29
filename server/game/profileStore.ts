@@ -26,6 +26,9 @@ import {
   isClueRevealed,
 } from './investigationEngine.js';
 import { createProfileRepository } from '../repositories/createProfileRepository.js';
+import type { SessionRepository } from '../repositories/sessionRepository.js';
+import { SqliteProfileRepository } from '../repositories/sqliteProfileRepository.js';
+import { SqliteSessionRepository } from '../repositories/sqliteSessionRepository.js';
 import type { ManagedProfileRepository } from '../repositories/types.js';
 import type { ProfileRepository } from './profileRepository.js';
 
@@ -356,8 +359,9 @@ export async function grantInvestigationRewards(params: {
   tokenHash: string;
   session: GameSession;
   caseDef: CaseDefinition;
+  sessionRepo?: SessionRepository;
 }): Promise<RewardGrantSummary> {
-  const { tokenHash, session, caseDef } = params;
+  const { tokenHash, session, caseDef, sessionRepo } = params;
   if (!session.score || session.phase === 'investigating') {
     throw new Error('Cannot award rewards before formal accusation is completed.');
   }
@@ -371,161 +375,186 @@ export async function grantInvestigationRewards(params: {
     (session.interrogationHistory[w.id] ?? []).some((m) => m.sender === 'detective'),
   );
 
-  return getProfileRepository().withProfileLock<RewardGrantSummary>(
-    tokenHash,
-    () => createInitialProfile(tokenHash),
-    (profile) => {
-      if (profile.claimedSessionIds.includes(session.sessionId)) {
-        return {
-          persist: false,
-          result: {
-            alreadyClaimed: true,
-            passed,
-            firstClear: false,
-            firstPerfect: false,
-            xpEarned: 0,
-            difficultyBonusXp: 0,
-            firstClearBonusXp: 0,
-            noHintBonusXp: 0,
-            perfectBonusXp: 0,
-            tokensEarned: emptyInventory(),
-            newlyUnlockedCaseIds: [],
-            newlyUnlockedAchievements: [],
-            updatedProfile: toPublicProfile(profile),
-          },
-        };
-      }
-
-      const now = new Date().toISOString();
-      const progress = profile.caseProgress[caseId] ?? {
-        caseId,
-        attempts: 1,
-        completed: false,
-        perfectCleared: false,
-        bestScore: 0,
-        bestLiesIdentified: 0,
-        lastPlayedAt: now,
-      };
-      progress.bestScore = Math.max(progress.bestScore, score.totalScore);
-      progress.bestLiesIdentified = Math.max(progress.bestLiesIdentified, score.liesIdentified);
-      progress.lastPlayedAt = now;
-
-      let firstClear = false;
-      let firstPerfect = false;
-      let xpEarned = 0;
-      let difficultyBonusXp = 0;
-      let firstClearBonusXp = 0;
-      let noHintBonusXp = 0;
-      let perfectBonusXp = 0;
-      const tokensEarned: RewardInventory = emptyInventory();
-      const newlyUnlockedCaseIds: CaseId[] = [];
-      const newlyUnlockedTools: Array<import('../types.js').DetectiveToolId> = [];
-      const newlyUnlockedAchievements: AchievementDefinition[] = [];
-
-      if (passed) {
-        progress.completed = true;
-        if (isPerfect) {
-          progress.perfectCleared = true;
-        }
-
-        firstClear = !profile.firstClearCaseIds.includes(caseId);
-        firstPerfect = isPerfect && !profile.firstPerfectCaseIds.includes(caseId);
-
-        if (firstClear) {
-          profile.firstClearCaseIds.push(caseId);
-          progress.firstClearedAt = now;
-
-          difficultyBonusXp = DIFFICULTY_XP_BONUS[difficulty];
-          firstClearBonusXp = 50;
-          noHintBonusXp = session.hintsUsed === 0 ? 30 : 0;
-          xpEarned = score.totalScore * 2 + difficultyBonusXp + firstClearBonusXp + noHintBonusXp;
-
-          tokensEarned.hintTokens += 1;
-          tokensEarned.scannerCharges += 1;
-          tokensEarned.retryTokens += 1;
-        } else {
-          // Reduced replay XP once per valid finished session; never farms first-clear bonuses.
-          xpEarned = Math.round(score.totalScore * 0.5);
-        }
-
-        if (firstPerfect) {
-          profile.firstPerfectCaseIds.push(caseId);
-          perfectBonusXp = 40;
-          xpEarned += perfectBonusXp;
-          tokensEarned.hintTokens += 1;
-        }
-
-        profile.xp += xpEarned;
-        profile.inventory.hintTokens += tokensEarned.hintTokens;
-        profile.inventory.scannerCharges += tokensEarned.scannerCharges;
-        profile.inventory.retryTokens += tokensEarned.retryTokens;
-
-        // Unlock subsequent campaign levels whose prerequisite is this case.
-        const allCases = loadCampaignCases();
-        for (const candidate of allCases) {
-          const candId = candidate.caseId!;
-          if (
-            candidate.unlockRequiresCaseId === caseId &&
-            !profile.unlockedCaseIds.includes(candId)
-          ) {
-            profile.unlockedCaseIds.push(candId);
-            newlyUnlockedCaseIds.push(candId);
-          }
-        }
-
-        // Progressive tool unlocks (server-authoritative, never duplicated)
-        const currentTools = new Set(profile.unlockedTools ?? DEFAULT_TOOLS);
-        const toolRewards = TOOL_UNLOCK_BY_CLEAR_CASE[caseId] ?? [];
-        for (const tool of toolRewards) {
-          if (!currentTools.has(tool)) {
-            currentTools.add(tool);
-            newlyUnlockedTools.push(tool);
-          }
-        }
-        profile.unlockedTools = Array.from(currentTools);
-
-        // Evaluate achievements (strictly earned once).
-        const earnAchievement = (id: AchievementId) => {
-          if (profile.achievements.includes(id)) return;
-          const def = ACHIEVEMENT_DEFINITIONS.find((a) => a.id === id);
-          if (!def) return;
-          profile.achievements.push(id);
-          newlyUnlockedAchievements.push(def);
-        };
-
-        earnAchievement('first_case_closed');
-        if (isPerfect) earnAchievement('perfect_case');
-        if (score.evidenceBonusesEarned === 3) earnAchievement('evidence_specialist');
-        if (allWitnessesQuestioned) earnAchievement('master_interrogator');
-        if (session.hintsUsed === 0) earnAchievement('no_hint_clear');
-        if (allCases.length >= 7 && profile.firstClearCaseIds.length >= allCases.length) {
-          earnAchievement('campaign_complete');
-        }
-      }
-
-      profile.caseProgress[caseId] = progress;
-      profile.claimedSessionIds.push(session.sessionId);
-
+  const computeGrant = (profile: PlayerProfile, alreadyClaimedOnSession: boolean) => {
+    if (alreadyClaimedOnSession || profile.claimedSessionIds.includes(session.sessionId)) {
       return {
-        persist: true,
+        persist: false,
         result: {
-          alreadyClaimed: false,
+          alreadyClaimed: true,
           passed,
-          firstClear,
-          firstPerfect,
-          xpEarned,
-          difficultyBonusXp,
-          firstClearBonusXp,
-          noHintBonusXp,
-          perfectBonusXp,
-          tokensEarned,
-          newlyUnlockedCaseIds,
-          newlyUnlockedTools,
-          newlyUnlockedAchievements,
+          firstClear: false,
+          firstPerfect: false,
+          xpEarned: 0,
+          difficultyBonusXp: 0,
+          firstClearBonusXp: 0,
+          noHintBonusXp: 0,
+          perfectBonusXp: 0,
+          tokensEarned: emptyInventory(),
+          newlyUnlockedCaseIds: [],
+          newlyUnlockedAchievements: [],
           updatedProfile: toPublicProfile(profile),
         },
       };
-    },
+    }
+
+    const now = new Date().toISOString();
+    const progress = profile.caseProgress[caseId] ?? {
+      caseId,
+      attempts: 1,
+      completed: false,
+      perfectCleared: false,
+      bestScore: 0,
+      bestLiesIdentified: 0,
+      lastPlayedAt: now,
+    };
+    progress.bestScore = Math.max(progress.bestScore, score.totalScore);
+    progress.bestLiesIdentified = Math.max(progress.bestLiesIdentified, score.liesIdentified);
+    progress.lastPlayedAt = now;
+
+    let firstClear = false;
+    let firstPerfect = false;
+    let xpEarned = 0;
+    let difficultyBonusXp = 0;
+    let firstClearBonusXp = 0;
+    let noHintBonusXp = 0;
+    let perfectBonusXp = 0;
+    const tokensEarned: RewardInventory = emptyInventory();
+    const newlyUnlockedCaseIds: CaseId[] = [];
+    const newlyUnlockedTools: Array<import('../types.js').DetectiveToolId> = [];
+    const newlyUnlockedAchievements: AchievementDefinition[] = [];
+
+    if (passed) {
+      progress.completed = true;
+      if (isPerfect) {
+        progress.perfectCleared = true;
+      }
+
+      firstClear = !profile.firstClearCaseIds.includes(caseId);
+      firstPerfect = isPerfect && !profile.firstPerfectCaseIds.includes(caseId);
+
+      if (firstClear) {
+        profile.firstClearCaseIds.push(caseId);
+        progress.firstClearedAt = now;
+
+        difficultyBonusXp = DIFFICULTY_XP_BONUS[difficulty];
+        firstClearBonusXp = 50;
+        noHintBonusXp = session.hintsUsed === 0 ? 30 : 0;
+        xpEarned = score.totalScore * 2 + difficultyBonusXp + firstClearBonusXp + noHintBonusXp;
+
+        tokensEarned.hintTokens += 1;
+        tokensEarned.scannerCharges += 1;
+        tokensEarned.retryTokens += 1;
+      } else {
+        // Reduced replay XP once per valid finished session; never farms first-clear bonuses.
+        xpEarned = Math.round(score.totalScore * 0.5);
+      }
+
+      if (firstPerfect) {
+        profile.firstPerfectCaseIds.push(caseId);
+        perfectBonusXp = 40;
+        xpEarned += perfectBonusXp;
+        tokensEarned.hintTokens += 1;
+      }
+
+      profile.xp += xpEarned;
+      profile.inventory.hintTokens += tokensEarned.hintTokens;
+      profile.inventory.scannerCharges += tokensEarned.scannerCharges;
+      profile.inventory.retryTokens += tokensEarned.retryTokens;
+
+      const allCases = loadCampaignCases();
+      for (const candidate of allCases) {
+        const candId = candidate.caseId!;
+        if (
+          candidate.unlockRequiresCaseId === caseId &&
+          !profile.unlockedCaseIds.includes(candId)
+        ) {
+          profile.unlockedCaseIds.push(candId);
+          newlyUnlockedCaseIds.push(candId);
+        }
+      }
+
+      const currentTools = new Set(profile.unlockedTools ?? DEFAULT_TOOLS);
+      const toolRewards = TOOL_UNLOCK_BY_CLEAR_CASE[caseId] ?? [];
+      for (const tool of toolRewards) {
+        if (!currentTools.has(tool)) {
+          currentTools.add(tool);
+          newlyUnlockedTools.push(tool);
+        }
+      }
+      profile.unlockedTools = Array.from(currentTools);
+
+      const earnAchievement = (id: AchievementId) => {
+        if (profile.achievements.includes(id)) return;
+        const def = ACHIEVEMENT_DEFINITIONS.find((a) => a.id === id);
+        if (!def) return;
+        profile.achievements.push(id);
+        newlyUnlockedAchievements.push(def);
+      };
+
+      earnAchievement('first_case_closed');
+      if (isPerfect) earnAchievement('perfect_case');
+      if (score.evidenceBonusesEarned === 3) earnAchievement('evidence_specialist');
+      if (allWitnessesQuestioned) earnAchievement('master_interrogator');
+      if (session.hintsUsed === 0) earnAchievement('no_hint_clear');
+      if (allCases.length >= 7 && profile.firstClearCaseIds.length >= allCases.length) {
+        earnAchievement('campaign_complete');
+      }
+    }
+
+    profile.caseProgress[caseId] = progress;
+    profile.claimedSessionIds.push(session.sessionId);
+
+    return {
+      persist: true,
+      result: {
+        alreadyClaimed: false,
+        passed,
+        firstClear,
+        firstPerfect,
+        xpEarned,
+        difficultyBonusXp,
+        firstClearBonusXp,
+        noHintBonusXp,
+        perfectBonusXp,
+        tokensEarned,
+        newlyUnlockedCaseIds,
+        newlyUnlockedTools,
+        newlyUnlockedAchievements,
+        updatedProfile: toPublicProfile(profile),
+      },
+    };
+  };
+
+  const repo = getProfileRepository();
+
+  // Single-transaction atomic claim + reward write when both repos share one SQLite handle.
+  if (
+    repo instanceof SqliteProfileRepository &&
+    sessionRepo instanceof SqliteSessionRepository &&
+    repo.getDatabaseHandle() === sessionRepo.getDatabaseHandle() &&
+    session.sessionId
+  ) {
+    return repo.withProfileLockAtomic<RewardGrantSummary>(
+      tokenHash,
+      () => createInitialProfile(tokenHash),
+      (profile) => {
+        const claim = sessionRepo.tryClaimRewardInActiveTx(session.sessionId, tokenHash);
+        return computeGrant(profile, !claim.claimed);
+      },
+    );
+  }
+
+  // Fallback for separate repos (e.g. JSON mode): claim session lock first, then persist profile.
+  let alreadyClaimedOnSession = false;
+  if (sessionRepo && session.sessionId) {
+    const claim = await sessionRepo.tryClaimReward(session.sessionId, tokenHash);
+    alreadyClaimedOnSession = !claim.claimed;
+  }
+
+  return repo.withProfileLock<RewardGrantSummary>(
+    tokenHash,
+    () => createInitialProfile(tokenHash),
+    (profile) => computeGrant(profile, alreadyClaimedOnSession),
   );
 }
 
