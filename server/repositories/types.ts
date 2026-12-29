@@ -13,5 +13,6 @@ export interface MigrationReport {
 
 export interface ManagedProfileRepository extends ProfileRepository {
   readonly provider: DbProvider;
+  ping?: () => Promise<void> | void;
   close?: () => void;
 }

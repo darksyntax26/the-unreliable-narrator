@@ -3,9 +3,12 @@
   "private": true,
   "version": "2.2.0",
   "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "scripts": {
     "dev": "tsx server.ts",
-    "build": "vite build && esbuild server.ts --bundle --platform=node --format=esm --packages=external --outfile=dist/server.js",
+    "build": "vite build && esbuild server.ts --bundle --platform=node --format=esm --packages=external --outfile=dist/server.js && esbuild server/scripts/provision-admin.ts --bundle --platform=node --format=esm --packages=external --outfile=dist/provision-admin.js",
     "start": "NODE_ENV=production node dist/server.js",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
@@ -13,6 +16,7 @@
     "validate:cases": "tsx server/scripts/validate-cases.ts",
     "design:case": "tsx server/scripts/design-case.ts",
     "auth:provision-admin": "tsx server/scripts/provision-admin.ts",
+    "auth:provision-admin:prod": "node dist/provision-admin.js",
     "test:game": "tsx tests/verify-game.ts",
     "test:v2": "tsx tests/verify-v2.ts",
     "test:v2-1": "tsx tests/verify-v2-1.ts",
@@ -20,7 +24,8 @@
     "test:phase2a-step1": "tsx tests/verify-phase2a-step1.ts",
     "test:phase2a-step2": "tsx tests/verify-phase2a-step2.ts",
     "test:phase2b-step1": "tsx tests/verify-phase2b-step1.ts",
-    "test:phase2b-step2": "tsx tests/verify-phase2b-step2.ts"
+    "test:phase2b-step2": "tsx tests/verify-phase2b-step2.ts",
+    "test:cloudrun-step1": "tsx tests/verify-cloudrun-step1.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

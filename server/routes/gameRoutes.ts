@@ -11,6 +11,7 @@ import {
   getCaseById,
   getPublicCaseInfo,
   listCampaignSummaries,
+  loadCampaignCases,
   loadCase0427,
 } from '../game/caseLoader.js';
 import {
@@ -28,6 +29,7 @@ import {
   grantInvestigationRewards,
   hashPlayerToken,
   inspectHotspotForProfile,
+  getProfileRepository,
   recordCaseAttempt,
   recordLocationVisit,
   solvePuzzleForProfile,
@@ -56,6 +58,7 @@ import {
   rejectInvalidAuthCookie,
 } from '../middleware/authMiddleware.js';
 import { createIpRateLimiter } from '../middleware/rateLimit.js';
+import type { ManagedProfileRepository } from '../repositories/types.js';
 import { hashSessionId } from '../repositories/sessionRepository.js';
 import { createAdminRouter } from './adminRoutes.js';
 import { createAuthRouter } from './authRoutes.js';
@@ -216,6 +219,58 @@ export function createGameRouter(): Router {
       sessionProvider: getSessionRepository().provider,
       aiConfigured: isGeminiConfigured(),
       model: isGeminiConfigured() ? config.geminiModel : null,
+    });
+  });
+
+  /**
+   * GET /api/ready
+   * Real readiness probe for Cloud Run startup/readiness checks and Docker HEALTHCHECK.
+   * Executes a live database ping and verifies campaign case loading without exposing internals.
+   */
+  gameRouter.get('/ready', healthLimiter, async (_req: Request, res: Response) => {
+    let databaseReady = false;
+    let casesReady = false;
+    let loadedCases = 0;
+
+    try {
+      const repo = getProfileRepository() as Partial<ManagedProfileRepository>;
+      if (typeof repo.ping === 'function') {
+        await repo.ping();
+      } else if (typeof repo.count === 'function') {
+        await repo.count();
+      } else {
+        throw new Error('Profile repository does not expose readiness check.');
+      }
+      databaseReady = true;
+    } catch (err) {
+      console.error(
+        '[GET /api/ready] database check failed:',
+        err instanceof Error ? err.message : 'unknown error',
+      );
+    }
+
+    try {
+      const cases = loadCampaignCases();
+      loadedCases = cases.length;
+      casesReady = loadedCases > 0;
+    } catch (err) {
+      console.error(
+        '[GET /api/ready] case cache check failed:',
+        err instanceof Error ? err.message : 'unknown error',
+      );
+    }
+
+    const ready = databaseReady && casesReady;
+    res.status(ready ? 200 : 503).json({
+      ok: ready,
+      ready,
+      dbProvider: getActiveDbProvider(),
+      sessionProvider: getSessionRepository().provider,
+      checks: {
+        database: databaseReady,
+        cases: casesReady,
+      },
+      ...(ready ? { loadedCases } : {}),
     });
   });
 

@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import express from 'express';
 import { config, isGeminiConfigured } from './server/config.js';
 import { setAccountRepository } from './server/auth/accountStore.js';
+import { createGracefulShutdown } from './server/lifecycle/gracefulShutdown.js';
 import { setProfileRepository } from './server/game/profileStore.js';
 import { setSessionRepository } from './server/game/sessionStore.js';
 import { resolveLegacyJsonPath } from './server/repositories/createProfileRepository.js';
@@ -108,14 +109,17 @@ async function bootstrap() {
     );
   });
 
-  const shutdown = () => {
-    server.close(() => {
-      repositories.close();
-      process.exit(0);
-    });
-  };
-  process.once('SIGINT', shutdown);
-  process.once('SIGTERM', shutdown);
+  const shutdown = createGracefulShutdown({
+    server,
+    onCleanup: () => repositories.close(),
+    timeoutMs: 8000,
+  });
+  process.once('SIGINT', () => {
+    void shutdown('SIGINT');
+  });
+  process.once('SIGTERM', () => {
+    void shutdown('SIGTERM');
+  });
 }
 
 bootstrap().catch((err) => {

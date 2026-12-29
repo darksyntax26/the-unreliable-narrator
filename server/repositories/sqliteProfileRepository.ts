@@ -473,6 +473,13 @@ export class SqliteProfileRepository implements ManagedProfileRepository {
     });
   }
 
+  async ping(): Promise<void> {
+    if (this.closed) {
+      throw new Error('Database connection is closed.');
+    }
+    this.db.prepare('SELECT 1 AS ok').get();
+  }
+
   close(): void {
     if (!this.ownsConnection || this.closed) return;
     this.closed = true;
